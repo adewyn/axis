@@ -196,7 +196,7 @@ window.AXIS.entries = [
     short: 'Using the Grid to repair or reshape reality.',
     text: `Using the Grid to repair or reshape reality. The Grid was built by an ancient, unknown race that is now gone.
 - **Restore:** healing.
-- **Balance:** matter and tech.
+- **Balance:** matter, tech, and time.
 - **Fracture:** harm to living things.
 - Failed Patches backfire: distortions, mutations, rifts, or an entity noticing you.` },
   { id: 'robots', name: 'The robots', alias: ['robots', 'robot'], group: 'Setting',
