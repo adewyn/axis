@@ -123,6 +123,7 @@ window.AXIS = {
     ]},
     { group: 'Places', items: [
       ['FST 99', 'Dio\'s ship, designed for the initiation. Where the game begins.'],
+      ['Nak\'shi', 'A prehistoric world covered in fungal jungle. Froomie live here.'],
       ['The Radiant Shell', 'SHINE\'s headquarters around the Giver.'],
       ['Outlier', 'An Octrax-run tourist stop for the cosmic core.'],
       ['Onel', 'The lost genesis planet. An ancient text was found there.'],
@@ -164,18 +165,27 @@ window.AXIS = {
     { title: 'The opening', items: [
       'This is the first batch of robots, and meant to be the last. They cost huge resources and part of Dio\'s life force.',
       'Dio greets each robot by name: "welcome back to life, DIO-1." Then his 5 questions.',
-      'The self-destruct starts after the initiation, likely because the batch "failed."',
+      'Solo one-shots first. Then all four are shut off and wake together in one room with DIO-5.',
+      'Dio says the test failed, starts the self-destruct, says "godspeed," and logs off.',
+      'The ship is the initiation they would have had: class, looks, battle simulator, etc.',
+      'The escape pods land on the closest planet, Nak\'shi.',
       'They escape on their own. After that, they don\'t work for Dio.',
     ]},
   ],
 
   sessions: [
-    { n: 1, title: 'Waking on the FST 99', status: 'Planned', date: null, beats: [
+    { n: 0, title: 'Solo one-shots', status: 'Planned', date: null, beats: [
+      'One per player.',
       'Each robot wakes alone, standing in a blank white room facing a pitch-black window.',
       'Dio asks his 5 questions. Each answer gives 1 dot.',
-      'A series of trials.',
-      'The party meets. One class upgrade per player sits on a table.',
-      'Escape before the self-destruct timer runs out.',
+      'Each one is deactivated at the end.',
+    ]},
+    { n: 1, title: 'Escape the FST 99', status: 'Planned', date: null, beats: [
+      'All four are reactivated in a single room. DIO-5 is there with ERROR on its face.',
+      'Dio: the test failed. Self-destruct is active. "Godspeed." He logs off.',
+      'An alarm blares.',
+      'Trials through the ship: class, looks, battle simulator, etc.',
+      'Reach the escape pods. They lead to Nak\'shi.',
     ]},
   ],
 };
