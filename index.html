@@ -28,9 +28,18 @@
     <a id="pfull" aria-label="Open the full page" title="Open the full page" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M14 5h5v5M19 5l-8 8M10 6H6v12h12v-4"/></svg></a>
     <button id="pclose" data-act="pclose" aria-label="Close"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
+  <div id="ptimer"></div>
   <div id="pbody"></div>
 </aside>
 <button id="fab" data-act="panel" aria-label="Party and lookup"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c.8-3.3 3.2-5 6-5s5.2 1.7 6 5"/><circle cx="17" cy="9" r="2.4"/><path d="M16 14.2c2.4.1 4.2 1.6 5 4.3"/></svg></button>
+<button id="tpill" data-act="panel" aria-label="Countdown" hidden><b data-clock></b></button>
+<div id="big" role="timer" aria-label="Self-destruct countdown" hidden>
+  <p class="bigship">FST-99</p>
+  <p class="bigwarn">Self-destruct sequence activated</p>
+  <p class="bigclock" data-clock></p>
+  <p id="bigline" aria-live="polite"></p>
+  <div class="bigbtns"><button id="bigsound" data-act="tsound">Sound on</button><button data-act="thide">Close</button></div>
+</div>
 <a id="card" hidden></a>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="data.js"></script>

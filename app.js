@@ -29,7 +29,7 @@
   // ---------- saved state ----------
   // Every synced item has a name like "hp:robert", "block:s1-02", or "entry:abc". null means deleted.
   const isStr = v => typeof v === 'string', isObj = v => v === null || (typeof v === 'object' && !Array.isArray(v));
-  const KINDS = { hp: Number.isFinite, wp: Number.isFinite, notes: isStr, note: isStr, answer: isStr, session: isObj, block: isObj, entry: isObj, sug: isObj };
+  const KINDS = { hp: Number.isFinite, wp: Number.isFinite, notes: isStr, note: isStr, answer: isStr, session: isObj, block: isObj, entry: isObj, sug: isObj, timer: isObj };
   let S;
   const save = () => localStorage.setItem(KEY, JSON.stringify(S));
   function load() {
@@ -425,6 +425,72 @@
   // In a session, names open beside the script so you never lose your place. Elsewhere they open their page.
   const openName = id => { if (sessionNow()) openPanel(id); else { hideCard(true); location.hash = href(id); } };
 
+  // ---------- Self-destruct countdown ----------
+  // Saved as the moment it ends, so every linked device shows the same time.
+  const MIN = 60000, LINES = [
+    [5 * MIN, "5 minutes. You're doing great!"], [3 * MIN, '3 minutes. Please gather your belongings!'], [2 * MIN, "2 minutes. Don't forget to smile!"],
+    [MIN, '1 minute. Thank you for flying with us!'], [MIN / 2, '30 seconds. Any last words?'], [0, 'Goodbye!']];
+  const timerOf = key => ({ left: 10 * MIN, end: null, total: 10 * MIN, ...S.timer[key] });
+  const leftOf = t => Math.max(0, t.end ? t.end - Date.now() : t.left);
+  const clock = ms => { const s = Math.ceil(ms / 1000); return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };
+  const setTimer = change => { const k = sessionNow().key; put('timer:' + k, { ...timerOf(k), ...change }); drawTimer(); };
+  function drawTimer() {
+    const s = sessionNow(), pill = $('#tpill'); if (!s) { pill.hidden = true; return; }
+    const t = timerOf(s.key), left = leftOf(t), fresh = !t.end && left === t.total;
+    $('#ptimer').innerHTML = `<div class="trow"><b class="tclock" data-clock></b><button class="mini ${t.end ? '' : 'go'}" data-act="tgo" ${left ? '' : 'disabled'}>${t.end ? 'Pause' : fresh ? 'Start' : 'Resume'}</button><button class="mini" data-act="tshow">Show players</button></div>
+      <div class="trow small"><button data-act="tadd" data-d="-1">−1 min</button><button data-act="tadd" data-d="-0.5">−30 sec</button><button data-act="tadd" data-d="1">+1 min</button><button data-act="treset" ${fresh ? 'disabled' : ''}>Reset</button></div>`;
+    pill.hidden = fresh; pill.classList.toggle('paused', !t.end);
+    tick(true);
+  }
+  let before = null, sound = localStorage.getItem('axis-sound') !== '0', ac, line = '', lineT;
+  const big = $('#big');
+  function beep(freq, dur, vol = .12) {
+    if (!sound || big.hidden || !ac) return;
+    const o = ac.createOscillator(), g = ac.createGain(), n = ac.currentTime;
+    o.type = 'square'; o.frequency.value = freq; g.gain.setValueAtTime(vol, n); g.gain.exponentialRampToValueAtTime(.001, n + dur);
+    o.connect(g).connect(ac.destination); o.start(n); o.stop(n + dur);
+  }
+  function say(text) {
+    line = text; $('#bigline').textContent = text; clearTimeout(lineT);
+    if (text !== 'Goodbye!') lineT = setTimeout(() => { $('#bigline').textContent = line = ''; }, 9000);
+    if (!sound || big.hidden || !('speechSynthesis' in window)) return;
+    speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.rate = 1.02; u.pitch = 1.5;
+    setTimeout(() => speechSynthesis.speak(u), 500);
+  }
+  function tick(quiet) {
+    const s = sessionNow(); if (!s) { before = null; return; }
+    const t = timerOf(s.key), left = leftOf(t), text = clock(left);
+    $$('[data-clock]').forEach(e => { if (e.textContent !== text) e.textContent = text; });
+    document.body.classList.toggle('late', left <= MIN); big.classList.toggle('over', !left); big.classList.toggle('still', !t.end);
+    if (before?.key === s.key && before.left !== left) {
+      if (before.left - left > 20000) { big.classList.remove('hit'); void big.offsetWidth; big.classList.add('hit'); beep(110, .7, .2); }
+      if (t.end) {
+        const hit = LINES.filter(([at]) => before.left > at && left <= at).pop();
+        if (hit) { [0, .3, .6].forEach(d => setTimeout(() => beep(660, .22), d * 1000)); say(hit[0] ? 'The FST-99 will self-destruct in ' + hit[1] : hit[1]); }
+        else if (left <= 10500 && Math.ceil(before.left / 1000) !== Math.ceil(left / 1000)) beep(880, .12);
+      }
+      if (!left && before.left) { beep(55, 2.5, .35); if (t.end) { put('timer:' + s.key, { ...t, end: null, left: 0 }); drawTimer(); } }
+      if (left > before.left + 1000) { line = ''; $('#bigline').textContent = ''; }
+    }
+    before = { key: s.key, left };
+  }
+  setInterval(tick, 200);
+  let wake;
+  const stayOn = () => navigator.wakeLock?.request('screen').then(w => { wake = w; }, () => {});
+  function showBig() {
+    big.hidden = false; document.body.classList.add('bigon'); hideCard(true);
+    try { ac ||= new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch {}
+    $('#bigsound').textContent = sound ? 'Sound on' : 'Sound off';
+    stayOn(); big.requestFullscreen?.().catch(() => {}); tick(true);
+  }
+  function hideBig() {
+    if (big.hidden) return;
+    big.hidden = true; document.body.classList.remove('bigon'); window.speechSynthesis?.cancel(); wake?.release().catch(() => {}); wake = null;
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  }
+  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) hideBig(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && !big.hidden) stayOn(); });
+
   // ---------- Hover card ----------
   let cardT, cardId = null;
   function showCard(id, r, wait) {
@@ -519,7 +585,7 @@
     view.innerHTML = p === 'pc' ? pc(arg) : p === 'e' ? page(arg) : p === 'lore' ? lore() : p === 'campaign' ? campaign() : p === 'session' ? sessionPage(arg) : p === 'dm' ? dm() : p === 'link' ? linkPage() : party();
     view.dataset.page = p || 'party';
     const inS = !!sessionNow(); document.body.classList.toggle('insession', inS); panel.hidden = !inS;
-    drawScript(); paintAll(view); if (inS) drawPanel();
+    drawScript(); paintAll(view); if (inS) drawPanel(); else hideBig(); drawTimer();
   }
   let was = location.hash;
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
@@ -559,6 +625,15 @@
     'look-new': () => openPanel(newEntry(lookQ.trim())),
     'del-entry': b => { removeWithUndo(b.dataset.id, 'Page deleted'); if (sessionNow()) { stack.pop(); drawPanel(true); paintAll(view); } else location.hash = '#lore'; },
     goto: b => { document.body.classList.remove('sheet'); showBlock(b.dataset.id); },
+    tgo: () => { const t = timerOf(sessionNow().key), left = leftOf(t); setTimer(t.end ? { end: null, left } : { end: Date.now() + left, left }); },
+    tadd: b => {
+      const t = timerOf(sessionNow().key), d = +b.dataset.d * MIN, left = Math.max(0, Math.min(180 * MIN, leftOf(t) + d));
+      if (!t.end && t.left === t.total) { const n = Math.max(MIN / 2, left); setTimer({ left: n, total: n }); } // not started yet: this sets the length
+      else setTimer(t.end ? { end: Date.now() + left, left } : { left });
+    },
+    treset: () => { const k = 'timer:' + sessionNow().key, old = S.timer[sessionNow().key], t = timerOf(sessionNow().key); setTimer({ left: t.total, end: null }); toast('Countdown reset', () => { put(k, old); drawTimer(); }); },
+    tshow: showBig, thide: hideBig,
+    tsound: b => { sound = !sound; localStorage.setItem('axis-sound', sound ? '1' : '0'); b.textContent = sound ? 'Sound on' : 'Sound off'; if (!sound) window.speechSynthesis?.cancel(); },
     panel: () => openPanel(), pclose: closePanel, pback: () => { if (lookQ) setLook(''); else stack.pop(); drawPanel(true); },
     'link-new': b => { b.disabled = true; Sync.create().then(render, () => { b.disabled = false; toast('No connection. Try again.'); }); },
     'link-copy': () => copy(pretty(Sync.code), 'Code copied'),
@@ -615,6 +690,9 @@
   });
   document.addEventListener('keydown', e => {
     const cmd = e.metaKey || e.ctrlKey;
+    if (!big.hidden && !cmd && [' ', '-', '+', '='].includes(e.key)) { // quiet controls while the players watch
+      e.preventDefault(); if (e.key === ' ') act.tgo(); else act.tadd({ dataset: { d: e.key === '-' ? '-1' : '1' } }); return;
+    }
     if (cmd && e.key.toLowerCase() === 'k') { e.preventDefault(); if (sessionNow()) { if (!DOCKED.matches) document.body.classList.add('sheet'); $('#look').focus(); $('#look').select(); } else { location.hash = '#lore'; setTimeout(() => $('#q')?.focus(), 60); } }
     const blk = e.target.closest?.('.blk[data-id]');
     if (blk && e.target.tagName === 'TEXTAREA') {
@@ -622,7 +700,7 @@
       else if (e.key === 'Enter' && blk.dataset.type === 'scene') { e.preventDefault(); focusBlock(addBlock(blk.dataset.id, 'story')); }
     }
     if (e.target.id === 'look' && e.key === 'Enter') { const h = $('.hit'); if (h) openPanel(h.dataset.e); }
-    if (e.key === 'Escape') { if (!card.hidden) hideCard(true); else if (lookQ || stack.length || document.body.classList.contains('sheet')) closePanel(); }
+    if (e.key === 'Escape') { if (!big.hidden) hideBig(); else if (!card.hidden) hideCard(true); else if (lookQ || stack.length || document.body.classList.contains('sheet')) closePanel(); }
   });
 
   // ---------- changes from another device, or from Claude ----------
@@ -634,7 +712,7 @@
       const s = sessionNow(), ti = $('.title'), da = $('.date');
       if (ti !== t) ti.value = s.title; if (da !== t) { da.value = iso(s.date); da.toggleAttribute('data-set', !!s.date); }
       const st = $('.smeta .pill'); st.textContent = s.status; st.classList.toggle('amber', s.status === 'Planned');
-      drawScript(); $$('[data-k]').forEach(fill); paintAll();
+      drawScript(); $$('[data-k]').forEach(fill); paintAll(); drawTimer();
       if (!t || !panel.contains(t)) { const y = $('#pbody').scrollTop; drawPanel(); $('#pbody').scrollTop = y; }
     } else if (force || !t) { const y = window.scrollY; render(); window.scrollTo(0, y); } else $$('[data-k]').forEach(fill);
   }
@@ -651,7 +729,7 @@
   // ---------- app updates: an app left open picks up new versions by itself ----------
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     const had = !!navigator.serviceWorker.controller; let ready = false;
-    const swap = () => { if (ready && !typing() && !document.body.classList.contains('sheet')) { sessionStorage.setItem('axis-at', JSON.stringify({ h: location.hash, y: window.scrollY })); location.reload(); } };
+    const swap = () => { if (ready && !typing() && big.hidden && !document.body.classList.contains('sheet')) { sessionStorage.setItem('axis-at', JSON.stringify({ h: location.hash, y: window.scrollY })); location.reload(); } };
     navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) { ready = true; swap(); } });
     document.addEventListener('focusout', () => setTimeout(swap, 200));
     navigator.serviceWorker.register('sw.js').then(reg => {

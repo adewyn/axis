@@ -220,7 +220,7 @@ window.AXIS.suggest = [
   "s": "s1",
   "after": "s1-07",
   "as": "dm",
-  "text": "Timer: draw 10 boxes on the table, one per minute. Cross one off for each failed group roll and each long argument."
+  "text": "Start the countdown here (top of the side panel). Show players puts it full screen. Pause it for picking looks and for the fight, and take off 30 seconds for each round of combat. A failed group roll costs 1 minute."
  },
  {
   "id": "s1-battle1",

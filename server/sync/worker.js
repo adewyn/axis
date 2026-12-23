@@ -11,7 +11,7 @@
 
 const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // no 0/O or 1/I/L
 const CODE_LEN = 10;
-const KEY = /^(hp|wp|notes|session|block|entry|note|sug|answer):[A-Za-z0-9_-]{1,40}$/;
+const KEY = /^(hp|wp|notes|session|block|entry|note|sug|answer|timer):[A-Za-z0-9_-]{1,40}$/;
 const MAX_BODY = 500_000, MAX_VALUE = 100_000, MAX_CHANGES = 100, MAX_ITEMS = 5000;
 const ORIGIN = /^(https:\/\/adewyn\.github\.io|http:\/\/(localhost|127\.0\.0\.1):8797)$/;
 
