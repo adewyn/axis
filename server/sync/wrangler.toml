@@ -1,0 +1,19 @@
+# Axis sync server (see worker.js). Deploy from this folder with: npx wrangler@4 deploy
+name = "axis-sync"
+main = "worker.js"
+compatibility_date = "2026-10-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "axis-sync"
+database_id = "202e0aae-2860-42f3-9f6c-628de7e4e902"
+
+[[ratelimits]]
+name = "CREATE_LIMIT"
+namespace_id = "2001"
+simple = { limit = 5, period = 60 }
+
+[[ratelimits]]
+name = "SYNC_LIMIT"
+namespace_id = "2002"
+simple = { limit = 200, period = 60 }

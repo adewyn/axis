@@ -1,4 +1,4 @@
-// Axis campaign tracker. Content comes from data.js; table state is saved on this phone.
+// Axis campaign tracker. Content comes from data.js; table state is saved on the device and synced by sync.js.
 (() => {
   const D = window.AXIS;
   const KEY = 'axis-v1';
@@ -6,11 +6,44 @@
   const ABIL = ['Move', 'Chat', 'Sense', 'Hit', 'Recall', 'Craft', 'Sneak', 'Manipulate', 'Channel'];
   const LOCK = '<svg aria-hidden="true" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
 
-  // ---- saved state (this phone only) ----
+  // ---- saved state ----
   let S;
-  try { S = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { S = {}; }
-  S.hp ||= {}; S.wp ||= {}; S.notes ||= {}; S.extra ||= [];
+  const Sync = window.AxisSync;
+  const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   const save = () => localStorage.setItem(KEY, JSON.stringify(S));
+  function load() {
+    try { S = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { S = {}; }
+    S.hp ||= {}; S.wp ||= {}; S.notes ||= {}; S.session ||= {};
+    // Sessions added before syncing existed were kept by number. Give each its own id.
+    if (S.extra) {
+      S.extra.forEach((s, i) => {
+        const id = newId() + i;
+        S.session[id] = { title: s.title, status: s.status, date: s.date, at: i };
+        if (S.notes['s' + s.n] !== undefined) { S.notes['x' + id] = S.notes['s' + s.n]; delete S.notes['s' + s.n]; }
+      });
+      delete S.extra; save();
+    }
+  }
+  load();
+  // Every synced item has a name like "hp:robert" or "notes:s1".
+  const split = k => { const i = k.indexOf(':'); return [k.slice(0, i), k.slice(i + 1)]; };
+  const store = {
+    get: k => { const [g, id] = split(k); return S[g][id]; },
+    set: (k, v) => {
+      const [g, id] = split(k);
+      const ok = g === 'notes' ? typeof v === 'string' : g === 'session' ? v && typeof v === 'object' : Number.isFinite(v);
+      if (ok) { S[g][id] = v; save(); }
+    },
+    keys: () => ['hp', 'wp', 'notes', 'session'].flatMap(g => Object.keys(S[g]).map(id => g + ':' + id)),
+  };
+  const put = (k, v) => { store.set(k, v); Sync.touch(k); };
+  // Planned sessions from data.js, then the ones added with the button, oldest first.
+  function sessions() {
+    const base = D.sessions.map(s => ({ ...s, key: 's' + s.n }));
+    const last = Math.max(...base.map(s => s.n));
+    const added = Object.entries(S.session).sort((a, b) => a[1].at - b[1].at || (a[0] < b[0] ? -1 : 1));
+    return [...base, ...added.map(([id, s], i) => ({ ...s, n: last + 1 + i, key: 'x' + id, title: s.title || 'Session ' + (last + 1 + i) }))];
+  }
 
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const $ = s => document.querySelector(s);
@@ -48,7 +81,8 @@
             <span class="bar" aria-label="Health ${hp(c)} of ${maxHp(c)}, Willpower ${wp(c)} of ${MAX_WP}">${cells(hp(c), maxHp(c), 'h')}</span>
           </span></a>`;
       }).join('')}
-      <p class="sub" style="text-align:center;font-size:12px;margin-top:8px">Updated ${esc(D.updated)}</p>`;
+      <a class="linkrow" href="#link"><span>Link devices</span><span class="pill" data-sync>${syncText()}</span></a>
+      <p class="sub foot">Updated ${esc(D.updated)}</p>`;
   }
 
   // ---- Character ----
@@ -129,34 +163,37 @@
       <label class="search"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>
         <input id="q" type="search" placeholder="Search the universe" aria-label="Search the lore" value="${esc(loreQ)}"></label>
       <div class="chips">${groups.map(g => `<button aria-pressed="${g === loreGroup}" data-group="${esc(g)}">${esc(g)}</button>`).join('')}</div>
-      <div id="lorelist" style="display:flex;flex-direction:column;gap:14px">${loreList()}</div>`;
+      <div id="lorelist">${loreList()}</div>`;
   }
 
   // ---- Campaign ----
   let openSession = null;
+  const WIDE = matchMedia('(min-width: 860px)'); // room for every notes box at once
   function campaign() {
-    const all = [...D.sessions, ...S.extra];
+    const all = sessions();
     const played = all.filter(s => s.status !== 'Planned').length;
     const threads = D.party.filter(c => c.threads && c.threads.length).flatMap(c => c.threads.map(([t, st]) => [t, c.name, st]));
     return `
       <div class="head">
-        <div style="display:flex;flex-direction:column;gap:6px"><h1>Campaign</h1><p class="sub">${played} sessions played</p></div>
+        <div style="display:flex;flex-direction:column;gap:6px"><h1>Campaign</h1><p class="sub">${played} ${played === 1 ? 'session' : 'sessions'} played</p></div>
         <button class="primary" data-act="newsession">+ Session</button>
       </div>
       ${all.map(s => {
-        const k = 's' + s.n, notes = S.notes[k] || '';
-        const open = openSession === s.n || (openSession === null && s === all[all.length - 1]);
+        const k = s.key, notes = S.notes[k] || '';
+        const open = WIDE.matches || openSession === k || (openSession === null && s === all[all.length - 1]);
         return `<section class="card session ${s.status === 'Planned' ? 'planned' : ''}">
           <div class="top"><span class="lbl" style="margin:0">Session ${s.n}</span><span class="pill ${s.status === 'Planned' ? 'amber' : ''}">${esc(s.status)}</span></div>
           <h2>${esc(s.title)}</h2>
           <p class="sub">${s.date ? esc(s.date) : 'Date not set'}</p>
+          <div class="split ${open && s.beats && s.beats.length ? 'two' : ''}">
           ${s.beats && s.beats.length ? list(s.beats) : ''}
           ${open ? `<label class="f">My notes<textarea data-notes="${k}" placeholder="What happened, who was there, loot, deaths, threads...">${esc(notes)}</textarea></label>`
-                 : `<button class="ghost" data-open="${s.n}">${notes ? 'Notes' : 'Add notes'}</button>`}
+                 : `<button class="ghost" data-open="${esc(k)}">${notes ? 'Notes' : 'Add notes'}</button>`}
+          </div>
         </section>`;
       }).join('')}
       <button class="ghost" data-act="copy">Copy all my notes</button>
-      <p class="sub" style="font-size:13px">Notes save on this phone only. Copy them and send them to Claude to add them to the campaign for good.</p>
+      <p class="sub" style="font-size:13px">${Sync.code ? 'Notes stay matched on your linked devices.' : 'Notes save on this device only. <a href="#link">Link your devices</a>'}</p>
       ${threads.length ? `<p class="lbl">Open threads</p><section class="card">${threads.map(([t, who, st]) => `<div class="row2"><span>${esc(t)}</span><span class="sub" style="font-size:12px">${esc(who)}</span></div>`).join('')}</section>` : ''}`;
   }
 
@@ -171,14 +208,46 @@
       ${pcs.map(c => `<section class="card"><div class="row2"><h2>${esc(c.name === '[Name TBD]' ? c.player + "'s character" : c.name)}</h2><span class="sub" style="font-size:12px">${esc(c.player)}</span></div>${list(c.dm)}</section>`).join('')}`;
   }
 
+  // ---- Link devices ----
+  const pretty = c => c.slice(0, 5) + '-' + c.slice(5);
+  const syncText = () => !Sync.code ? 'Not linked'
+    : Sync.status === 'lost' ? 'Link code not found'
+    : Sync.status === 'offline' ? 'Offline. Will sync later'
+    : Sync.waiting ? 'Syncing' : 'Linked';
+  function linkPage() {
+    return `
+      <a class="back" href="#party"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Party</a>
+      <h1>Link devices</h1>
+      ${Sync.code ? `
+        <section class="card">
+          <div class="row2"><p class="lbl" style="margin:0">Your code</p><span class="pill" data-sync>${syncText()}</span></div>
+          <p class="code">${esc(pretty(Sync.code))}</p>
+          <p>Enter this code in Axis on your other device.</p>
+          <button class="primary" data-act="link-copy">Copy code</button>
+          <button class="ghost" data-act="link-off">Unlink this device</button>
+        </section>` : `
+        <section class="card"><h2>First device</h2><p>Make a code, then enter it on your other device.</p><button class="primary" data-act="link-new">Make a code</button></section>
+        <form class="card" id="join"><h2>Second device</h2>
+          <label class="f">Code<input class="field code" id="code" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="13" placeholder="ABCDE-FGHJK"></label>
+          <button class="ghost">Link</button></form>`}`;
+  }
+  view.addEventListener('submit', e => {
+    e.preventDefault();
+    const btn = e.target.querySelector('button'), code = $('#code').value;
+    if (code.replace(/[^a-z0-9]/gi, '').length !== 10) { toast('The code has 10 characters'); return; }
+    btn.disabled = true;
+    Sync.join(code).then(() => { toast('Linked'); render(); }, err => { btn.disabled = false; toast(err.status === 404 ? 'That code was not found' : 'No connection. Try again.'); });
+  });
+
   // ---- router ----
   function render() {
     const h = location.hash.slice(1) || 'party';
     const [page, arg] = h.split('/');
-    const tab = page === 'pc' ? 'party' : page;
+    const tab = page === 'pc' || page === 'link' ? 'party' : page;
     document.querySelectorAll('#tabs a').forEach(a => { if (a.dataset.tab === tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     document.body.classList.toggle('dm', page === 'dm');
-    view.innerHTML = page === 'pc' ? pc(arg) : page === 'lore' ? lore() : page === 'campaign' ? campaign() : page === 'dm' ? dm() : party();
+    view.innerHTML = page === 'pc' ? pc(arg) : page === 'lore' ? lore() : page === 'campaign' ? campaign() : page === 'dm' ? dm() : page === 'link' ? linkPage() : party();
+    view.dataset.page = page;
   }
   let lastPage = '';
   window.addEventListener('hashchange', () => {
@@ -192,36 +261,64 @@
     if (!b) return;
     if (b.dataset.pctab) { pcTab = b.dataset.pctab; render(); return; }
     if (b.dataset.group) { loreGroup = b.dataset.group; render(); return; }
-    if (b.dataset.open) { openSession = +b.dataset.open; render(); return; }
+    if (b.dataset.open) { openSession = b.dataset.open; render(); return; }
     const act = b.dataset.act;
     if (act === 'hp' || act === 'wp') {
       const id = location.hash.split('/')[1];
       const c = D.party.find(p => p.id === id);
       const max = act === 'hp' ? maxHp(c) : MAX_WP;
       const cur = act === 'hp' ? hp(c) : wp(c);
-      S[act][id] = Math.max(0, Math.min(max, cur + +b.dataset.d));
-      save(); render();
+      put(act + ':' + id, Math.max(0, Math.min(max, cur + +b.dataset.d)));
+      render();
       if (act === 'hp' && S.hp[id] === 0) toast('0 Health: roll Tolerance + Channel');
       if (act === 'wp' && S.wp[id] === 0) toast('0 Willpower: shut down');
     } else if (act === 'newsession') {
-      const all = [...D.sessions, ...S.extra];
-      const n = Math.max(...all.map(s => s.n)) + 1;
-      S.extra.push({ n, title: 'Session ' + n, status: 'Played', date: new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) });
-      openSession = n; save(); render();
+      const id = newId();
+      put('session:' + id, { title: '', status: 'Played', at: Date.now(), date: new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) });
+      openSession = 'x' + id; render();
     } else if (act === 'copy') {
-      const all = [...D.sessions, ...S.extra];
-      const text = all.filter(s => S.notes['s' + s.n]).map(s => `Session ${s.n}: ${s.title}${s.date ? ' (' + s.date + ')' : ''}\n${S.notes['s' + s.n]}`).join('\n\n');
+      const text = sessions().filter(s => S.notes[s.key]).map(s => `Session ${s.n}: ${s.title}${s.date ? ' (' + s.date + ')' : ''}\n${S.notes[s.key]}`).join('\n\n');
       if (!text) { toast('No notes yet'); return; }
       (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(() => toast('Notes copied'), () => toast('Could not copy'));
+    } else if (act === 'link-new') {
+      b.disabled = true;
+      Sync.create().then(render, () => { b.disabled = false; toast('No connection. Try again.'); });
+    } else if (act === 'link-copy') {
+      (navigator.clipboard ? navigator.clipboard.writeText(pretty(Sync.code)) : Promise.reject()).then(() => toast('Code copied'), () => toast('Could not copy'));
+    } else if (act === 'link-off') {
+      if (confirm('Unlink this device? Your notes stay on it, but they stop syncing.')) { Sync.unlink(); render(); }
     }
   });
   view.addEventListener('input', e => {
     if (e.target.id === 'q') { loreQ = e.target.value; $('#lorelist').innerHTML = loreList(); }
-    if (e.target.dataset.notes) { S.notes[e.target.dataset.notes] = e.target.value; save(); }
+    if (e.target.dataset.notes) { put('notes:' + e.target.dataset.notes, e.target.value); }
   });
 
   render();
   lastPage = location.hash.split('/')[0];
 
-  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
+  // ---- changes from another device ----
+  const typing = () => { const a = document.activeElement; return a && view.contains(a) && /^(TEXTAREA|INPUT)$/.test(a.tagName) ? a : null; };
+  Sync.start(store, () => {
+    const box = typing();
+    if (!box) { const y = window.scrollY; render(); window.scrollTo(0, y); return; }
+    // Don't redraw under someone who is typing; just update the box, keeping the cursor where it is.
+    const fresh = box.dataset.notes && S.notes[box.dataset.notes];
+    if (fresh && fresh !== box.value) { const { selectionStart: a, selectionEnd: z } = box; box.value = fresh; box.setSelectionRange(a, z); }
+  }, () => document.querySelectorAll('[data-sync]').forEach(el => { el.textContent = syncText(); }));
+  window.addEventListener('storage', e => { if (e.key === KEY) { load(); if (!typing()) render(); } });
+
+  // ---- app updates: an app left open picks up new versions by itself ----
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    const had = !!navigator.serviceWorker.controller;
+    let ready = false;
+    const swap = () => { if (ready && !typing()) location.reload(); };
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) { ready = true; swap(); } });
+    view.addEventListener('focusout', () => setTimeout(swap, 200));
+    navigator.serviceWorker.register('sw.js').then(reg => {
+      const check = () => { if (!document.hidden) reg.update().catch(() => {}); };
+      setInterval(check, 120000);
+      document.addEventListener('visibilitychange', check);
+    });
+  }
 })();
