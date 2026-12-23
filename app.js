@@ -97,13 +97,14 @@
       if (t.length > 1 && !names.has(k)) names.set(k, { id: e.id, exact: e.cs || EVERYDAY.test(t) ? t : '' });
     }
     const alts = [...names.keys()].sort((a, b) => b.length - a.length).map(n => n.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&'));
-    IDX = { list, names, byId: new Map(list.map(e => [e.id, e])), re: new RegExp(`(?<![\\p{L}\\p{N}])(${alts.join('|')})(?![\\p{L}\\p{N}]|-[\\d[])`, 'giu') };
+    IDX = { list, names, byId: new Map(list.map(e => [e.id, e])), re: new RegExp(`(${alts.join('|')})(?![\\p{L}\\p{N}]|-[\\d[])`, 'giu') };
     return IDX;
   }
   const entry = id => idx().byId.get(id);
   function finds(text) {
-    const { re, names } = idx(), out = [];
-    for (const m of norm(text || '').matchAll(re)) {
+    const { re, names } = idx(), out = [], t = norm(text || ''); let m; re.lastIndex = 0;
+    while ((m = re.exec(t))) {
+      if (m.index && /[\p{L}\p{N}]/u.test(t[m.index - 1])) { re.lastIndex = m.index + 1; continue; } // the middle of a longer word. Older iPads can't check this inside the pattern
       const n = names.get(m[1].toLowerCase());
       if (n && (!n.exact || n.exact === m[1])) out.push({ i: m.index, len: m[1].length, id: n.id });
     }
@@ -494,7 +495,7 @@
       <div class="tiles">${list.map(([k, l, sub, i]) => `<button class="tile ${isOn(k, i) ? 'on' : ''}" data-act="screen" data-s="${k}" data-i="${i ?? ''}"><b>${l}</b><span>${esc(sub)}</span></button>`).join('')}</div>${box(extra(true))}`;
     Sync.pace(play.on ? 1000 : timerOf(key).end || s.screen !== 'dark' || PHONE.matches ? 2000 : 0);
   }
-  const menu = open => { $('#pm').hidden = !open; $('#pmenu').textContent = open ? 'Back to screen' : 'Menu'; if (open) $('#pm').scrollTop = 0; else $('#pmt').blur(); };
+  const menu = open => { $('#pm').hidden = !open; $('#play').classList.toggle('inmenu', !!open); $('#pmenu').textContent = open ? 'Back to screen' : 'Menu'; if (open) $('#pm').scrollTop = 0; else $('#pmt').blur(); };
   function enterGame(open) {
     const s = sessionNow(); if (!s) return;
     hideCard(true); document.body.classList.remove('sheet'); document.activeElement?.blur();

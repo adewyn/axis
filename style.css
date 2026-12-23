@@ -287,7 +287,7 @@ body.playing { overflow: hidden; }
 .tile.on { border-color: var(--amber); } .tile.on b { color: var(--amber); } .tile:active { background: var(--raise); }
 #pm .tog { min-height: 44px; font-size: 15px; } #pm .sx p, #pm summary { font-size: 14px; } #pm summary { min-height: 30px; cursor: pointer; }
 #pm .say { display: flex; gap: 8px; margin-top: 14px; margin-bottom: 14px; } #pm .say .field { flex: 1; min-width: 0; } #pm > .ghost { display: block; width: 100%; }
-#play:has(#pm:not([hidden])) :is(#pline, #pclock, #psound) { visibility: hidden; }
+.inmenu #pline, .inmenu #pclock, .inmenu #psound { visibility: hidden; }
 .dark { height: 100%; display: grid; place-items: center; }
 .dark b { font-weight: 800; letter-spacing: .5em; padding-left: .5em; font-size: clamp(18px, 4vmin, 34px); color: #3a3b40; }
 .msg { height: 100%; display: grid; place-items: center; padding: 60px 28px 120px; text-align: center; }
@@ -313,7 +313,7 @@ body.playing { overflow: hidden; }
 .still .alert::before { animation: none; opacity: .6; }
 .over .alert { background: #000; } .over .alert::before { animation: none; opacity: 0; } .over .digits { color: #ff3b28; } .over .ra, .over .seq { visibility: hidden; }
 
-#play:has(#pline:not(:empty)) .seq { visibility: hidden; }
+.talking .seq { visibility: hidden; }
 
 /* stuck at zero */
 .lost:empty { display: none; }
@@ -359,8 +359,8 @@ body.playing { overflow: hidden; }
 @keyframes err { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes shake { 25% { transform: translateX(-7px); } 50% { transform: translateX(6px); } 75% { transform: translateX(-4px); } }
 .scan { width: min(70%, 340px); height: 6px; border-radius: 9px; background: #b4bac2; overflow: hidden; } .scan i { display: block; height: 100%; background: #0c8fff; transform: scaleX(0); transform-origin: left; }
-.riddle { text-align: center; max-width: 34em; } .riddle p { font-size: clamp(16px, 2.1vmax, 21px); line-height: 1.35; margin-bottom: .5em; color: #e4e7ea; text-wrap: balance; }
-.slots { display: flex; gap: 10px; } .slots span { width: clamp(48px, 9vmin, 72px); aspect-ratio: 1; border-radius: 12px; border: 2px solid #59616c; background: #14171b; display: grid; place-items: center; color: #ffc44d; }
+.riddle { position: relative; text-align: center; max-width: 34em; padding: .9em 1.1em .4em; border-radius: 18px; border: 2px solid #59616c; background: #0f1114; } .riddle p { font-size: clamp(16px, 2.1vmax, 21px); line-height: 1.35; margin-bottom: .5em; color: #e4e7ea; text-wrap: balance; }
+.slots { display: flex; gap: 10px; } .slots span { width: clamp(48px, 9vmin, 72px); min-height: 48px; aspect-ratio: 1; border-radius: 12px; border: 2px solid #59616c; background: #14171b; display: grid; place-items: center; color: #ffc44d; }
 .slots .on { border-color: #ffc44d; } .slots .fixed { border-color: #6fe3a1; color: #6fe3a1; } .slots.wrong { animation: shake .4s; } .slots.wrong span { border-color: #ff5a48; color: #ff5a48; }
 .mk { width: 62%; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; max-width: 420px; }
@@ -381,8 +381,8 @@ body.playing { overflow: hidden; }
   .face { padding-bottom: calc(var(--safe-b) + 60px); padding-top: 42px; }
   .hands { grid-template-columns: repeat(5, 1fr); grid-template-rows: minmax(0, 1fr); } .hand, .hand[data-n="5"] { grid-column: auto; }
   .bot { width: 17%; } .botrow { flex-wrap: nowrap; }
-  .steel .face:has(.keys) { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto 1fr auto; column-gap: 24px; align-items: center; justify-items: center; }
-  .face:has(.keys) .sign, .face:has(.keys) .riddle, .face:has(.keys) .slots { grid-column: 1; } .face:has(.keys) .keys { grid-column: 2; grid-row: 1 / -1; } .riddle p { font-size: 14px; } .keys button { min-height: 54px; }
+  .keyed .face { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto 1fr auto; column-gap: 24px; align-items: center; justify-items: center; }
+  .keyed .face .sign, .keyed .face .riddle, .keyed .face .slots { grid-column: 1; } .keyed .face .keys { grid-column: 2; grid-row: 1 / -1; } .riddle p { font-size: 14px; } .keys button { min-height: 54px; }
   #pline { bottom: calc(var(--safe-b) + 12px); padding: 0; max-width: calc(100% - 330px - var(--sl) - var(--sr)); font-size: 16px; }
   .alert { padding-bottom: calc(var(--safe-b) + 56px); } .ra { font-size: 12vh; } .digits { font-size: min(27vw, 54vh); }
 }

@@ -74,6 +74,7 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf, quizOf }) => {
     if (hold) lineT = setTimeout(() => { line = lineEl.textContent = ''; }, hold);
   }
   setInterval(() => { // glitching letters on screen
+    root.classList.toggle('talking', !!line);
     if (!key || !line) return;
     const b = broken(); lineEl.textContent = b ? [...line].map(c => c !== ' ' && Math.random() < [0, .015, .05, .12][b] ? '#%&/=?*+'[Math.random() * 8 | 0] : c).join('') : line;
   }, 140);
@@ -105,7 +106,7 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf, quizOf }) => {
     clock: () => '<div class="alert"><p class="ra">RED ALERT</p><p class="digits"><span data-mm></span><i>:</i><span data-ss></span></p><p class="seq">Self-destruct sequence activated</p><p class="lost"></p></div>',
     door1: () => door('white', 'CLASS STATION', `<div class="hands">${[1, 2, 3, 4, 5].map(n => `<div class="hand" data-n="${n}" role="button" aria-label="Handprint DIO-${n}">${hand}<span>DIO-${n}</span><em>ERROR</em></div>`).join('')}</div><button class="det" data-act="five" hidden></button><div class="scan"><i></i></div>`),
     door3: () => door('steel', 'BATTLE STATION', '<p class="order">Tell the truth to proceed</p><div class="lamps"></div><p class="quiz"></p><div class="judge"><button data-act="truth">TRUTH</button><button data-act="lie">LIE</button></div>'),
-    door2: () => door('steel', 'APPEARANCE STATION', `<div class="riddle">${RIDDLE.map(l => `<p>${l}</p>`).join('')}</div><div class="slots">${CODE.map(() => '<span></span>').join('')}</div><div class="keys">${Object.keys(G).map(n => `<button data-key="${n}">${mark(n)}<span>${n}</span></button>`).join('')}</div>`),
+    door2: () => door('steel keyed', 'APPEARANCE STATION', `<div class="riddle">${RIDDLE.map(l => `<p>${l}</p>`).join('')}</div><div class="slots">${CODE.map(() => '<span></span>').join('')}</div><div class="keys">${Object.keys(G).map(n => `<button data-key="${n}">${mark(n)}<span>${n}</span></button>`).join('')}</div>`),
     bots: () => door('steel', 'ESCAPE PODS', `<p class="order">Defeat all units to proceed</p><div class="botrow">${[1, 2, 3, 4, 5].map(n => `<button class="bot" data-act="botdown" data-n="${n - 1}">${bot}<span>UNIT ${n}</span></button>`).join('')}</div>`),
     window: () => '<div class="glass"><canvas></canvas><i class="shut t"></i><i class="shut b"></i></div>',
     msg: () => '<div class="msg"><p></p></div>',
@@ -125,7 +126,7 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf, quizOf }) => {
       }
       line = lineEl.textContent = '';
       if (s.screen === 'power') stop = boot(Date.now() - s.rewind < 8000, t.total, Date.now() - s.t < 8000);
-      if (s.screen === 'clock' && !leftOf(t)) say(TIMES.at(-1)[1], 0);
+      if (s.screen === 'clock' && !leftOf(t)) say(TIMES[TIMES.length - 1][1], 0);
       if (s.screen === 'clock' && t.end) alarm(6); else if (s.screen !== 'clock') hush();
     }
     $('#pclock').hidden = fresh || ['clock', 'dark', 'power'].includes(s.screen);
