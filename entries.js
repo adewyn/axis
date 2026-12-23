@@ -22,11 +22,20 @@ window.AXIS.entries = [
     dm: ['Works for Dio. Travels back through the wormholes and kills the people Dio wants.',
       'Killed Robert Peck\'s parents to forge him, then killed Robert years later in his barn. Never found, because they weren\'t from 1885.',
       'The voice Robert heard was the hunter checking they had the right man.',
+      'Plucking the party from different timelines summoned the God of Time.',
       'Undecided: name, body, and race. Did they kill every PC, or only some?'] },
+  { id: 'god-of-time', name: 'God of Time', alias: ['The God of Time'], group: 'NPCs',
+    short: 'Undecided name and look.',
+    text: 'Not met yet.',
+    dm: ['Never revealed to the players.',
+      'Summoned when Dio\'s hunter plucked the party from different timelines. Thinks they\'re interesting.',
+      'On the FST-99, it slows the countdown, sticks it at zero, and loops them back to "Power on." if they don\'t get out.',
+      'Undecided: name, look, what it wants, and whether Dio or the hunter knows.'] },
   { id: 'dio5', name: 'DIO-5', alias: ['DIO 5', 'fifth robot'], group: 'NPCs',
     short: 'The fifth robot. Slouched in its chair, with a red X and ERROR on its face.',
     text: `Lies in the room where the party wakes together.
 - Never moves or speaks.
+- Scans as living, like the others.
 - Whether they take the body off the ship is up to the players.
 - Ready for a fifth player if one ever joins.`,
     dm: ['Dio\'s fifth pick. The mind never arrived. Why is left open on purpose.'] },
@@ -88,7 +97,9 @@ window.AXIS.entries = [
 - **Route:** wake-up room, Class Station, Appearance Station, Battle Station, Escape Pods.
 - A cheerful **pre-recorded voice** welcomes them to each station.
 - Self-destructs at the end of session 1.`,
-    dm: ['Dio isn\'t on board. The players don\'t know that.'] },
+    dm: ['Dio isn\'t on board. The players don\'t know that.',
+      'The countdown shows 10 minutes but takes 1 hour. At zero it sticks and glitches. If they\'re still aboard, it loops to "Power on." That\'s the God of Time.',
+      'Undecided: does the loop take back their class chips, looks, and wounds?'] },
   { id: 'class-station', name: 'Class Station', alias: ['Class room'], group: 'Places',
     short: '9 microchips in glass jars. Each PC picks one.',
     text: `A room with 9 glass jars on pedestals, each holding a microchip.
@@ -196,12 +207,15 @@ window.AXIS.entries = [
     short: 'Using the Grid to repair or reshape reality.',
     text: `Using the Grid to repair or reshape reality. The Grid was built by an ancient, unknown race that is now gone.
 - **Restore:** healing.
-- **Balance:** matter, tech, and time. It moves time for things, not people.
+- **Balance:** matter, tech, and time. It moves time for things, never the living.
 - **Fracture:** harm to living things.
 - Failed Patches backfire: distortions, mutations, rifts, or an entity noticing you.` },
   { id: 'robots', name: 'The robots', alias: ['robots', 'robot'], group: 'Setting',
-    short: 'Human minds in white bodies: part silicon, part organic, part robotic.',
+    short: 'Built, but alive. Human minds in white bodies.',
     text: `Human minds, plucked at death into white, smooth bodies: part silicon, part organic, part robotic.
+- **They register as biological, not machines.** Scans and Patching read them as living, even DIO-5.
+- The only beings in the universe built biologically like this.
+- Restore and Fracture work on them. Balance and hacking don't.
 - **Faces:** a screen that shows expressions, each in its own unique color.
 - They heal, breathe, get sick, and die, just like human bodies.
 - **Telepathic link:** they can talk mind to mind over great distances.

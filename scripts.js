@@ -220,7 +220,7 @@ window.AXIS.suggest = [
   "s": "s1",
   "after": "s1-07",
   "as": "dm",
-  "text": "Start the countdown here. Send the phone into Game Mode and pick Red alert. If you go with 1 hour, change \"10 minutes\" above to match. Taking time off makes the phone shake and flash."
+  "text": "Press Start here. The clock shows 10 minutes but takes 1 hour, since each second lasts 6. At zero it sticks and glitches. If they're still aboard, press Loop back: the clock runs backward, the doors lock, and the phone says \"Power on.\""
  },
  {
   "id": "s1-patch",

@@ -79,9 +79,11 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf }) => {
   const TIMES = [
     [45 * MIN, '45 minutes. What a great day to be alive!'], [30 * MIN, '30 minutes. You are halfway to... to... Have a nice day!'],
     [20 * MIN, '20 minutes. Some lights may be off. This is normal.'], [15 * MIN, '15 minutes. Please ignore the shaking.'],
-    [10 * MIN, '10 minutes. I was going to give you a tour.'], [5 * MIN, '5 minutes. I do not think this is normal.'],
+    [10 * MIN, '10 minutes. Everything is under control!'], [9 * MIN, '9 minutes. What a great day to be alive!'], [8 * MIN, '8 minutes. Some lights may be off. This is normal.'],
+    [7 * MIN, '7 minutes. Please ignore the shaking.'], [6 * MIN, '6 minutes. I was going to give you a tour.'],
+    [5 * MIN, '5 minutes. You are halfway to... to... Have a nice day!'], [4 * MIN, '4 minutes. I do not think this is normal.'],
     [3 * MIN, '3 minutes. Is anyone still here?'], [2 * MIN, '2 minutes. Please say goodbye before you go.'],
-    [MIN, '1 minute. I do not want to. Have a nice day.'], [MIN / 2, '30 seconds. Thank you for... for... for...'], [0, 'Goodbye.']];
+    [MIN, '1 minute. I do not want to. Have a nice day.'], [MIN / 2, '30 seconds. Thank you for... for... for...'], [0, 'Goodbye. Goodbye. Goodbye. Good']];
 
   // ---------- pictures ----------
   const hand = '<svg viewBox="0 0 100 120" aria-hidden="true"><g stroke-width="14" stroke-linecap="round" stroke="currentColor"><path d="M27 82 11 60M33 60 27 22M48 56V12M63 60 69 20M74 70 88 40"/></g><rect x="22" y="52" width="58" height="60" rx="25" fill="currentColor"/></svg>';
@@ -98,6 +100,7 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf }) => {
   // ---------- screens ----------
   const SCREENS = {
     dark: () => '<div class="dark"><b>FST-99</b></div>',
+    power: () => '<div class="power"><p class="digits"><span class="rm">00</span><i>:</i><span class="rs">00</span></p><p class="on">Power on.</p></div>',
     clock: () => '<div class="alert"><p class="ra">RED ALERT</p><p class="digits"><span data-mm></span><i>:</i><span data-ss></span></p><p class="seq">Self-destruct sequence activated</p><p class="lost"></p></div>',
     door1: () => door('white', 'CLASS STATION', `<div class="hands">${[1, 2, 3, 4, 5].map(n => `<div class="hand" data-n="${n}" role="button" aria-label="Handprint DIO-${n}">${hand}<span>DIO-${n}</span><em>ERROR</em></div>`).join('')}</div><div class="scan"><i></i></div>`),
     door2: () => door('steel', 'APPEARANCE STATION', `<div class="riddle">${RIDDLE.map(l => `<p>${l}</p>`).join('')}</div><div class="slots">${CODE.map(() => '<span></span>').join('')}</div><div class="keys">${Object.keys(G).map(n => `<button data-key="${n}">${mark(n)}<span>${n}</span></button>`).join('')}</div>`),
@@ -116,9 +119,11 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf }) => {
       stage.innerHTML = (SCREENS[s.screen] || SCREENS.dark)(); root.dataset.screen = s.screen;
       if (s.screen === 'window') stop = planet($('canvas'), () => state(key).clear, s.clear);
       line = lineEl.textContent = '';
+      if (s.screen === 'power') stop = boot(Date.now() - s.rewind < 8000, t.total, Date.now() - s.t < 8000);
+      if (s.screen === 'clock' && !leftOf(t)) say(TIMES.at(-1)[1], 0);
       if (s.screen === 'clock' && t.end) alarm(6); else if (s.screen !== 'clock') hush();
     }
-    $('#pclock').hidden = fresh || s.screen === 'clock' || s.screen === 'dark';
+    $('#pclock').hidden = fresh || ['clock', 'dark', 'power'].includes(s.screen);
     const was = seen, opened = (n, words) => { if (!s['open' + n]) return false; const d = $('.door'); if (!d.classList.contains('open')) { d.classList.add('open'); if (isNew) d.classList.add('now'); else { good(); whoosh(); navigator.vibrate?.(200); say(words); } } return true; };
     if (s.screen === 'door1') { $('.hands').classList.toggle('five', s.five); opened(1, 'Welcome to the Class Station!'); hands(); }
     if (s.screen === 'door2') {
@@ -181,7 +186,8 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf }) => {
   function tick(before, left, t) {
     if (!key) return;
     const secs = Math.ceil(left / 1000), mm = String(Math.floor(secs / 60)).padStart(2, '0'), ss = String(secs % 60).padStart(2, '0');
-    const m = $('[data-mm]'), c = $('[data-ss]'); if (m && m.textContent !== mm) m.textContent = mm; if (c && c.textContent !== ss) c.textContent = ss;
+    const m = left && $('[data-mm]'), c = left && $('[data-ss]'); // at zero, the glitch below draws them
+    if (m && m.textContent !== mm) m.textContent = mm; if (c && c.textContent !== ss) c.textContent = ss;
     root.classList.toggle('late', left <= MIN * 5); root.classList.toggle('over', !left); root.classList.toggle('still', !t.end); root.dataset.broken = broken();
     if (!before) return;
     const lost = before.left - left;
@@ -190,10 +196,35 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf }) => {
     else if (t.end || !left) {
       const now = TIMES.filter(([at]) => before.left > at && left <= at).pop();
       if (now) { alarm(6); say(now[0] ? 'The FST-99 will self-destruct in ' + now[1] : now[1], now[0] ? 9000 : 0); }
-      else if (left && left <= MIN && root.dataset.screen === 'clock') alarm(3); // the last minute never lets up
+      else if (left && left * t.rate <= MIN && root.dataset.screen === 'clock') alarm(3); // the last real minute never lets up
       if (!left && before.left) { hush(); tone(60, 3, .9, 'sawtooth', 25); tone(180, 2.5, .6, 'sawtooth', 40); }
     }
     if (left > before.left + 1000) line = lineEl.textContent = '';
+  }
+
+  // Stuck at zero: it holds 00:00, then twitches, and for a moment shows a time that isn't.
+  let twitch = 0, calm = 0;
+  setInterval(() => {
+    const m = key && $('[data-mm]'), c = key && $('[data-ss]'); if (!m || !root.classList.contains('over')) { root.classList.remove('gl'); return; }
+    const now = performance.now(), any = (...a) => a[Math.random() * a.length | 0];
+    if (now > calm) { twitch = now + 220 + Math.random() * 520; calm = twitch + 700 + Math.random() * 2600; for (let i = 0; i < 2 + Math.random() * 4; i++) tone(any(92, 116, 233), .06, .35, 'sawtooth', 0, i * .09); }
+    const on = now < twitch, [a, b] = on ? any(['00', '00'], ['00', '01'], ['0', '000'], ['10', '00'], ['00', '--'], ['60', '00'], ['00', '00']) : ['00', '00'];
+    if (m.textContent !== a) m.textContent = a; if (c.textContent !== b) c.textContent = b;
+    root.classList.toggle('gl', on); if (on) { root.style.setProperty('--gx', any(-10, -4, 3, 8) + 'px'); root.style.setProperty('--gs', any(-9, -3, 0, 5) + 'deg'); }
+  }, 90);
+
+  // "Power on." After a loop, the clock runs backward first, all the way up to where it began.
+  function boot(rewind, total, fresh) {
+    const box = $('.power'), T = []; let id; const at = (ms, fn) => T.push(setTimeout(fn, ms));
+    if (!fresh) { box.classList.add('awake'); return null; }
+    const wakeUp = () => { box.classList.add('lit'); tone(58, 2.6, .5, 'sawtooth', 62); tone(660, .12, .2, 'triangle', 0, .1); tone(990, .3, .2, 'triangle', 0, .24); at(2600, () => box.classList.add('awake')); };
+    if (!rewind) { at(900, wakeUp); return () => T.forEach(clearTimeout); }
+    box.classList.add('rewind'); hush(); const t0 = performance.now(), m = $('.rm'), c = $('.rs'), two = n => String(n).padStart(2, '0');
+    tone(40, 4.6, .8, 'sawtooth', 420, .8); tone(90, 4.6, .4, 'sine', 1500, .8);
+    const run = now => { const p = Math.max(0, Math.min(1, (now - t0 - 800) / 4600)), s = Math.round(total / 1000 * p ** 2.4); m.textContent = two(s / 60 | 0); c.textContent = two(s % 60); if (p < 1) id = requestAnimationFrame(run); };
+    id = requestAnimationFrame(run);
+    at(6200, () => { box.classList.remove('rewind'); hush(); }); at(7800, wakeUp);
+    return () => { cancelAnimationFrame(id); T.forEach(clearTimeout); };
   }
 
   // ---------- the window ----------

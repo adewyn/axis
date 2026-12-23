@@ -429,15 +429,22 @@
   // ---------- Self-destruct countdown ----------
   // Saved as the moment it ends, so every linked device shows the same time.
   const MIN = 60000, HOUR = 60 * MIN;
-  const timerOf = key => ({ left: HOUR, end: null, total: HOUR, ...S.timer[key] });
-  const leftOf = t => Math.max(0, t.end ? t.end - Date.now() : t.left);
+  // On the ship, time runs slow: the clock shows 10 minutes, but each second lasts 6 (rate), so it takes an hour.
+  // left and total are what the clock shows. end is the real moment it hits zero.
+  const timerOf = key => {
+    const base = key === 's1' ? { left: 10 * MIN, total: 10 * MIN, rate: 6 } : { left: HOUR, total: HOUR, rate: 1 }, t = S.timer[key];
+    return { end: null, ...base, ...(t && (t.rate || 1) === base.rate ? t : {}) }; // a countdown saved before the slow clock starts over
+  };
+  const leftOf = t => Math.max(0, t.end ? (t.end - Date.now()) / t.rate : t.left);
+  const running = (t, left) => ({ end: Date.now() + left * t.rate, left });
+  const goBtn = (key, t, left, fresh) => !left && key === 's1' ? '<button class="mini go" data-act="loop">Loop back</button>' : `<button class="mini ${t.end ? '' : 'go'}" data-act="tgo" ${left ? '' : 'disabled'}>${t.end ? 'Pause' : fresh ? 'Start' : 'Resume'}</button>`;
   const clock = ms => { const s = Math.ceil(ms / 1000); return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };
   const setTimer = change => { const k = sessionNow().key; put('timer:' + k, { ...timerOf(k), ...change }); drawTimer(); };
   function drawTimer() {
     const s = sessionNow(), pill = $('#tpill'); if (!s) { pill.hidden = true; Sync.pace(PHONE.matches ? 2000 : 0); return; }
     const t = timerOf(s.key), left = leftOf(t), fresh = !t.end && left === t.total;
-    $('#ptimer').innerHTML = `<div class="trow"><b class="tclock" data-clock></b><button class="mini ${t.end ? '' : 'go'}" data-act="tgo" ${left ? '' : 'disabled'}>${t.end ? 'Pause' : fresh ? 'Start' : 'Resume'}</button><button class="mini" data-act="game">Game Mode</button></div>
-      <div class="trow small">${(fresh ? [[-10, '−10 min'], [-1, '−1 min'], [1, '+1 min'], [10, '+10 min']] : [[-5, '−5 min'], [-1, '−1 min'], [1, '+1 min']]).map(([d, l]) => `<button data-act="tadd" data-d="${d}">${l}</button>`).join('')}${fresh ? '' : '<button data-act="treset">Reset</button>'}</div>`;
+    $('#ptimer').innerHTML = `<div class="trow"><b class="tclock" data-clock></b>${goBtn(s.key, t, left, fresh)}<button class="mini" data-act="game">Game Mode</button></div>${t.rate > 1 ? '<p class="real" data-real></p>' : ''}
+      <div class="trow small">${(fresh && t.rate === 1 ? [[-10, '−10 min'], [-1, '−1 min'], [1, '+1 min'], [10, '+10 min']] : [[-5, '−5 min'], [-1, '−1 min'], [1, '+1 min']]).map(([d, l]) => `<button data-act="tadd" data-d="${d}">${l}</button>`).join('')}${fresh ? '' : '<button data-act="treset">Reset</button>'}</div>`;
     pill.hidden = fresh; pill.classList.toggle('paused', !t.end);
     drawStage(s.key); tick();
   }
@@ -446,10 +453,14 @@
     const s = sessionNow(); if (!s) { before = null; return; }
     const t = timerOf(s.key), left = leftOf(t), text = clock(left);
     $$('[data-clock]').forEach(e => { if (e.textContent !== text) e.textContent = text; });
+    const real = $('[data-real]'), rt = left ? `Takes ${Math.ceil(left * t.rate / MIN)} real minutes` : 'Stuck at zero. Loop back when you’re ready.'; if (real && real.textContent !== rt) real.textContent = rt;
     document.body.classList.toggle('late', left <= 5 * MIN);
     const prev = before?.key === s.key ? before : null; before = { key: s.key, left, running: !!t.end };
     play.tick(prev, left, t);
-    if (!left && t.end) { put('timer:' + s.key, { ...t, end: null, left: 0 }); drawTimer(); }
+    if (!left && prev?.left) {
+      if (t.end && Date.now() - t.end < 30000) { put('timer:' + s.key, { ...t, end: null, left: 0 }); setShow({ screen: 'clock', t: Date.now() }); } // zero takes over the phone
+      else drawTimer();
+    }
   }
 
   setInterval(tick, 200);
@@ -457,7 +468,7 @@
   // ---------- Game Mode: the phone faces the players, the Mac runs it ----------
   const play = AxisPlay({ get: store.get, put, esc, timerOf, leftOf });
   // What each session can put on the phone. Numbered questions in a session's story become screens too.
-  const SHIP = [['clock', 'Red alert', 'The countdown'], ['door1', 'Door 1', 'Five handprints'], ['door2', 'Door 2', 'Riddle or patch'], ['bots', 'Door 4', 'Five training bots'], ['window', 'Window', 'Nak’shi']];
+  const SHIP = [['power', 'Power on', 'The wake-up'], ['clock', 'Red alert', 'The countdown'], ['door1', 'Door 1', 'Five handprints'], ['door2', 'Door 2', 'Riddle or patch'], ['bots', 'Door 4', 'Five training bots'], ['window', 'Window', 'Nak’shi']];
   const asksIn = key => blocksOf(key).filter(b => b.type === 'story' && /^["“]?\d+[.)]\s/.test(b.text.trim())).map(b => b.text.trim());
   const screensFor = key => [...(key === 's1' ? SHIP : key === 's0' ? [] : [SHIP[0]]), ...asksIn(key).map((t, i) => ['ask', `Question ${i + 1}`, t.replace(/^["“]?\d+[.)]\s*|["”]$/g, ''), i]), ['dark', 'Dark', 'Blank screen']];
   const setShow = change => { const k = sessionNow().key; put('show:' + k, { ...play.showOf(k), ...change }); drawTimer(); play.draw(); };
@@ -473,9 +484,9 @@
     const box = x => x ? `<div class="sx">${x}</div>` : '', reset = used && key === 's1' ? '<button class="linkish" data-act="pzreset">Reset puzzles</button>' : '';
     $('#pstagectl').innerHTML = `<p class="lbl flat">On the phone${reset}</p><div class="togs scr">${list.map(([k, l, , i]) => on(isOn(k, i), l, 'screen', `data-s="${k}" data-i="${i ?? ''}"`)).join('')}</div>${box(extra(false))}`;
     // The same controls inside Game Mode, so the phone can run everything alone.
-    const t = timerOf(key), left = leftOf(t), fresh = !t.end && left === t.total;
+    const t = timerOf(key), left = leftOf(t), fresh = !t.end && left === t.total, step = fresh && t.rate === 1 ? 10 : 1;
     $('#pmbody').innerHTML = `<header><p class="lbl flat">Session ${sessionNow().n}<span class="resets">${fresh || key === 's0' ? '' : '<button class="linkish" data-act="treset">Reset time</button>'}${reset}</span></p><h2>${esc(sessionNow().title || 'Untitled')}</h2></header>
-      ${key === 's0' ? '' : `<div class="trow"><b class="tclock" data-clock></b><button class="mini" data-act="tadd" data-d="${fresh ? -10 : -1}">−${fresh ? 10 : 1} min</button><button class="mini" data-act="tadd" data-d="${fresh ? 10 : 1}">+${fresh ? 10 : 1} min</button><button class="mini ${t.end ? '' : 'go'}" data-act="tgo" ${left ? '' : 'disabled'}>${t.end ? 'Pause' : fresh ? 'Start' : 'Resume'}</button></div>`}
+      ${key === 's0' ? '' : `<div class="trow"><b class="tclock" data-clock></b><button class="mini" data-act="tadd" data-d="${-step}">−${step} min</button><button class="mini" data-act="tadd" data-d="${step}">+${step} min</button>${goBtn(key, t, left, fresh)}</div>`}
       <div class="tiles">${list.map(([k, l, sub, i]) => `<button class="tile ${isOn(k, i) ? 'on' : ''}" data-act="screen" data-s="${k}" data-i="${i ?? ''}"><b>${l}</b><span>${esc(sub)}</span></button>`).join('')}</div>${box(extra(true))}`;
     Sync.pace(play.on ? 1000 : timerOf(key).end || s.screen !== 'dark' || PHONE.matches ? 2000 : 0);
   }
@@ -635,15 +646,21 @@
       const t = timerOf(sessionNow().key), left = leftOf(t);
       if (!t.end && left === t.total) { // the first start sets off the alarm
         setShow({ screen: 'clock', t: Date.now() }); if (PHONE.matches) enterGame();
-        setTimeout(() => setTimer({ end: Date.now() + left, left }), PHONE.matches ? 350 : 0); return;
+        setTimeout(() => setTimer(running(t, left)), PHONE.matches ? 350 : 0); return;
       }
-      setTimer(t.end ? { end: null, left } : { end: Date.now() + left, left }); },
+      setTimer(t.end ? { end: null, left } : running(t, left)); },
     tadd: b => {
       const t = timerOf(sessionNow().key), d = +b.dataset.d * MIN, left = Math.max(0, Math.min(180 * MIN, leftOf(t) + d));
       if (!t.end && t.left === t.total) { const n = Math.max(MIN / 2, left); setTimer({ left: n, total: n }); } // not started yet: this sets the length
-      else setTimer(t.end ? { end: Date.now() + left, left } : { left });
+      else setTimer(t.end ? running(t, left) : { left });
     },
     treset: () => { const k = 'timer:' + sessionNow().key, old = S.timer[sessionNow().key], t = timerOf(sessionNow().key); setTimer({ left: t.total, end: null }); toast('Countdown reset', () => { put(k, old); drawTimer(); }); },
+    loop: () => { // time runs backward, the doors lock again, and they wake up
+      const k = sessionNow().key, was = [S.timer[k], store.get('show:' + k)], s = play.showOf(k), t = timerOf(k);
+      put('show:' + k, { screen: 'power', round: s.round + 1, rewind: Date.now(), t: Date.now() }); setTimer({ left: t.total, end: null }); play.draw();
+      if (PHONE.matches) enterGame(); else menu(false);
+      toast('Looped back', () => { put('timer:' + k, was[0]); put('show:' + k, was[1]); drawTimer(); play.draw(); });
+    },
     game: () => enterGame(true), gexit: leaveGame, pmenu: () => menu($('#pm').hidden),
     screen: b => {
       const k = b.dataset.s, i = +b.dataset.i;

@@ -99,6 +99,7 @@ window.AXIS = {
       'Undecided: "I\'ll try again" vs. this batch being the last. A lie, or a new plan?',
       'The ship is the initiation they would have had: class, looks, battle simulator, etc.',
       'The escape pods land on the closest planet, Nak\'shi.',
+      'The God of Time slows the countdown, sticks it at zero, and loops them if they don\'t get out. Never tell the players.',
       'They escape on their own. After that, they don\'t work for Dio.',
     ]},
   ],
