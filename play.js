@@ -1,6 +1,6 @@
 // Game Mode: what the players see on the phone. The DM runs it from the side panel on the Mac.
 //   "show" items are written by the DM's controls, "play" items by the phone the players touch.
-window.AxisPlay = ({ get, put, esc, timerOf, leftOf, exit }) => {
+window.AxisPlay = ({ get, put, esc, timerOf, leftOf }) => {
   const root = document.querySelector('#play'), $ = s => root.querySelector(s), $$ = s => [...root.querySelectorAll(s)];
   const MIN = 60000, stage = $('#pstage'), lineEl = $('#pline');
   let key = null, built = '', seen = {}, stop = null;
@@ -77,6 +77,7 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf, exit }) => {
     bots: () => door('steel', 'ESCAPE PODS', `<p class="order">Defeat all units to proceed</p><div class="botrow">${[1, 2, 3, 4, 5].map(n => `<div class="bot" data-n="${n}">${bot}<span>UNIT ${n}</span></div>`).join('')}</div>`),
     window: () => '<div class="glass"><canvas></canvas></div>',
     msg: () => '<div class="msg"><p></p></div>',
+    ask: () => '<div class="msg"><p></p></div>',
   };
 
   function draw() {
@@ -104,7 +105,7 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf, exit }) => {
       opened(4, 'All units defeated. Escape Pods unlocked.');
     }
     if (s.screen === 'window' && s.clear && !was.clear && !isNew) { tone(110, 5, .1, 'sine', 330); tone(165, 5, .07, 'sine', 495, .4); }
-    if (s.screen === 'msg') { $('.msg p').textContent = s.msg; }
+    if (s.screen === 'msg' || s.screen === 'ask') $('.msg p').textContent = s.screen === 'ask' ? s.q : s.msg;
     if (s.said && was.said !== s.said && (!isNew || Date.now() - s.said < 5000)) { say(s.msg, s.screen === 'msg' ? 0 : 9000); if (s.screen === 'msg') lineEl.textContent = line = ''; }
     seen = { patched: s.patched, clear: s.clear, said: s.said };
   }
@@ -134,7 +135,7 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf, exit }) => {
   });
   for (const ev of ['pointerup', 'pointercancel']) window.addEventListener(ev, e => { if (held.delete(e.pointerId)) hands(); });
   root.addEventListener('contextmenu', e => e.preventDefault());
-  root.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+  root.addEventListener('touchmove', e => { if (!e.target.closest('#pm')) e.preventDefault(); }, { passive: false });
 
   // Door 2: four classes, in order.
   stage.addEventListener('click', e => {
@@ -218,12 +219,6 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf, exit }) => {
   const sb = $('#psound');
   function soundBtn() { const need = sound && (!ac || ac.state !== 'running'); sb.textContent = need ? 'Tap for sound' : sound ? 'Sound on' : 'Sound off'; sb.classList.toggle('need', need); }
   sb.addEventListener('click', () => { if (sound && ac?.state === 'running') { sound = false; window.speechSynthesis?.cancel(); } else { sound = true; unlock(); } localStorage.setItem('axis-sound', sound ? '1' : '0'); soundBtn(); });
-  // Leaving takes a one-second hold, so players can't wander into the DM's secrets.
-  const ex = $('#pexit'); let exT;
-  ex.addEventListener('pointerdown', () => { ex.classList.add('hold'); exT = setTimeout(exit, 1000); });
-  for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) ex.addEventListener(ev, () => { ex.classList.remove('hold'); clearTimeout(exT); });
-  ex.addEventListener('keydown', e => { if (e.key === 'Enter') exit(); });
-
   function enter(k) {
     if (key === k) { draw(); return; }
     key = k; built = ''; root.hidden = false; document.body.classList.add('playing'); soundBtn(); stayOn(); draw();

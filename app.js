@@ -455,26 +455,35 @@
   setInterval(tick, 200);
 
   // ---------- Game Mode: the phone faces the players, the Mac runs it ----------
-  const play = AxisPlay({ get: store.get, put, esc, timerOf, leftOf, exit: () => leaveGame() });
-  // The FST-99's doors belong to session 1. Other sessions get the clock and messages.
-  const SHIP = { door1: 'Door 1', door2: 'Door 2', bots: 'Door 4', window: 'Window' };
-  const screensFor = key => ({ dark: 'Dark', clock: 'Red alert', ...(key === 's1' ? SHIP : {}), msg: 'Message' });
+  const play = AxisPlay({ get: store.get, put, esc, timerOf, leftOf });
+  // What each session can put on the phone. Numbered questions in a session's story become screens too.
+  const SHIP = [['clock', 'Red alert', 'The countdown'], ['door1', 'Door 1', 'Five handprints'], ['door2', 'Door 2', 'Riddle or patch'], ['bots', 'Door 4', 'Five training bots'], ['window', 'Window', 'Nak’shi']];
+  const asksIn = key => blocksOf(key).filter(b => b.type === 'story' && /^["“]?\d+[.)]\s/.test(b.text.trim())).map(b => b.text.trim());
+  const screensFor = key => [...(key === 's1' ? SHIP : key === 's0' ? [] : [SHIP[0]]), ...asksIn(key).map((t, i) => ['ask', `Question ${i + 1}`, t.replace(/^["“]?\d+[.)]\s*|["”]$/g, ''), i]), ['dark', 'Dark', 'Blank screen']];
   const setShow = change => { const k = sessionNow().key; put('show:' + k, { ...play.showOf(k), ...change }); drawTimer(); play.draw(); };
   function drawStage(key) {
     const s = play.state(key), on = (v, label, a, x = '') => `<button class="tog ${v ? 'on' : ''}" data-act="${a}" ${x} aria-pressed="${!!v}">${label}</button>`;
-    const extra = {
-      door1: `<p>${s.open1 ? 'Open.' : 'Opens when all five prints are held at once.'}</p><div class="togs">${on(s.five, 'DIO-5’s hand is there', 'five')}${s.open1 ? '' : on(false, 'Open it', 'dopen', 'data-n="1"')}</div>`,
-      door2: `<p>${s.open2 ? 'Open.' : `Answer: ${play.CODE.join(', ')}. Each patch success fills one.`}</p><div class="togs">${s.open2 ? '' : on(false, `Patch one (${s.patched}/4)`, 'patch') + on(false, 'Open it', 'dopen', 'data-n="2"')}</div>`,
-      bots: `<p>${s.open4 ? 'All five down. Open.' : 'Tap a bot when it’s defeated.'}</p><div class="togs five">${s.bots.map((b, i) => on(b, `Bot ${i + 1}`, 'botdown', `data-n="${i}"`)).join('')}</div>`,
+    const extra = menu => ({
+      door1: `<p>${s.open1 ? 'Door 1 is open.' : 'Door 1 opens when all five prints are held at once.'}</p><div class="togs">${on(s.five, 'DIO-5’s hand is there', 'five')}${s.open1 ? '' : on(false, 'Open it', 'dopen', 'data-n="1"')}</div>`,
+      door2: `${s.open2 ? '<p>Door 2 is open.</p>' : menu ? `<details><summary>Show the answer</summary><p>${play.CODE.join(', ')}</p></details>` : `<p>Answer: ${play.CODE.join(', ')}. Each patch success fills one.</p>`}<div class="togs">${s.open2 ? '' : on(false, `Patch one (${s.patched}/4)`, 'patch') + on(false, 'Open it', 'dopen', 'data-n="2"')}</div>`,
+      bots: `<p>${s.open4 ? 'All five are down. Door 4 is open.' : 'Tap a bot when it’s defeated.'}</p><div class="togs five">${s.bots.map((b, i) => on(b, `Bot ${i + 1}`, 'botdown', `data-n="${i}"`)).join('')}</div>`,
       window: `<div class="togs">${on(s.clear, s.clear ? 'Window is clear' : 'Clear the window', 'clear')}</div>`,
-    }[s.screen] || '';
-    $('#pstagectl').innerHTML = `<p class="lbl flat">Players’ screen${play.state(key).round || s.screen !== 'dark' ? '<button class="linkish" data-act="pzreset">Reset puzzles</button>' : ''}</p><div class="togs scr">${Object.entries(screensFor(key)).map(([k, v]) => on(s.screen === k, v, 'screen', `data-s="${k}"`)).join('')}</div>${extra ? `<div class="sx">${extra}</div>` : ''}`;
+    }[s.screen] || '');
+    const list = screensFor(key), isOn = (k, i) => s.screen === k && (k !== 'ask' || s.ask === i), used = s.round || s.screen !== 'dark';
+    const box = x => x ? `<div class="sx">${x}</div>` : '', reset = used && key === 's1' ? '<button class="linkish" data-act="pzreset">Reset puzzles</button>' : '';
+    $('#pstagectl').innerHTML = `<p class="lbl flat">On the phone${reset}</p><div class="togs scr">${list.map(([k, l, , i]) => on(isOn(k, i), l, 'screen', `data-s="${k}" data-i="${i ?? ''}"`)).join('')}</div>${box(extra(false))}`;
+    // The same controls inside Game Mode, so the phone can run everything alone.
+    const t = timerOf(key), left = leftOf(t), fresh = !t.end && left === t.total;
+    $('#pmbody').innerHTML = `<header><p class="lbl flat">Session ${sessionNow().n}<span class="resets">${fresh || key === 's0' ? '' : '<button class="linkish" data-act="treset">Reset time</button>'}${reset}</span></p><h2>${esc(sessionNow().title || 'Untitled')}</h2></header>
+      ${key === 's0' ? '' : `<div class="trow"><b class="tclock" data-clock></b><button class="mini" data-act="tadd" data-d="${fresh ? -10 : -1}">−${fresh ? 10 : 1} min</button><button class="mini" data-act="tadd" data-d="${fresh ? 10 : 1}">+${fresh ? 10 : 1} min</button><button class="mini ${t.end ? '' : 'go'}" data-act="tgo" ${left ? '' : 'disabled'}>${t.end ? 'Pause' : fresh ? 'Start' : 'Resume'}</button></div>`}
+      <div class="tiles">${list.map(([k, l, sub, i]) => `<button class="tile ${isOn(k, i) ? 'on' : ''}" data-act="screen" data-s="${k}" data-i="${i ?? ''}"><b>${l}</b><span>${esc(sub)}</span></button>`).join('')}</div>${box(extra(true))}`;
     Sync.pace(play.on ? 1000 : timerOf(key).end || s.screen !== 'dark' || PHONE.matches ? 2000 : 0);
   }
-  function enterGame() {
+  const menu = open => { $('#pm').hidden = !open; $('#pmenu').textContent = open ? 'Back to screen' : 'Menu'; if (open) $('#pm').scrollTop = 0; else $('#pmt').blur(); };
+  function enterGame(open) {
     const s = sessionNow(); if (!s) return;
     hideCard(true); document.body.classList.remove('sheet'); document.activeElement?.blur();
-    sessionStorage.setItem('axis-game', s.key); play.unlock(); play.enter(s.key); play.full(); drawTimer();
+    sessionStorage.setItem('axis-game', s.key); play.unlock(); play.enter(s.key); play.full(); menu(open === true); drawTimer();
   }
   // The phone lies on the table. Whatever the DM picks on the Mac opens on it by itself, from any page.
   const PHONE = matchMedia('(pointer: coarse), (max-width: 700px)');
@@ -482,7 +491,7 @@
     const k = changed.find(c => c.startsWith('show:')); if (!k || !PHONE.matches || play.on || typing()) return;
     const key = split(k)[1], s = play.showOf(key);
     if (!s.t || Math.abs(Date.now() - s.t) > 20000 || (s.screen === 'dark' && !s.said)) return; // only something picked just now
-    if (sessionNow()?.key === key) enterGame(); else { location.hash = '#session/' + key; setTimeout(enterGame, 80); }
+    if (sessionNow()?.key === key) enterGame(); else { location.hash = '#session/' + key; setTimeout(() => enterGame(), 80); }
   }
   function leaveGame() { sessionStorage.removeItem('axis-game'); play.leave(); if (sessionNow()) drawTimer(); else Sync.pace(PHONE.matches ? 2000 : 0); }
   document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && play.on) leaveGame(); });
@@ -563,7 +572,7 @@
           <button class="ghost">Link</button></form>`}`;
   document.addEventListener('submit', e => {
     e.preventDefault();
-    if (e.target.id === 'sayf') { const i = $('#sayt'), v = i.value.trim(); if (v) { setShow({ msg: v, said: Date.now(), t: Date.now() }); i.value = ''; } return; }
+    if (e.target.classList.contains('say')) { const i = $('input', e.target), v = i.value.trim(); if (v) { menu(false); setShow({ msg: v, said: Date.now(), t: Date.now() }); i.value = ''; } return; }
     if (e.target.id !== 'join') return;
     const btn = $('button', e.target), code = $('#code').value;
     if (code.replace(/[^a-z0-9]/gi, '').length !== 10) { toast('The code has 10 characters'); return; }
@@ -635,13 +644,17 @@
       else setTimer(t.end ? { end: Date.now() + left, left } : { left });
     },
     treset: () => { const k = 'timer:' + sessionNow().key, old = S.timer[sessionNow().key], t = timerOf(sessionNow().key); setTimer({ left: t.total, end: null }); toast('Countdown reset', () => { put(k, old); drawTimer(); }); },
-    game: enterGame,
-    screen: b => { setShow({ screen: b.dataset.s, t: Date.now() }); if (PHONE.matches && b.dataset.s !== 'dark') enterGame(); },
-    five: () => setShow({ five: !play.showOf(sessionNow().key).five }),
-    dopen: b => setShow({ ['open' + b.dataset.n]: true }),
-    patch: () => { const n = Math.min(4, play.showOf(sessionNow().key).patched + 1); setShow({ patched: n, open2: n === 4 }); },
-    botdown: b => setShow({ bots: play.showOf(sessionNow().key).bots.map((v, i) => i === +b.dataset.n ? (v ? 0 : 1) : v) }),
-    clear: () => setShow({ clear: !play.showOf(sessionNow().key).clear }),
+    game: () => enterGame(true), gexit: leaveGame, pmenu: () => menu($('#pm').hidden),
+    screen: b => {
+      const k = b.dataset.s, i = +b.dataset.i;
+      setShow({ screen: k, t: Date.now(), ...(k === 'ask' ? { ask: i, q: asksIn(sessionNow().key)[i].replace(/^["“]?\d+[.)]\s*|["”]$/g, '') } : {}) });
+      if (PHONE.matches && k !== 'dark') enterGame(); else menu(false);
+    },
+    five: () => { setShow({ five: !play.showOf(sessionNow().key).five }); menu(false); },
+    dopen: b => { setShow({ ['open' + b.dataset.n]: true }); menu(false); },
+    patch: () => { const n = Math.min(4, play.showOf(sessionNow().key).patched + 1); setShow({ patched: n, open2: n === 4 }); menu(false); },
+    botdown: b => { setShow({ bots: play.showOf(sessionNow().key).bots.map((v, i) => i === +b.dataset.n ? (v ? 0 : 1) : v) }); menu(false); },
+    clear: () => { setShow({ clear: !play.showOf(sessionNow().key).clear }); menu(false); },
     pzreset: () => { const k = 'show:' + sessionNow().key, old = store.get(k), s = play.showOf(sessionNow().key); put(k, { screen: s.screen, round: s.round + 1 }); drawTimer(); play.draw(); toast('Puzzles reset', () => { put(k, old); drawTimer(); play.draw(); }); },
     panel: () => openPanel(), pclose: closePanel, pback: () => { if (lookQ) setLook(''); else stack.pop(); drawPanel(true); },
     'link-new': b => { b.disabled = true; Sync.create().then(render, () => { b.disabled = false; toast('No connection. Try again.'); }); },
@@ -699,7 +712,7 @@
   });
   document.addEventListener('keydown', e => {
     const cmd = e.metaKey || e.ctrlKey;
-    if (play.on && !cmd && [' ', '-', '+', '='].includes(e.key)) { // quiet controls while the players watch
+    if (play.on && !typing() && !cmd && [' ', '-', '+', '='].includes(e.key)) { // quiet controls while the players watch
       e.preventDefault(); if (e.key === ' ') act.tgo(); else act.tadd({ dataset: { d: e.key === '-' ? '-1' : '1' } }); return;
     }
     if (cmd && e.key.toLowerCase() === 'k') { e.preventDefault(); if (sessionNow()) { if (!DOCKED.matches) document.body.classList.add('sheet'); $('#look').focus(); $('#look').select(); } else { location.hash = '#lore'; setTimeout(() => $('#q')?.focus(), 60); } }
