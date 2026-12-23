@@ -28,11 +28,17 @@ window.AXIS.entries = [
     short: 'Ancient Froomie, kept underground.',
     text: 'Not met yet.',
     dm: ['Kept out of sight. Some are over 1,000 years old.',
-      'They absorb other Froomie, which combines their minds and extends their age.',
+      'They want to share what they know with the party: a lore dump on the main points of the Universe.',
+      'They absorb other Froomie, who choose it. It combines their minds and extends their age.',
       'After about 300, they fuse with their surroundings. They\'re part of the Great Library.',
       'They hold almost infinite knowledge but don\'t act on it. They believe the Froomie\'s place in the cogs of the universe should stay as it is.',
-      'They allow the slavery, and were likely the ones who set it in motion.',
-      'Undecided: do the absorbed Froomie choose it? Do ordinary Froomie know?'] },
+      'They allow the slavery, and were likely the ones who set it in motion. Every Froomie knows.'] },
+  { id: 'first-friend', name: 'The first friend', alias: [], group: 'NPCs',
+    short: 'A 49-year-old Froomie, about to leave on their first Contract.',
+    text: 'Not met yet.',
+    dm: ['A Froomie on Nak\'shi, and the party\'s first friend.',
+      'Their first Contract is very dangerous. They\'re excited about it.',
+      'Undecided: name, and what the job is.'] },
   { id: 'god-of-time', name: 'God of Time', alias: ['The God of Time'], group: 'NPCs',
     short: 'Undecided name and look.',
     text: 'Not met yet.',
@@ -58,11 +64,12 @@ window.AXIS.entries = [
     text: `Fungal scavengers of all shapes and sizes. One of the oldest races still alive.
 - Seen as dull laborers. They never complain, and they take on their duties happily.
 - Live about 300 years.
+- They share a kind of understanding, like a hive mind.
 - Every Froomie owes SHINE three **Contracts** in their life.
 - They live on Nak'shi, the closest planet to the FST-99.`,
     dm: ['Secret lovers of history and knowledge. They keep massive underground libraries, and consulting them is taboo.',
       'The libraries break SHINE\'s first Tenet: Knowledge is Regulated.',
-      'The Elder Froomie live in the Great Library. They likely started the Contracts.'] },
+      'The Elder Froomie live in the Great Library. They likely started the Contracts, and every Froomie knows.'] },
   { id: 'octrax', name: 'Octrax', alias: [], group: 'Races',
     short: 'Ancient, amphibious, many-armed warriors. They regrow lost limbs.',
     text: `Proud and ancient. Amphibious, many-armed warriors who regrow lost limbs.
@@ -131,15 +138,20 @@ window.AXIS.entries = [
     short: 'The way off the ship. They lead to Nak\'shi.', text: 'The way off the FST-99. They lead to the closest planet, Nak\'shi. Not written yet.' },
   { id: 'nakshi', name: 'Nak\'shi', alias: ['Nakshi'], group: 'Places',
     short: 'A prehistoric fungal jungle world. Home to Froomie.',
-    text: `The closest planet to the FST-99. Prehistoric, and covered in **fungal jungle**.
+    text: `The closest planet to the FST-99. A prehistoric, wild **fungal jungle**, with SHINE's stations towering out of it.
 - Froomie live here.
 - **Portal stations:** massive government buildings, run by SHINE. Froomie leave for their Contracts from here.
 - The escape pods land here after session 1.`,
-    dm: ['The Great Library is deep underground.'] },
+    dm: ['The Great Library is deep underground.',
+      'The way out is through a portal station. Getting in is a challenge.'] },
   { id: 'portal-stations', name: 'Portal stations', alias: ['Portal station'], group: 'Places',
     short: 'Massive SHINE buildings on Nak\'shi. Like train stations, but with portals.',
     text: `Massive government buildings on Nak'shi. They work like train stations, with portals run by **SHINE**.
-- Froomie are shipped off to their Contracts from here.` },
+- They tower out of the wild jungle.
+- Froomie are shipped off to their Contracts from here.`,
+    dm: ['The party\'s way off Nak\'shi. Getting in is a challenge.',
+      'They\'ll get access to three portals, and have to choose one.',
+      'Undecided: where the three portals lead.'] },
   { id: 'great-library', name: 'The Great Library', alias: ['Great Library'], group: 'Places',
     short: 'Hidden under Nak\'shi.',
     text: 'Not found yet.',
@@ -218,9 +230,11 @@ window.AXIS.entries = [
 - One before their **50th** birthday.
 - One by their **150th**.
 - One by their **250th**.
-- They leave through the portal stations on Nak'shi, and never complain.`,
-    dm: ['The Elder Froomie allow it, and likely set it in motion.',
-      'Undecided: how long one lasts, what the work is, and what happens to a Froomie who refuses.'] },
+- Each lasts at least 50 years, and is usually unpaid.
+- **The work** is always different. A lot of it is farming. Some is armies, bodyguards, and other dangerous jobs, and they don't always survive.
+- They leave through the portal stations on Nak'shi, and never complain.
+- **Froomie don't refuse.** If one ever did, SHINE would put it down, and no Froomie would bat an eye.`,
+    dm: ['The Elder Froomie allow it, and likely set it in motion. Every Froomie knows.'] },
   { id: 'wormholes', name: 'Wormholes', alias: ['Wormhole'], group: 'Setting',
     short: 'The only reliable way across big distances. SHINE owns almost all of them.',
     text: `The only reliable way to cross big distances.
