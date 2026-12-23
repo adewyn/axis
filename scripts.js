@@ -199,7 +199,7 @@ window.AXIS.suggest = [
   "s": "s1",
   "after": "s1-02",
   "as": "dm",
-  "text": "Door 1: put it on the players' screen. The hidden panel has five handprints, and all five have to be held at once. DIO-5's print shows ERROR until you tap \"DIO-5's hand is there.\" DIO-5 is dead weight, so it takes at least two of them to carry the body over."
+  "text": "Door 1: put it on the players' screen. The hidden panel has five handprints. Tap each one as a player presses it. DIO-5's print shows ERROR, then \"DIO-5 not detected\" appears. Tap that once they carry the body over, then tap the print. DIO-5 is dead weight, so it takes at least two of them to carry the body over."
  },
  {
   "id": "s1-again",
@@ -244,6 +244,20 @@ window.AXIS.suggest = [
   "text": "The fifth bed is the only one that looks slept in. Leave one object there that hints at who DIO-5 was. Pick it once you decide on the person."
  },
  {
+  "id": "s1-door3",
+  "s": "s1",
+  "after": "s1-10",
+  "as": "story",
+  "text": "The door has no handle, only a row of five dark lights. \"Welcome to the Battle Station! A good team has no secrets. Please answer honestly!\"\n1. Which one of you died first?\n2. Who here has taken a life?\n3. Pick someone. What are they most afraid of?\n4. If one of you had to stay behind, who would you choose?\n5. What do all five of you have in common?"
+ },
+ {
+  "id": "s1-door3dm",
+  "s": "s1",
+  "after": "s1-10",
+  "as": "dm",
+  "text": "Door 3: they answer out loud, and you tap Truth or Lie on the screen. Each truth lights one light. To change the questions, add the section above to your script and edit the numbered lines. The phone uses whatever is there."
+ },
+ {
   "id": "s1-battle1",
   "s": "s1",
   "after": "s1-12",
@@ -255,7 +269,7 @@ window.AXIS.suggest = [
   "s": "s1",
   "after": "s1-12",
   "as": "dm",
-  "text": "Door 4 is on the players' screen. Tap each bot when it's defeated. The door opens on the fifth. Five bots, because there were meant to be five of them. With four players, 2 Health per bot keeps it quick."
+  "text": "Door 4 is on the players' screen. Tap a unit right on the picture when it's defeated. Tap it again to undo. The door opens on the fifth. Five bots, because there were meant to be five of them. With four players, 2 Health per bot keeps it quick."
  },
  {
   "id": "s1-battle3",
@@ -297,6 +311,6 @@ window.AXIS.suggest = [
   "s": "s1",
   "after": "s1-15",
   "as": "story",
-  "text": "The black drains out of the window. A planet hangs there, close enough to touch: dense green from edge to edge, under slow swirling clouds. No oceans. Just one giant lake, shining like an eye."
+  "text": "The shutters grind open. Stars. A planet hangs in the distance, slowly turning: dense green from edge to edge, under slow swirling clouds. No oceans. Just one giant lake, shining like an eye."
  }
 ];

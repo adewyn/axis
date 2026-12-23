@@ -466,19 +466,23 @@
   setInterval(tick, 200);
 
   // ---------- Game Mode: the phone faces the players, the Mac runs it ----------
-  const play = AxisPlay({ get: store.get, put, esc, timerOf, leftOf });
+  // Door 3 asks the numbered questions in the ship's script. Until there are some, it asks the ones Claude suggested.
+  const numbered = t => t.split('\n').filter(l => /^\s*["“]?\d+[.)]\s/.test(l)).map(l => l.replace(/^\s*["“]?\d+[.)]\s*|["”]\s*$/g, ''));
+  const quizOf = key => { const q = blocksOf(key).filter(b => b.type === 'story').flatMap(b => numbered(b.text || '')); return q.length ? q : numbered(D.suggest.find(g => g.id === 's1-door3').text); };
+  const play = AxisPlay({ get: store.get, put, esc, timerOf, leftOf, quizOf });
   // What each session can put on the phone. Numbered questions in a session's story become screens too.
-  const SHIP = [['power', 'Power on', 'The wake-up'], ['clock', 'Red alert', 'The countdown'], ['door1', 'Door 1', 'Five handprints'], ['door2', 'Door 2', 'Riddle or patch'], ['bots', 'Door 4', 'Five training bots'], ['window', 'Window', 'Nak’shi']];
+  const SHIP = [['power', 'Power on', 'The wake-up'], ['clock', 'Red alert', 'The countdown'], ['door1', 'Door 1', 'Five handprints'], ['door2', 'Door 2', 'Riddle or patch'], ['door3', 'Door 3', 'Tell the truth'], ['bots', 'Door 4', 'Five training bots'], ['window', 'Window', 'Nak’shi']];
   const asksIn = key => blocksOf(key).filter(b => b.type === 'story' && /^["“]?\d+[.)]\s/.test(b.text.trim())).map(b => b.text.trim());
-  const screensFor = key => [...(key === 's1' ? SHIP : key === 's0' ? [] : [SHIP[0]]), ...asksIn(key).map((t, i) => ['ask', `Question ${i + 1}`, t.replace(/^["“]?\d+[.)]\s*|["”]$/g, ''), i]), ['dark', 'Dark', 'Blank screen']];
+  const screensFor = key => [...(key === 's1' ? SHIP : key === 's0' ? [] : [SHIP[0]]), ...(key === 's1' ? [] : asksIn(key)).map((t, i) => ['ask', `Question ${i + 1}`, t.replace(/^["“]?\d+[.)]\s*|["”]$/g, ''), i]), ['dark', 'Dark', 'Blank screen']];
   const setShow = change => { const k = sessionNow().key; put('show:' + k, { ...play.showOf(k), ...change }); drawTimer(); play.draw(); };
   function drawStage(key) {
     const s = play.state(key), on = (v, label, a, x = '') => `<button class="tog ${v ? 'on' : ''}" data-act="${a}" ${x} aria-pressed="${!!v}">${label}</button>`;
     const extra = menu => ({
-      door1: `<p>${s.open1 ? 'Door 1 is open.' : 'Door 1 opens when all five prints are held at once.'}</p><div class="togs">${on(s.five, 'DIO-5’s hand is there', 'five')}${s.open1 ? '' : on(false, 'Open it', 'dopen', 'data-n="1"')}</div>`,
+      door1: `<p>${s.open1 ? 'Door 1 is open.' : 'Door 1 opens when all five prints are lit.'}</p><div class="togs">${on(s.five, s.five ? 'DIO-5 is here' : 'Bring DIO-5 over', 'five')}${s.open1 ? '' : on(false, 'Open it', 'dopen', 'data-n="1"')}</div>`,
       door2: `${s.open2 ? '<p>Door 2 is open.</p>' : menu ? `<details><summary>Show the answer</summary><p>${play.CODE.join(', ')}</p></details>` : `<p>Answer: ${play.CODE.join(', ')}. Each patch success fills one.</p>`}<div class="togs">${s.open2 ? '' : on(false, `Patch one (${s.patched}/4)`, 'patch') + on(false, 'Open it', 'dopen', 'data-n="2"')}</div>`,
+      door3: `<p>${s.open3 ? 'Door 3 is open.' : `Question ${s.truths + 1} of ${quizOf(key).length}: ${esc(quizOf(key)[s.truths] || '')}`}</p>${s.open3 ? '' : `<div class="togs">${on(false, 'Truth', 'truth')}${on(false, 'Lie', 'lie')}${on(false, 'Open it', 'dopen', 'data-n="3"')}</div>`}`,
       bots: `<p>${s.open4 ? 'All five are down. Door 4 is open.' : 'Tap a bot when it’s defeated.'}</p><div class="togs five">${s.bots.map((b, i) => on(b, `Bot ${i + 1}`, 'botdown', `data-n="${i}"`)).join('')}</div>`,
-      window: `<div class="togs">${on(s.clear, s.clear ? 'Window is clear' : 'Clear the window', 'clear')}</div>`,
+      window: `<div class="togs">${on(s.clear, s.clear ? 'Shutters are open' : 'Open the shutters', 'clear')}</div>`,
     }[s.screen] || '');
     const list = screensFor(key), isOn = (k, i) => s.screen === k && (k !== 'ask' || s.ask === i), used = s.round || s.screen !== 'dark';
     const box = x => x ? `<div class="sx">${x}</div>` : '', reset = used && key === 's1' ? '<button class="linkish" data-act="pzreset">Reset puzzles</button>' : '';
@@ -666,13 +670,15 @@
     game: () => enterGame(true), gexit: leaveGame, pmenu: () => menu($('#pm').hidden),
     screen: b => {
       const k = b.dataset.s, i = +b.dataset.i;
-      setShow({ screen: k, t: Date.now(), ...(k === 'ask' ? { ask: i, q: asksIn(sessionNow().key)[i].replace(/^["“]?\d+[.)]\s*|["”]$/g, '') } : {}) });
+      setShow({ screen: k, t: Date.now(), ...(k === 'window' ? { clear: true } : {}), ...(k === 'ask' ? { ask: i, q: asksIn(sessionNow().key)[i].replace(/^["“]?\d+[.)]\s*|["”]$/g, '') } : {}) });
       if (PHONE.matches && k !== 'dark') enterGame(); else menu(false);
     },
     five: () => { setShow({ five: !play.showOf(sessionNow().key).five }); menu(false); },
     dopen: b => { setShow({ ['open' + b.dataset.n]: true }); menu(false); },
     patch: () => { const n = Math.min(4, play.showOf(sessionNow().key).patched + 1); setShow({ patched: n, open2: n === 4 }); menu(false); },
     botdown: b => { setShow({ bots: play.showOf(sessionNow().key).bots.map((v, i) => i === +b.dataset.n ? (v ? 0 : 1) : v) }); menu(false); },
+    truth: () => { play.answer(sessionNow().key, true); drawTimer(); play.draw(); menu(false); },
+    lie: () => { play.answer(sessionNow().key, false); play.draw(); menu(false); },
     clear: () => { setShow({ clear: !play.showOf(sessionNow().key).clear }); menu(false); },
     pzreset: () => { const k = 'show:' + sessionNow().key, old = store.get(k), s = play.showOf(sessionNow().key); put(k, { screen: s.screen, round: s.round + 1 }); drawTimer(); play.draw(); toast('Puzzles reset', () => { put(k, old); drawTimer(); play.draw(); }); },
     panel: () => openPanel(), pclose: closePanel, pback: () => { if (lookQ) setLook(''); else stack.pop(); drawPanel(true); },

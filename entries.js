@@ -37,8 +37,9 @@ window.AXIS.entries = [
     short: 'A 49-year-old Froomie, about to leave on their first Contract.',
     text: 'Not met yet.',
     dm: ['A Froomie on Nak\'shi, and the party\'s first friend.',
-      'Their first Contract is very dangerous. They\'re excited about it.',
-      'Undecided: name, and what the job is.'] },
+      'Their first Contract is very dangerous: hunting illegal AI with the Drakon. They\'re excited about it.',
+      'They don\'t know the party counts as illegal AI.',
+      'Undecided: name.'] },
   { id: 'god-of-time', name: 'God of Time', alias: ['The God of Time'], group: 'NPCs',
     short: 'Undecided name and look.',
     text: 'Not met yet.',
@@ -69,7 +70,8 @@ window.AXIS.entries = [
 - They live on Nak'shi, the closest planet to the FST-99.`,
     dm: ['Secret lovers of history and knowledge. They keep massive underground libraries, and consulting them is taboo.',
       'The libraries break SHINE\'s first Tenet: Knowledge is Regulated.',
-      'The Elder Froomie live in the Great Library. They likely started the Contracts, and every Froomie knows.'] },
+      'The Elder Froomie live in the Great Library. They likely started the Contracts, and every Froomie knows.',
+      'On Contract, they\'re secretly spies for the Elders.'] },
   { id: 'octrax', name: 'Octrax', alias: [], group: 'Races',
     short: 'Ancient, amphibious, many-armed warriors. They regrow lost limbs.',
     text: `Proud and ancient. Amphibious, many-armed warriors who regrow lost limbs.
@@ -133,7 +135,8 @@ window.AXIS.entries = [
     short: 'Stools and mirrors where they shape how they look.',
     text: 'Each PC sits on a stool in front of a specialized mirror and customizes their appearance. After this, they pass as normal people.' },
   { id: 'battle-station', name: 'Battle Station', alias: [], group: 'Places',
-    short: 'The training battle simulator.', text: 'The training battle simulator. Not written yet.' },
+    short: 'The training battle simulator.', text: 'The training battle simulator. Five training bots, and the door to the Escape Pods opens when all five are down.',
+    dm: ['The door in is a lie detector. They answer questions about themselves and each other, and one is about all five, DIO-5 included.'] },
   { id: 'escape-pods', name: 'Escape Pods', alias: ['Escape Pod'], group: 'Places',
     short: 'The way off the ship. They lead to Nak\'shi.', text: 'The way off the FST-99. They lead to the closest planet, Nak\'shi. Not written yet.' },
   { id: 'nakshi', name: 'Nak\'shi', alias: ['Nakshi'], group: 'Places',
@@ -234,7 +237,8 @@ window.AXIS.entries = [
 - **The work** is always different. A lot of it is farming. Some is armies, bodyguards, and other dangerous jobs, and they don't always survive.
 - They leave through the portal stations on Nak'shi, and never complain.
 - **Froomie don't refuse.** If one ever did, SHINE would put it down, and no Froomie would bat an eye.`,
-    dm: ['The Elder Froomie allow it, and likely set it in motion. Every Froomie knows.'] },
+    dm: ['The Elder Froomie allow it, and likely set it in motion. Every Froomie knows.',
+      'While on Contract, Froomie secretly gather information for the Elders. Friendly spies, hiding it from everyone.'] },
   { id: 'wormholes', name: 'Wormholes', alias: ['Wormhole'], group: 'Setting',
     short: 'The only reliable way across big distances. SHINE owns almost all of them.',
     text: `The only reliable way to cross big distances.

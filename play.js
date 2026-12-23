@@ -1,15 +1,16 @@
 // Game Mode: what the players see on the phone. The DM runs it from the side panel on the Mac.
 //   "show" items are written by the DM's controls, "play" items by the phone the players touch.
-window.AxisPlay = ({ get, put, esc, timerOf, leftOf }) => {
+window.AxisPlay = ({ get, put, esc, timerOf, leftOf, quizOf }) => {
   const root = document.querySelector('#play'), $ = s => root.querySelector(s), $$ = s => [...root.querySelectorAll(s)];
   const MIN = 60000, stage = $('#pstage'), lineEl = $('#pline');
   let key = null, built = '', seen = {}, stop = null;
 
   // ---------- what's going on ----------
   const showOf = k => ({ screen: 'dark', five: false, patched: 0, bots: [0, 0, 0, 0, 0], open1: false, open2: false, clear: false, msg: '', said: 0, round: 0, ...get('show:' + k) });
-  const playOf = k => { const p = get('play:' + k), r = showOf(k).round; return p && p.round === r ? { open1: false, open2: false, picks: [], ...p } : { round: r, open1: false, open2: false, picks: [] }; };
-  const state = k => { const s = showOf(k), p = playOf(k); return { ...s, picks: p.picks, open1: s.open1 || p.open1, open2: s.open2 || p.open2, open4: s.bots.every(Boolean) }; };
+  const playOf = k => { const p = get('play:' + k), r = showOf(k).round; return { open1: false, open2: false, picks: [], hands: [], asked: false, truths: 0, lie: 0, ...(p && p.round === r ? p : { round: r }) }; };
+  const state = k => { const s = showOf(k), p = playOf(k); return { ...s, picks: p.picks, hands: p.hands, asked: p.asked, truths: p.truths, lie: p.lie, open3: !!s.open3 || p.truths >= quizOf(k).length, open1: s.open1 || p.open1, open2: s.open2 || p.open2, open4: s.bots.every(Boolean) }; };
   const setPlay = change => { put('play:' + key, { ...playOf(key), ...change }); draw(); };
+  const answer = (k, yes) => put('play:' + k, { ...playOf(k), ...(yes ? { truths: playOf(k).truths + 1 } : { lie: Date.now() }) }); // door 3: the DM judges each answer
 
   // ---------- sound ----------
   let sound = localStorage.getItem('axis-sound') !== '0', ac = null, bus = null, ringing = 0;
@@ -102,22 +103,26 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf }) => {
     dark: () => '<div class="dark"><b>FST-99</b></div>',
     power: () => '<div class="power"><p class="digits"><span class="rm">00</span><i>:</i><span class="rs">00</span></p><p class="on">Power on.</p></div>',
     clock: () => '<div class="alert"><p class="ra">RED ALERT</p><p class="digits"><span data-mm></span><i>:</i><span data-ss></span></p><p class="seq">Self-destruct sequence activated</p><p class="lost"></p></div>',
-    door1: () => door('white', 'CLASS STATION', `<div class="hands">${[1, 2, 3, 4, 5].map(n => `<div class="hand" data-n="${n}" role="button" aria-label="Handprint DIO-${n}">${hand}<span>DIO-${n}</span><em>ERROR</em></div>`).join('')}</div><div class="scan"><i></i></div>`),
+    door1: () => door('white', 'CLASS STATION', `<div class="hands">${[1, 2, 3, 4, 5].map(n => `<div class="hand" data-n="${n}" role="button" aria-label="Handprint DIO-${n}">${hand}<span>DIO-${n}</span><em>ERROR</em></div>`).join('')}</div><button class="det" data-act="five" hidden></button><div class="scan"><i></i></div>`),
+    door3: () => door('steel', 'BATTLE STATION', '<p class="order">Tell the truth to proceed</p><div class="lamps"></div><p class="quiz"></p><div class="judge"><button data-act="truth">TRUTH</button><button data-act="lie">LIE</button></div>'),
     door2: () => door('steel', 'APPEARANCE STATION', `<div class="riddle">${RIDDLE.map(l => `<p>${l}</p>`).join('')}</div><div class="slots">${CODE.map(() => '<span></span>').join('')}</div><div class="keys">${Object.keys(G).map(n => `<button data-key="${n}">${mark(n)}<span>${n}</span></button>`).join('')}</div>`),
-    bots: () => door('steel', 'ESCAPE PODS', `<p class="order">Defeat all units to proceed</p><div class="botrow">${[1, 2, 3, 4, 5].map(n => `<div class="bot" data-n="${n}">${bot}<span>UNIT ${n}</span></div>`).join('')}</div>`),
-    window: () => '<div class="glass"><canvas></canvas></div>',
+    bots: () => door('steel', 'ESCAPE PODS', `<p class="order">Defeat all units to proceed</p><div class="botrow">${[1, 2, 3, 4, 5].map(n => `<button class="bot" data-act="botdown" data-n="${n - 1}">${bot}<span>UNIT ${n}</span></button>`).join('')}</div>`),
+    window: () => '<div class="glass"><canvas></canvas><i class="shut t"></i><i class="shut b"></i></div>',
     msg: () => '<div class="msg"><p></p></div>',
     ask: () => '<div class="msg"><p></p></div>',
   };
 
   function draw() {
     if (!key) return;
-    const s = state(key), want = `${key}/${s.screen}/${s.round}`, t = timerOf(key), fresh = !t.end && leftOf(t) === t.total;
+    const s = state(key), want = `${key}/${s.screen}/${s.round}/${/window|power/.test(s.screen) ? s.t : ''}`, t = timerOf(key), fresh = !t.end && leftOf(t) === t.total;
     const isNew = built !== want;
     if (isNew) {
-      stop?.(); stop = null; built = want; seen = {}; held.clear();
+      stop?.(); stop = null; built = want; seen = {}; holdT = 0;
       stage.innerHTML = (SCREENS[s.screen] || SCREENS.dark)(); root.dataset.screen = s.screen;
-      if (s.screen === 'window') stop = planet($('canvas'), () => state(key).clear, s.clear);
+      if (s.screen === 'window') { // the shutters slide open the moment the DM picks it
+        const end = planet($('canvas'), () => true, true), slow = s.clear && Date.now() - s.t < 6000, T = slow && setTimeout(() => { $('.glass')?.classList.add('open'); shutters(); }, 900);
+        $('.glass').classList.toggle('open', s.clear && !slow); stop = () => { clearTimeout(T); end(); };
+      }
       line = lineEl.textContent = '';
       if (s.screen === 'power') stop = boot(Date.now() - s.rewind < 8000, t.total, Date.now() - s.t < 8000);
       if (s.screen === 'clock' && !leftOf(t)) say(TIMES.at(-1)[1], 0);
@@ -125,7 +130,19 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf }) => {
     }
     $('#pclock').hidden = fresh || ['clock', 'dark', 'power'].includes(s.screen);
     const was = seen, opened = (n, words) => { if (!s['open' + n]) return false; const d = $('.door'); if (!d.classList.contains('open')) { d.classList.add('open'); if (isNew) d.classList.add('now'); else { good(); whoosh(); navigator.vibrate?.(200); say(words); } } return true; };
-    if (s.screen === 'door1') { $('.hands').classList.toggle('five', s.five); opened(1, 'Welcome to the Class Station!'); hands(); }
+    if (s.screen === 'door1') {
+      const d = $('.det'); d.hidden = !(s.five || s.asked); d.textContent = s.five ? 'DIO-5 detected' : 'DIO-5 not detected'; d.classList.toggle('yes', s.five);
+      if (s.five && was.five === false) { good(); say('DIO-5 detected! How nice to see all five of you.'); }
+      opened(1, 'Welcome to the Class Station!'); hands();
+    }
+    if (s.screen === 'door3') {
+      const all = quizOf(key), n = Math.min(s.truths, all.length - 1), q = `${n + 1}. ${all[n]}`, e = $('.quiz');
+      $('.lamps').innerHTML = all.map((_, i) => `<i class="${i < s.truths || s.open3 ? 'on' : ''}"></i>`).join('');
+      if (e.textContent !== q) { e.textContent = q; e.classList.remove('in'); void e.offsetWidth; e.classList.add('in'); }
+      if (!isNew && s.truths > was.truths && !s.open3) { good(); say(['Truth detected. Thank you for sharing!', 'Truth detected. That was very brave!', 'Truth detected. I feel closer to you already!'][s.truths % 3], 5000); }
+      if (!isNew && s.lie !== was.lie) { bad(); navigator.vibrate?.([80, 60, 80]); const f = $('.lamps'); f.classList.remove('wrong'); void f.offsetWidth; f.classList.add('wrong'); say('Lie detected. Please try being yourself!', 5000); }
+      opened(3, 'All truths accepted. Welcome to the Battle Station!');
+    }
     if (s.screen === 'door2') {
       const got = [...CODE.slice(0, s.patched), ...s.picks.slice(s.patched)].slice(0, 4);
       $$('.slots span').forEach((e, i) => { const n = s.open2 ? CODE[i] : got[i]; e.innerHTML = n ? mark(n) : ''; e.className = !n ? '' : s.open2 || i < s.patched ? 'fixed' : 'on'; });
@@ -134,25 +151,24 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf }) => {
       opened(2, 'Patch complete. Welcome to the Appearance Station!');
     }
     if (s.screen === 'bots') {
-      $$('.bot').forEach((e, i) => { const down = !!s.bots[i]; if (down && !e.classList.contains('down') && !isNew) { tone(400, .8, .16, 'sawtooth', 40); if (!s.open4) say(`Unit ${i + 1} offline.`, 4000); } e.classList.toggle('down', down); });
+      $$('.bot').forEach((e, i) => { const down = !!s.bots[i]; if (down && !e.classList.contains('down') && !isNew) { tone(400, .8, .16, 'sawtooth', 40); if (!s.open4) say(`Unit ${i + 1} offline.`, 4000); } if (!down && e.classList.contains('down')) line = lineEl.textContent = ''; e.classList.toggle('down', down); });
       opened(4, 'All units defeated. Escape Pods unlocked.');
     }
-    if (s.screen === 'window' && s.clear && !was.clear && !isNew) { tone(110, 5, .1, 'sine', 330); tone(165, 5, .07, 'sine', 495, .4); }
+    if (s.screen === 'window' && !isNew && !s.clear !== !was.clear) { $('.glass').classList.toggle('open', s.clear); shutters(); }
     if (s.screen === 'msg' || s.screen === 'ask') $('.msg p').textContent = s.screen === 'ask' ? s.q : s.msg;
     if (s.said && was.said !== s.said && (!isNew || Date.now() - s.said < 5000)) { say(s.msg, s.screen === 'msg' ? 0 : 9000); if (s.screen === 'msg') lineEl.textContent = line = ''; }
-    seen = { patched: s.patched, clear: s.clear, said: s.said };
+    seen = { patched: s.patched, clear: s.clear, said: s.said, five: s.five, truths: s.truths, lie: s.lie };
   }
 
-  // Door 1: every print has to be held down at the same time.
-  const held = new Map(); let holdT = 0, frame = 0, hinted = 0;
+  // Door 1: tap a print and it stays lit. DIO-5's only shows ERROR until the DM says the body is there.
+  let holdT = 0, frame = 0, hinted = 0;
   function hands() {
-    if (root.dataset.screen !== 'door1') return;
-    const on = new Set(held.values()), s = state(key);
-    $$('.hand').forEach(h => h.classList.toggle('on', on.has(h.dataset.n)));
-    const full = on.size === 5 && !s.open1;
-    if (full && !holdT) { holdT = performance.now(); tone(220, 1.5, .08, 'sine', 880); cancelAnimationFrame(frame); frame = requestAnimationFrame(charge); }
+    const s = state(key), on = s.five ? s.hands : s.hands.filter(n => n !== 5);
+    $$('.hand').forEach(h => h.classList.toggle('on', on.includes(+h.dataset.n)));
+    const full = on.length === 5 && !s.open1;
+    if (full && !holdT) { holdT = performance.now(); tone(220, 1.5, .3, 'sine', 880); cancelAnimationFrame(frame); frame = requestAnimationFrame(charge); }
     if (!full) { holdT = 0; const bar = $('.scan i'); if (bar) bar.style.transform = 'scaleX(0)'; }
-    if (on.size === 4 && !on.has('5') && Date.now() - hinted > 12000) { hinted = Date.now(); say('Four hands detected. Is someone missing?'); }
+    if (on.length === 4 && !on.includes(5) && !s.five && Date.now() - hinted > 12000) { hinted = Date.now(); say('Four hands detected. Is someone missing?'); }
   }
   function charge() {
     if (!holdT || root.dataset.screen !== 'door1') return;
@@ -162,11 +178,10 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf }) => {
   stage.addEventListener('pointerdown', e => {
     const h = e.target.closest('.hand'); if (!h) return;
     e.preventDefault();
-    const s = state(key); if (s.open1) return;
-    if (h.dataset.n === '5' && !s.five) { h.classList.remove('no'); void h.offsetWidth; h.classList.add('no'); bad(); return; }
-    held.set(e.pointerId, h.dataset.n); tone(330 + 60 * h.dataset.n, .15, .1, 'triangle'); hands();
+    const s = state(key), n = +h.dataset.n; if (s.open1) return;
+    if (n === 5 && !s.five) { h.classList.remove('no'); void h.offsetWidth; h.classList.add('no'); bad(); if (!s.asked) setPlay({ asked: true }); return; }
+    const had = s.hands.includes(n); tone(330 + 60 * n, .15, .3, 'triangle', had ? 200 : 0); setPlay({ hands: had ? s.hands.filter(x => x !== n) : [...s.hands, n] });
   });
-  for (const ev of ['pointerup', 'pointercancel']) window.addEventListener(ev, e => { if (held.delete(e.pointerId)) hands(); });
   root.addEventListener('contextmenu', e => e.preventDefault());
   root.addEventListener('touchmove', e => { if (!e.target.closest('#pm')) e.preventDefault(); }, { passive: false });
 
@@ -181,6 +196,8 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf }) => {
     setTimeout(() => { bad(); navigator.vibrate?.([80, 60, 80]); const f = $('.slots'); if (f) { f.classList.remove('wrong'); void f.offsetWidth; f.classList.add('wrong'); } say('Incorrect. But what a creative guess!', 5000); }, 250);
     setTimeout(() => { $('.slots')?.classList.remove('wrong'); if (key && !state(key).open2) setPlay({ picks: [] }); }, 900);
   });
+
+  const shutters = () => { tone(58, 3.2, .5, 'sawtooth', 74); tone(180, .2, .4, 'square', 90); tone(110, 6, .3, 'sine', 330, 1); tone(165, 6, .2, 'sine', 495, 1.4); };
 
   // ---------- the clock ----------
   function tick(before, left, t) {
@@ -235,21 +252,22 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf }) => {
       float h(vec3 p){ p=fract(p*.3183099+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
       float n(vec3 x){ vec3 i=floor(x), f=fract(x); f=f*f*(3.-2.*f);
         return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z); }
-      float fb(vec3 p){ float a=.5,s=0.; for(int i=0;i<5;i++){ s+=a*n(p); p=p*2.03+7.1; a*=.5; } return s; }
+      float fb(vec3 p){ p+=vec3(41.3,57.1,73.7); float a=.5,s=0.; for(int i=0;i<5;i++){ s+=a*n(p); p=p*2.03+7.1; a*=.5; } return s; }
       void main(){
-        vec2 uv=(gl_FragCoord.xy*2.-r)/min(r.x,r.y); vec2 q=(uv-vec2(.03,-.1))/.82; float d=length(q);
+        vec2 uv=(gl_FragCoord.xy*2.-r)/min(r.x,r.y); vec2 q=(uv-vec2(.1,-.04))/.56; float d=length(q);
         vec2 g=floor(gl_FragCoord.xy/2.5); float st=h(vec3(g,3.)); vec3 col=vec3(.004,.006,.012)+vec3(.8,.9,1.)*smoothstep(.9965,1.,st)*(.35+.65*h(vec3(g,9.)));
         col+=vec3(.16,.5,.32)*exp(-max(d-1.,0.)*9.)*.55*smoothstep(1.6,-.6,q.x-q.y*.9);
         if(d<1.){
           vec3 m=vec3(q,sqrt(1.-d*d)); vec3 L=normalize(vec3(-.55,.5,.68)); float li=max(dot(m,L),0.);
-          float a=sin(t*.025)*.4; vec3 p=vec3(m.x*cos(a)+m.z*sin(a),m.y,-m.x*sin(a)+m.z*cos(a));
+          float a=t*.075-3.2; vec3 p=vec3(m.x*cos(a)+m.z*sin(a),m.y,-m.x*sin(a)+m.z*cos(a));
           float f1=fb(p*3.2+2.), f2=fb(p*9.+f1*2.), f3=fb(p*22.);
-          vec3 land=mix(vec3(.012,.07,.03),vec3(.05,.24,.075),smoothstep(.3,.62,f1)); land=mix(land,vec3(.2,.4,.1),smoothstep(.45,.75,f2)*.75); land*=.65+.75*f3;
-          land=mix(land,vec3(.34,.3,.12),smoothstep(.6,.74,fb(p*5.+20.))*.5);
+          float f4=fb(p*46.+f3*3.); vec3 land=mix(vec3(.006,.045,.02),vec3(.03,.19,.05),smoothstep(.34,.6,f1)); land=mix(land,vec3(.13,.36,.07),smoothstep(.46,.66,f2)*.8); land=mix(land,vec3(.3,.42,.1),smoothstep(.56,.72,f3)*.4);
+          land*=.25+1.5*smoothstep(.28,.72,f4*.55+f3*.45); // treetops
+          float rv=abs(fb(p*3.6+f1*1.4+11.)-.5); land=mix(land,vec3(.03,.2,.2),smoothstep(.014,.004,rv)*.85); // rivers
           float k=acos(clamp(dot(p,normalize(vec3(-.28,-.12,.9))),-1.,1.))+(fb(p*6.+4.)-.5)*.34; float lake=smoothstep(.3,.275,k);
           vec3 wat=mix(vec3(.02,.17,.2),vec3(.005,.05,.09),smoothstep(.28,.05,k)); wat+=vec3(.9,1.,.9)*pow(max(dot(reflect(-L,m),vec3(0,0,1)),0.),26.)*.55;
           vec3 s=mix(land,wat,lake);
-          vec3 w=vec3(fb(p*2.4+t*.008),fb(p*2.4+5.2-t*.006),fb(p*2.4+9.)); float cl=fb(p*2.7+w*3.1+vec3(t*.01,0.,0.)); float cv=smoothstep(.46,.7,cl)*(1.-.8*smoothstep(.42,.24,k));
+          vec3 w=vec3(fb(p*2.4+t*.008),fb(p*2.4+5.2-t*.006),fb(p*2.4+9.)); float cl=fb(p*2.7+w*3.1+vec3(t*.01,0.,0.)); float cv=smoothstep(.52,.74,cl)*(1.-.8*smoothstep(.42,.24,k));
           float sh=smoothstep(.49,.74,fb(p*2.7+w*3.1+vec3(t*.01,0.,0.)+L*.05)); s*=1.-.45*sh*(1.-cv); s=mix(s,vec3(.9,.97,.93),cv*.9);
           s*=.035+1.25*pow(li,.8); float rim=pow(1.-m.z,3.); s+=vec3(.2,.62,.42)*rim*(.12+li)*.95; col=mix(col,s,smoothstep(1.,.992,d));
         }
@@ -287,5 +305,5 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf }) => {
     hush(); wake?.release().catch(() => {}); wake = null;
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   }
-  return { enter, leave, draw, tick, unlock, state, showOf, CODE, full: () => root.requestFullscreen?.().catch(() => {}), get on() { return !!key; } };
+  return { answer, enter, leave, draw, tick, unlock, state, showOf, CODE, full: () => root.requestFullscreen?.().catch(() => {}), get on() { return !!key; } };
 };
