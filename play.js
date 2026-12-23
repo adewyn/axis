@@ -127,7 +127,7 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf, quizOf }) => {
       line = lineEl.textContent = '';
       if (s.screen === 'power') stop = boot(Date.now() - s.rewind < 8000, t.total, Date.now() - s.t < 8000);
       if (s.screen === 'clock' && !leftOf(t)) say(TIMES[TIMES.length - 1][1], 0);
-      if (s.screen === 'clock' && t.end) alarm(6); else if (s.screen !== 'clock') hush();
+      if (s.screen === 'clock' && t.end) alarm(3); else if (s.screen !== 'clock') hush();
     }
     $('#pclock').hidden = fresh || ['clock', 'dark', 'power'].includes(s.screen);
     const was = seen, opened = (n, words) => { if (!s['open' + n]) return false; const d = $('.door'); if (!d.classList.contains('open')) { d.classList.add('open'); if (isNew) d.classList.add('now'); else { good(); whoosh(); navigator.vibrate?.(200); say(words); } } return true; };
@@ -210,11 +210,11 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf, quizOf }) => {
     if (!before) return;
     const lost = before.left - left;
     if (lost > 20000 && before.running) { const l = $('.lost'); if (l) l.textContent = `−${Math.round(lost / 1000) >= 60 ? Math.round(lost / MIN) + ' MIN' : Math.round(lost / 1000) + ' SEC'}`; root.classList.remove('timehit'); void root.offsetWidth; root.classList.add('timehit'); tone(110, .7, .5); }
-    if (!before.running && t.end && before.left === t.total) { alarm(12); say(`The FST-99 will self-destruct in ${Math.round(t.total / MIN)} minutes. Have a nice sleep!`); }
+    if (!before.running && t.end && before.left === t.total) { alarm(6); say(`The FST-99 will self-destruct in ${Math.round(t.total / MIN)} minutes. Have a nice sleep!`); }
     else if (t.end || !left) {
       const now = TIMES.filter(([at]) => before.left > at && left <= at).pop();
-      if (now) { alarm(6); say(now[0] ? 'The FST-99 will self-destruct in ' + now[1] : now[1], now[0] ? 9000 : 0); }
-      else if (left && left * t.rate <= MIN && root.dataset.screen === 'clock') alarm(3); // the last real minute never lets up
+      if (now) { alarm(3); say(now[0] ? 'The FST-99 will self-destruct in ' + now[1] : now[1], now[0] ? 9000 : 0); }
+      else if (left && left * t.rate <= MIN / 2 && root.dataset.screen === 'clock') alarm(2); // the last 30 real seconds never let up
       if (!left && before.left) { hush(); tone(60, 3, .9, 'sawtooth', 25); tone(180, 2.5, .6, 'sawtooth', 40); }
     }
     if (left > before.left + 1000) line = lineEl.textContent = '';
