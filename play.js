@@ -11,39 +11,66 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf }) => {
   const state = k => { const s = showOf(k), p = playOf(k); return { ...s, picks: p.picks, open1: s.open1 || p.open1, open2: s.open2 || p.open2, open4: s.bots.every(Boolean) }; };
   const setPlay = change => { put('play:' + key, { ...playOf(key), ...change }); draw(); };
 
-  // ---------- sound and the ship's voice ----------
-  let sound = localStorage.getItem('axis-sound') !== '0', ac = null;
+  // ---------- sound ----------
+  let sound = localStorage.getItem('axis-sound') !== '0', ac = null, bus = null, ringing = 0;
   const live = () => key && sound && ac && ac.state === 'running';
   function unlock() { // sound only works on a phone after a tap
-    try { ac ||= new (window.AudioContext || window.webkitAudioContext)(); ac.resume().then(soundBtn, () => {}); } catch {}
-    if ('speechSynthesis' in window) { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); }
+    try {
+      if (navigator.audioSession) navigator.audioSession.type = 'playback'; // plays even when the iPhone's silent switch is on
+      ac ||= new (window.AudioContext || window.webkitAudioContext)(); bus ||= mixer(ac); ac.resume().then(soundBtn, () => {});
+    } catch {}
   }
+  function hush() { if (bus) { bus.end.disconnect(); bus = mixer(ac); } ringing = 0; }
   function tone(freq, dur, vol = .12, type = 'square', to = 0, wait = 0) {
     if (!live()) return;
     const o = ac.createOscillator(), g = ac.createGain(), n = ac.currentTime + wait;
     o.type = type; o.frequency.setValueAtTime(freq, n); if (to) o.frequency.exponentialRampToValueAtTime(to, n + dur);
     g.gain.setValueAtTime(vol, n); g.gain.exponentialRampToValueAtTime(.001, n + dur);
-    o.connect(g).connect(ac.destination); o.start(n); o.stop(n + dur);
+    o.connect(g).connect(bus.end); o.start(n); o.stop(n + dur);
   }
-  const good = () => [523, 659, 784, 1047].forEach((f, i) => tone(f, .22, .1, 'triangle', 0, i * .09));
-  const bad = () => { tone(150, .35, .16, 'sawtooth', 90); };
-  const whoosh = () => { tone(70, 1.6, .22, 'sawtooth', 38, .5); tone(300, 1.2, .05, 'sine', 900, .5); };
+  const good = () => [523, 659, 784, 1047].forEach((f, i) => tone(f, .22, .2, 'triangle', 0, i * .09));
+  const bad = () => { tone(150, .35, .3, 'sawtooth', 90); };
+  const whoosh = () => { tone(70, 1.6, .4, 'sawtooth', 38, .5); tone(300, 1.2, .1, 'sine', 900, .5); };
 
-  // The voice falls apart as the clock runs down: 0 is cheerful, 3 is nearly gone.
+  // The alarm: a ship's horn that goes AHH, AHH, AHH. Two loud peaks near 750 and 1150 Hz make the "ah,"
+  // and a long metal-hallway echo makes it boom. It's pushed hard, because phone speakers are small.
+  function mixer(c) {
+    const end = c.createGain(), horn = c.createGain(), drive = c.createWaveShaper(), low = c.createBiquadFilter(), squash = c.createDynamicsCompressor(), loud = c.createGain(), clip = c.createWaveShaper(), room = c.createConvolver(), wet = c.createGain();
+    const curve = k => Float32Array.from({ length: 2049 }, (_, i) => Math.tanh(k * (i / 1024 - 1)));
+    drive.curve = curve(3); clip.curve = curve(1.6); clip.oversample = drive.oversample = '2x'; low.type = 'lowpass'; low.frequency.value = 4200;
+    const len = Math.round(c.sampleRate * 1.5), ir = c.createBuffer(2, len, c.sampleRate);
+    for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len) ** 3; }
+    room.buffer = ir; wet.gain.value = .3; squash.threshold.value = -20; squash.ratio.value = 8; squash.attack.value = .004; squash.release.value = .12; loud.gain.value = 2.4;
+    for (const [f, q, v] of [[260, .8, .55], [750, 2, 2.4], [1150, 2.4, 2], [2600, 2, .5]]) { const b = c.createBiquadFilter(), g = c.createGain(); b.type = 'bandpass'; b.frequency.value = f; b.Q.value = q; g.gain.value = v; horn.connect(b).connect(g).connect(drive); }
+    drive.connect(low); low.connect(squash); low.connect(room).connect(wet).connect(squash); squash.connect(loud).connect(clip).connect(end).connect(c.destination);
+    return { horn, end };
+  }
+  function blast(c, m, at, sag = 0) { // one AHH. sag: 0 to 3, how far gone the ship is
+    const g = c.createGain(), top = [1, .94, .84, .7][sag], dur = .62;
+    g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(.5, at + .03); g.gain.setValueAtTime(.5, at + dur - .1); g.gain.linearRampToValueAtTime(0, at + dur); g.connect(m.horn);
+    for (const [f, v] of [[116, .7], [233, 1], [236.5, .9], [311, .7], [466, .45]]) {
+      const o = c.createOscillator(), a = c.createGain(); o.type = 'sawtooth'; a.gain.value = v * .4;
+      o.frequency.setValueAtTime(f * top * .86, at); o.frequency.exponentialRampToValueAtTime(f * top, at + .07); o.frequency.exponentialRampToValueAtTime(f * top * [.97, .93, .85, .7][sag], at + dur);
+      o.connect(a).connect(g); o.start(at); o.stop(at + dur + .02);
+    }
+  }
+  const BEAT = .95;
+  function alarm(times) {
+    if (!live()) return;
+    const now = ac.currentTime, from = Math.max(now + .02, ringing), n = Math.min(times, Math.ceil((now + times * BEAT - from) / BEAT)), b = broken();
+    for (let i = 0; i < n; i++) blast(ac, bus, from + i * BEAT, b);
+    if (n > 0) ringing = from + n * BEAT;
+  }
+
+  // The ship falls apart as the clock runs down: 0 is cheerful, 3 is nearly gone.
   function broken() {
     const t = timerOf(key), left = leftOf(t); if (!t.end && left === t.total) return 0;
     const f = left / t.total; return f > .6 ? 0 : f > .3 ? 1 : f > .1 ? 2 : 3;
   }
-  let line = '', lineT, sayT;
-  function say(text, hold = 9000) {
+  let line = '', lineT;
+  function say(text, hold = 9000) { // the ship's words, on screen only
     line = text; lineEl.textContent = text; clearTimeout(lineT);
     if (hold) lineT = setTimeout(() => { line = lineEl.textContent = ''; }, hold);
-    if (!live() || !('speechSynthesis' in window)) return;
-    const b = broken(), first = text.split(' ')[0].replace(/\W+$/, '');
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance((b === 2 ? `${first}, ${first}, ` : b === 3 ? `${first}... ${first}... ` : '') + text);
-    u.pitch = [1.5, 1.25, .8, .35][b]; u.rate = [1.02, 1, .88, .7][b];
-    clearTimeout(sayT); sayT = setTimeout(() => speechSynthesis.speak(u), 450);
   }
   setInterval(() => { // glitching letters on screen
     if (!key || !line) return;
@@ -89,6 +116,7 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf }) => {
       stage.innerHTML = (SCREENS[s.screen] || SCREENS.dark)(); root.dataset.screen = s.screen;
       if (s.screen === 'window') stop = planet($('canvas'), () => state(key).clear, s.clear);
       line = lineEl.textContent = '';
+      if (s.screen === 'clock' && t.end) alarm(6); else if (s.screen !== 'clock') hush();
     }
     $('#pclock').hidden = fresh || s.screen === 'clock' || s.screen === 'dark';
     const was = seen, opened = (n, words) => { if (!s['open' + n]) return false; const d = $('.door'); if (!d.classList.contains('open')) { d.classList.add('open'); if (isNew) d.classList.add('now'); else { good(); whoosh(); navigator.vibrate?.(200); say(words); } } return true; };
@@ -157,17 +185,16 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf }) => {
     root.classList.toggle('late', left <= MIN * 5); root.classList.toggle('over', !left); root.classList.toggle('still', !t.end); root.dataset.broken = broken();
     if (!before) return;
     const lost = before.left - left;
-    if (lost > 20000 && before.running) { const l = $('.lost'); if (l) l.textContent = `−${Math.round(lost / 1000) >= 60 ? Math.round(lost / MIN) + ' MIN' : Math.round(lost / 1000) + ' SEC'}`; root.classList.remove('timehit'); void root.offsetWidth; root.classList.add('timehit'); tone(110, .7, .25); }
-    if (!before.running && t.end && before.left === t.total) { alarm(); say(`The FST-99 will self-destruct in ${Math.round(t.total / MIN)} minutes. Have a nice sleep!`); }
+    if (lost > 20000 && before.running) { const l = $('.lost'); if (l) l.textContent = `−${Math.round(lost / 1000) >= 60 ? Math.round(lost / MIN) + ' MIN' : Math.round(lost / 1000) + ' SEC'}`; root.classList.remove('timehit'); void root.offsetWidth; root.classList.add('timehit'); tone(110, .7, .5); }
+    if (!before.running && t.end && before.left === t.total) { alarm(12); say(`The FST-99 will self-destruct in ${Math.round(t.total / MIN)} minutes. Have a nice sleep!`); }
     else if (t.end || !left) {
       const now = TIMES.filter(([at]) => before.left > at && left <= at).pop();
-      if (now) { alarm(); say(now[0] ? 'The FST-99 will self-destruct in ' + now[1] : now[1], now[0] ? 9000 : 0); }
-      else if (left <= 10500 && Math.ceil(before.left / 1000) !== secs) tone(880, .12);
-      if (!left && before.left) tone(60, 3, .4, 'sawtooth', 25);
+      if (now) { alarm(6); say(now[0] ? 'The FST-99 will self-destruct in ' + now[1] : now[1], now[0] ? 9000 : 0); }
+      else if (left && left <= MIN && root.dataset.screen === 'clock') alarm(3); // the last minute never lets up
+      if (!left && before.left) { hush(); tone(60, 3, .9, 'sawtooth', 25); tone(180, 2.5, .6, 'sawtooth', 40); }
     }
     if (left > before.left + 1000) line = lineEl.textContent = '';
   }
-  const alarm = () => [0, .35, .7].forEach(d => { tone(620, .3, .14, 'square', 420, d); });
 
   // ---------- the window ----------
   function planet(canvas, isClear, already) {
@@ -218,7 +245,7 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf }) => {
   document.addEventListener('visibilitychange', () => { if (!document.hidden && key) stayOn(); });
   const sb = $('#psound');
   function soundBtn() { const need = sound && (!ac || ac.state !== 'running'); sb.textContent = need ? 'Tap for sound' : sound ? 'Sound on' : 'Sound off'; sb.classList.toggle('need', need); }
-  sb.addEventListener('click', () => { if (sound && ac?.state === 'running') { sound = false; window.speechSynthesis?.cancel(); } else { sound = true; unlock(); } localStorage.setItem('axis-sound', sound ? '1' : '0'); soundBtn(); });
+  sb.addEventListener('click', () => { if (sound && ac?.state === 'running') { sound = false; hush(); } else { sound = true; unlock(); } localStorage.setItem('axis-sound', sound ? '1' : '0'); soundBtn(); });
   function enter(k) {
     if (key === k) { draw(); return; }
     key = k; built = ''; root.hidden = false; document.body.classList.add('playing'); soundBtn(); stayOn(); draw();
@@ -226,7 +253,7 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf }) => {
   function leave() {
     if (!key) return;
     key = null; stop?.(); stop = null; built = ''; stage.innerHTML = ''; line = lineEl.textContent = ''; root.hidden = true; document.body.classList.remove('playing');
-    window.speechSynthesis?.cancel(); wake?.release().catch(() => {}); wake = null;
+    hush(); wake?.release().catch(() => {}); wake = null;
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   }
   return { enter, leave, draw, tick, unlock, state, showOf, CODE, full: () => root.requestFullscreen?.().catch(() => {}), get on() { return !!key; } };
