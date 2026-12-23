@@ -1,15 +1,19 @@
 // Game Mode: what the players see on the phone. The DM runs it from the side panel on the Mac.
 //   "show" items are written by the DM's controls, "play" items by the phone the players touch.
-window.AxisPlay = ({ get, put, esc, timerOf, leftOf, quizOf }) => {
-  const root = document.querySelector('#play'), $ = s => root.querySelector(s), $$ = s => [...root.querySelectorAll(s)];
+window.AxisPlay = ({ get, put, esc, timerOf, leftOf, quizOf, go }) => {
+  const root = document.querySelector('#play'), $ = (s, el = root) => el.querySelector(s), $$ = s => [...root.querySelectorAll(s)];
   const MIN = 60000, stage = $('#pstage'), lineEl = $('#pline');
   let key = null, built = '', seen = {}, stop = null;
 
   // ---------- what's going on ----------
   const showOf = k => ({ screen: 'dark', five: false, patched: 0, bots: [0, 0, 0, 0, 0], open1: false, open2: false, clear: false, msg: '', said: 0, round: 0, ...get('show:' + k) });
-  const playOf = k => { const p = get('play:' + k), r = showOf(k).round; return { open1: false, open2: false, picks: [], hands: [], asked: false, truths: 0, lie: 0, ...(p && p.round === r ? p : { round: r }) }; };
-  const state = k => { const s = showOf(k), p = playOf(k); return { ...s, picks: p.picks, hands: p.hands, asked: p.asked, truths: p.truths, lie: p.lie, open3: !!s.open3 || p.truths >= quizOf(k).length, open1: s.open1 || p.open1, open2: s.open2 || p.open2, open4: s.bots.every(Boolean) }; };
+  const playOf = k => { const p = get('play:' + k), r = showOf(k).round; return { open1: false, open2: false, picks: [], hands: [], asked: false, cls: {}, truths: 0, lie: 0, ...(p && p.round === r ? p : { round: r }) }; };
+  const state = k => { const s = showOf(k), p = playOf(k); return { ...s, picks: p.picks, hands: p.hands, cls: p.cls, asked: p.asked, truths: p.truths, lie: p.lie, open3: !!s.open3 || p.truths >= quizOf(k).length, open1: s.open1 || p.open1, open2: s.open2 || p.open2, open4: s.bots.every(Boolean) }; };
   const setPlay = change => { put('play:' + key, { ...playOf(key), ...change }); draw(); };
+  const chip = (k, name, n) => { // class station: one chip each, one robot per chip. Tapping it again takes it back.
+    const was = playOf(k).cls, cls = Object.fromEntries(Object.entries(was).filter(([c, d]) => c !== name && d !== n));
+    if (was[name] !== n) cls[name] = n; put('play:' + k, { ...playOf(k), cls });
+  };
   const answer = (k, yes) => put('play:' + k, { ...playOf(k), ...(yes ? { truths: playOf(k).truths + 1 } : { lie: Date.now() }) }); // door 3: the DM judges each answer
 
   // ---------- sound ----------
@@ -97,7 +101,7 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf, quizOf }) => {
   const mark = n => `<svg class="mk" viewBox="0 0 24 24" aria-hidden="true">${G[n]}</svg>`;
   const CODE = ['Hidden', 'Calm', 'Charged', 'Inventor'];
   const RIDDLE = ['Nine were offered. Four will open me, in order.', 'The first was in the room before you looked.', 'The second wins the fight that never starts.', 'The third bleeds to hit harder.', 'The fourth walks in alone, and is never alone.'];
-  const door = (cls, label, inner) => `<div class="door ${cls}"><div class="beyond"><b>${label}</b></div><i class="slab l"></i><i class="slab r"></i><div class="face"><p class="sign">${label}</p>${inner}</div></div>`;
+  const door = (cls, label, inner) => `<div class="door ${cls}"><div class="beyond"><b>${label}</b><span>Tap to go in</span></div><i class="slab l"></i><i class="slab r"></i><div class="face"><p class="sign">${label}</p>${inner}</div></div>`;
 
   // ---------- screens ----------
   const SCREENS = {
@@ -106,6 +110,7 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf, quizOf }) => {
     clock: () => '<div class="alert"><p class="ra">RED ALERT</p><p class="digits"><span data-mm></span><i>:</i><span data-ss></span></p><p class="seq">Self-destruct sequence activated</p><p class="lost"></p></div>',
     door1: () => door('white', 'CLASS STATION', `<div class="hands">${[1, 2, 3, 4, 5].map(n => `<div class="hand" data-n="${n}" role="button" aria-label="Handprint DIO-${n}">${hand}<span>DIO-${n}</span><em>ERROR</em></div>`).join('')}</div><button class="det" data-act="five" hidden></button><div class="scan"><i></i></div>`),
     door3: () => door('steel', 'BATTLE STATION', '<p class="order">Tell the truth to proceed</p><div class="lamps"></div><p class="quiz"></p><div class="judge"><button data-act="truth">TRUTH</button><button data-act="lie">LIE</button></div>'),
+    classes: () => `<div class="jars"><header><h2>CLASS STATION</h2><p>Choose your upgrade</p><p class="count"></p></header>${window.AXIS_JARS.map(j => `<section class="jar" data-c="${j.name}"><div class="tube">${j.art}<b class="mine"></b></div><h3>The ${j.name}</h3><p>${j.text}</p><div class="dios">${[1, 2, 3, 4].map(n => `<button data-act="chip" data-c="${j.name}" data-n="${n}">DIO-${n}</button>`).join('')}</div></section>`).join('')}</div>`,
     door2: () => door('steel keyed', 'APPEARANCE STATION', `<div class="riddle">${RIDDLE.map(l => `<p>${l}</p>`).join('')}</div><div class="slots">${CODE.map(() => '<span></span>').join('')}</div><div class="keys">${Object.keys(G).map(n => `<button data-key="${n}">${mark(n)}<span>${n}</span></button>`).join('')}</div>`),
     bots: () => door('steel', 'ESCAPE PODS', `<p class="order">Defeat all units to proceed</p><div class="botrow">${[1, 2, 3, 4, 5].map(n => `<button class="bot" data-act="botdown" data-n="${n - 1}">${bot}<span>UNIT ${n}</span></button>`).join('')}</div>`),
     window: () => '<div class="glass"><canvas></canvas><i class="shut t"></i><i class="shut b"></i></div>',
@@ -118,7 +123,7 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf, quizOf }) => {
     const s = state(key), want = `${key}/${s.screen}/${s.round}/${/window|power/.test(s.screen) ? s.t : ''}`, t = timerOf(key), fresh = !t.end && leftOf(t) === t.total;
     const isNew = built !== want;
     if (isNew) {
-      stop?.(); stop = null; built = want; seen = {}; holdT = 0;
+      stop?.(); stop = null; clearTimeout(nextT); shownAt = performance.now(); openAt = 0; root.classList.remove('leaving'); stage.classList.remove('arrive'); void stage.offsetWidth; stage.classList.add('arrive'); built = want; seen = {}; holdT = 0;
       stage.innerHTML = (SCREENS[s.screen] || SCREENS.dark)(); root.dataset.screen = s.screen;
       if (s.screen === 'window') { // the shutters slide open the moment the DM picks it
         const end = planet($('canvas'), () => true, true), slow = s.clear && Date.now() - s.t < 6000, T = slow && setTimeout(() => { $('.glass')?.classList.add('open'); shutters(); }, 900);
@@ -130,7 +135,7 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf, quizOf }) => {
       if (s.screen === 'clock' && t.end) alarm(3); else if (s.screen !== 'clock') hush();
     }
     $('#pclock').hidden = fresh || ['clock', 'dark', 'power'].includes(s.screen);
-    const was = seen, opened = (n, words) => { if (!s['open' + n]) return false; const d = $('.door'); if (!d.classList.contains('open')) { d.classList.add('open'); if (isNew) d.classList.add('now'); else { good(); whoosh(); navigator.vibrate?.(200); say(words); } } return true; };
+    const was = seen, opened = (n, words) => { if (!s['open' + n]) return false; const d = $('.door'); if (!d.classList.contains('open')) { openAt = performance.now(); d.classList.add('open'); if (isNew) d.classList.add('now'); else { good(); whoosh(); navigator.vibrate?.(200); say(words); } } return true; };
     if (s.screen === 'door1') {
       const d = $('.det'); d.hidden = !(s.five || s.asked); d.textContent = s.five ? 'DIO-5 detected' : 'DIO-5 not detected'; d.classList.toggle('yes', s.five);
       if (s.five && was.five === false) { good(); say('DIO-5 detected! How nice to see all five of you.'); }
@@ -143,6 +148,14 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf, quizOf }) => {
       if (!isNew && s.truths > was.truths && !s.open3) { good(); say(['Truth detected. Thank you for sharing!', 'Truth detected. That was very brave!', 'Truth detected. I feel closer to you already!'][s.truths % 3], 5000); }
       if (!isNew && s.lie !== was.lie) { bad(); navigator.vibrate?.([80, 60, 80]); const f = $('.lamps'); f.classList.remove('wrong'); void f.offsetWidth; f.classList.add('wrong'); say('Lie detected. Please try being yourself!', 5000); }
       opened(3, 'All truths accepted. Welcome to the Battle Station!');
+    }
+    if (s.screen === 'classes') {
+      const n = Object.keys(s.cls).length, had = was.cls || s.cls;
+      $$('.jar').forEach(j => { const d = s.cls[j.dataset.c]; j.classList.toggle('taken', !!d); $('.mine', j).textContent = d ? 'DIO-' + d : ''; j.querySelectorAll('button').forEach(b => { b.classList.toggle('on', +b.dataset.n === d); b.classList.toggle('else', +b.dataset.n !== d && Object.values(s.cls).includes(+b.dataset.n)); }); });
+      $('.jars').classList.toggle('full', n === 4); $('.count').textContent = `${n} of 4 chosen`;
+      const fresh = Object.entries(s.cls).find(([c, d]) => had[c] !== d);
+      if (fresh && !isNew) { good(); navigator.vibrate?.(120); say(n === 4 ? 'Four upgrades installed! Please proceed to the Appearance Station.' : `Congratulations, DIO\u2011${fresh[1]}! You are The ${fresh[0]}.`, 6000); }
+      if (n < 4) clearTimeout(nextT); else if (Object.keys(had).length < 4) { clearTimeout(nextT); nextT = setTimeout(() => leaveFor('door2'), 5000); } // everyone has one, so on to the next door
     }
     if (s.screen === 'door2') {
       const got = [...CODE.slice(0, s.patched), ...s.picks.slice(s.patched)].slice(0, 4);
@@ -158,7 +171,7 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf, quizOf }) => {
     if (s.screen === 'window' && !isNew && !s.clear !== !was.clear) { $('.glass').classList.toggle('open', s.clear); shutters(); }
     if (s.screen === 'msg' || s.screen === 'ask') $('.msg p').textContent = s.screen === 'ask' ? s.q : s.msg;
     if (s.said && was.said !== s.said && (!isNew || Date.now() - s.said < 5000)) { say(s.msg, s.screen === 'msg' ? 0 : 9000); if (s.screen === 'msg') lineEl.textContent = line = ''; }
-    seen = { patched: s.patched, clear: s.clear, said: s.said, five: s.five, truths: s.truths, lie: s.lie };
+    seen = { patched: s.patched, clear: s.clear, said: s.said, five: s.five, truths: s.truths, lie: s.lie, cls: s.cls };
   }
 
   // Door 1: tap a print and it stays lit. DIO-5's only shows ERROR until the DM says the body is there.
@@ -184,7 +197,21 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf, quizOf }) => {
     const had = s.hands.includes(n); tone(330 + 60 * n, .15, .3, 'triangle', had ? 200 : 0); setPlay({ hands: had ? s.hands.filter(x => x !== n) : [...s.hands, n] });
   });
   root.addEventListener('contextmenu', e => e.preventDefault());
-  root.addEventListener('touchmove', e => { if (!e.target.closest('#pm')) e.preventDefault(); }, { passive: false });
+  root.addEventListener('touchmove', e => { if (!e.target.closest('#pm, .jars')) e.preventDefault(); }, { passive: false });
+
+  // One tap moves the ship along: power on, alarm, door 1, jars, door 2, and so on.
+  const NEXT = { door1: 'classes', door2: 'door3', door3: 'bots', bots: 'window' };
+  let nextT = 0, shownAt = 0, openAt = 0;
+  const upNext = s => !s.open1 ? 'door1' : Object.keys(s.cls).length < 4 ? 'classes' : !s.open2 ? 'door2' : !s.open3 ? 'door3' : !s.open4 ? 'bots' : 'window';
+  function leaveFor(screen) { if (!key || root.classList.contains('leaving')) return; const k = key; root.classList.add('leaving'); setTimeout(() => { root.classList.remove('leaving'); if (key === k) go(screen); }, 480); }
+  stage.addEventListener('pointerdown', () => { if (sound && ac?.state !== 'running') unlock(); }); // the first tap also turns the sound on
+  stage.addEventListener('click', e => {
+    if (e.target.closest('button, .hand') || performance.now() - shownAt < 900 || (key !== 's1')) return;
+    const s = state(key), scr = s.screen;
+    if (scr === 'power') { if ($('.power').matches('.lit, .awake')) leaveFor('clock'); }
+    else if (scr === 'clock') { if (leftOf(timerOf(key))) leaveFor(upNext(s)); }
+    else if (openAt && performance.now() - openAt > 1300 && $('.door.open')) leaveFor(NEXT[scr]);
+  });
 
   // Door 2: four classes, in order.
   stage.addEventListener('click', e => {
@@ -306,5 +333,5 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf, quizOf }) => {
     hush(); wake?.release().catch(() => {}); wake = null;
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   }
-  return { answer, enter, leave, draw, tick, unlock, state, showOf, CODE, full: () => root.requestFullscreen?.().catch(() => {}), get on() { return !!key; } };
+  return { answer, chip, enter, leave, draw, tick, unlock, state, showOf, CODE, full: () => root.requestFullscreen?.().catch(() => {}), get on() { return !!key; } };
 };

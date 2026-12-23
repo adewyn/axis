@@ -121,7 +121,7 @@ window.AXIS.entries = [
 - A cheerful **pre-recorded voice** welcomes them to each station.
 - Self-destructs at the end of session 1.`,
     dm: ['Dio isn\'t on board. The players don\'t know that.',
-      'The countdown shows 10 minutes but takes 1 hour. At zero it sticks and glitches. If they\'re still aboard, it loops to "Power on." That\'s the God of Time.',
+      'The countdown shows 10 minutes but takes 30. At zero it sticks and glitches. If they\'re still aboard, it loops to "Power on." That\'s the God of Time.',
       'The loop resets everything. They wake up blank and can choose new classes.'] },
   { id: 'class-station', name: 'Class Station', alias: ['Class room'], group: 'Places',
     short: '9 microchips in glass jars. Each PC picks one.',

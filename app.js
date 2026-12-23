@@ -430,15 +430,15 @@
   // ---------- Self-destruct countdown ----------
   // Saved as the moment it ends, so every linked device shows the same time.
   const MIN = 60000, HOUR = 60 * MIN;
-  // On the ship, time runs slow: the clock shows 10 minutes, but each second lasts 6 (rate), so it takes an hour.
+  // On the ship, time runs slow: the clock shows 10 minutes, but each second lasts 3 (rate), so it takes 30 minutes.
   // left and total are what the clock shows. end is the real moment it hits zero.
   const timerOf = key => {
-    const base = key === 's1' ? { left: 10 * MIN, total: 10 * MIN, rate: 6 } : { left: HOUR, total: HOUR, rate: 1 }, t = S.timer[key];
+    const base = key === 's1' ? { left: 10 * MIN, total: 10 * MIN, rate: 3 } : { left: HOUR, total: HOUR, rate: 1 }, t = S.timer[key];
     return { end: null, ...base, ...(t && (t.rate || 1) === base.rate ? t : {}) }; // a countdown saved before the slow clock starts over
   };
   const leftOf = t => Math.max(0, t.end ? (t.end - Date.now()) / t.rate : t.left);
   const running = (t, left) => ({ end: Date.now() + left * t.rate, left });
-  const goBtn = (key, t, left, fresh) => !left && key === 's1' ? '<button class="mini go" data-act="loop">Loop back</button>' : `<button class="mini ${t.end ? '' : 'go'}" data-act="tgo" ${left ? '' : 'disabled'}>${t.end ? 'Pause' : fresh ? 'Start' : 'Resume'}</button>`;
+  const goBtn = (key, t, left, fresh) => !left && key === 's1' ? '<button class="mini go" data-act="loop">Loop back</button>' : `<button class="mini ${t.end ? '' : 'go'}" data-act="tgo" ${left ? '' : 'disabled'}>${t.end ? 'Pause' : !fresh ? 'Resume' : key === 's1' && play.showOf(key).screen === 'power' ? 'Sound alarm' : 'Start'}</button>`;
   const clock = ms => { const s = Math.ceil(ms / 1000); return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };
   const setTimer = change => { const k = sessionNow().key; put('timer:' + k, { ...timerOf(k), ...change }); drawTimer(); };
   function drawTimer() {
@@ -470,9 +470,14 @@
   // Door 3 asks the numbered questions in the ship's script. Until there are some, it asks the ones Claude suggested.
   const numbered = t => t.split('\n').filter(l => /^\s*["“]?\d+[.)]\s/.test(l)).map(l => l.replace(/^\s*["“]?\d+[.)]\s*|["”]\s*$/g, ''));
   const quizOf = key => { const q = blocksOf(key).filter(b => b.type === 'story').flatMap(b => numbered(b.text || '')); return q.length ? q : numbered(D.suggest.find(g => g.id === 's1-door3').text); };
-  const play = AxisPlay({ get: store.get, put, esc, timerOf, leftOf, quizOf });
+  const play = AxisPlay({ get: store.get, put, esc, timerOf, leftOf, quizOf, go: s => goTo(s) });
+  // Shows a screen. Leaving "Power on." for the alarm is what starts the countdown.
+  function goTo(k) {
+    setShow({ screen: k, t: Date.now(), ...(k === 'window' ? { clear: true } : {}) });
+    const t = timerOf(sessionNow().key); if (k === 'clock' && !t.end && leftOf(t) === t.total) setTimer(running(t, t.total));
+  }
   // What each session can put on the phone. Numbered questions in a session's story become screens too.
-  const SHIP = [['power', 'Power on', 'The wake-up'], ['clock', 'Red alert', 'The countdown'], ['door1', 'Door 1', 'Five handprints'], ['door2', 'Door 2', 'Riddle or patch'], ['door3', 'Door 3', 'Tell the truth'], ['bots', 'Door 4', 'Five training bots'], ['window', 'Window', 'Nak’shi']];
+  const SHIP = [['power', 'Power on', 'The wake-up'], ['clock', 'Red alert', 'The countdown'], ['door1', 'Door 1', 'Five handprints'], ['classes', 'Class Station', 'Nine jars'], ['door2', 'Door 2', 'Riddle or patch'], ['door3', 'Door 3', 'Tell the truth'], ['bots', 'Door 4', 'Five training bots'], ['window', 'Window', 'Nak’shi']];
   const asksIn = key => blocksOf(key).filter(b => b.type === 'story' && /^["“]?\d+[.)]\s/.test(b.text.trim())).map(b => b.text.trim());
   const screensFor = key => [...(key === 's1' ? SHIP : key === 's0' ? [] : [SHIP[0]]), ...(key === 's1' ? [] : asksIn(key)).map((t, i) => ['ask', `Question ${i + 1}`, t.replace(/^["“]?\d+[.)]\s*|["”]$/g, ''), i]), ['dark', 'Dark', 'Blank screen']];
   const setShow = change => { const k = sessionNow().key; put('show:' + k, { ...play.showOf(k), ...change }); drawTimer(); play.draw(); };
@@ -481,6 +486,7 @@
     const extra = menu => ({
       door1: `<p>${s.open1 ? 'Door 1 is open.' : 'Door 1 opens when all five prints are lit.'}</p><div class="togs">${on(s.five, s.five ? 'DIO-5 is here' : 'Bring DIO-5 over', 'five')}${s.open1 ? '' : on(false, 'Open it', 'dopen', 'data-n="1"')}</div>`,
       door2: `${s.open2 ? '<p>Door 2 is open.</p>' : menu ? `<details><summary>Show the answer</summary><p>${play.CODE.join(', ')}</p></details>` : `<p>Answer: ${play.CODE.join(', ')}. Each patch success fills one.</p>`}<div class="togs">${s.open2 ? '' : on(false, `Patch one (${s.patched}/4)`, 'patch') + on(false, 'Open it', 'dopen', 'data-n="2"')}</div>`,
+      classes: `<p>${[1, 2, 3, 4].map(n => { const c = Object.keys(s.cls).find(c => s.cls[c] === n); return `DIO-${n}: ${c ? 'The ' + c : 'choosing'}`; }).join('<br>')}</p>`,
       door3: `<p>${s.open3 ? 'Door 3 is open.' : `Question ${s.truths + 1} of ${quizOf(key).length}: ${esc(quizOf(key)[s.truths] || '')}`}</p>${s.open3 ? '' : `<div class="togs">${on(false, 'Truth', 'truth')}${on(false, 'Lie', 'lie')}${on(false, 'Open it', 'dopen', 'data-n="3"')}</div>`}`,
       bots: `<p>${s.open4 ? 'All five are down. Door 4 is open.' : 'Tap a bot when it’s defeated.'}</p><div class="togs five">${s.bots.map((b, i) => on(b, `Bot ${i + 1}`, 'botdown', `data-n="${i}"`)).join('')}</div>`,
       window: `<div class="togs">${on(s.clear, s.clear ? 'Shutters are open' : 'Open the shutters', 'clear')}</div>`,
@@ -649,6 +655,11 @@
     goto: b => { document.body.classList.remove('sheet'); showBlock(b.dataset.id); },
     tgo: () => {
       const t = timerOf(sessionNow().key), left = leftOf(t);
+      if (!t.end && left === t.total && sessionNow().key === 's1') { // the ship opens on "Power on." with every door shut. The next tap sets off the alarm.
+        const s = play.showOf('s1');
+        if (s.screen === 'power') { goTo('clock'); menu(false); return; }
+        put('show:s1', { screen: 'power', round: s.round + 1, t: Date.now() }); drawTimer(); play.draw(); if (PHONE.matches) enterGame(); else menu(false); return;
+      }
       if (!t.end && left === t.total) { // the first start sets off the alarm
         setShow({ screen: 'clock', t: Date.now() }); if (PHONE.matches) enterGame();
         setTimeout(() => setTimer(running(t, left)), PHONE.matches ? 350 : 0); return;
@@ -678,6 +689,7 @@
     dopen: b => { setShow({ ['open' + b.dataset.n]: true }); menu(false); },
     patch: () => { const n = Math.min(4, play.showOf(sessionNow().key).patched + 1); setShow({ patched: n, open2: n === 4 }); menu(false); },
     botdown: b => { setShow({ bots: play.showOf(sessionNow().key).bots.map((v, i) => i === +b.dataset.n ? (v ? 0 : 1) : v) }); menu(false); },
+    chip: b => { play.chip(sessionNow().key, b.dataset.c, +b.dataset.n); drawTimer(); play.draw(); },
     truth: () => { play.answer(sessionNow().key, true); drawTimer(); play.draw(); menu(false); },
     lie: () => { play.answer(sessionNow().key, false); play.draw(); menu(false); },
     clear: () => { setShow({ clear: !play.showOf(sessionNow().key).clear }); menu(false); },

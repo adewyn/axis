@@ -213,14 +213,14 @@ window.AXIS.suggest = [
   "s": "s1",
   "after": "s1-05",
   "as": "dm",
-  "text": "Extra chips: once all four have chosen, the other five jars lock and go dark."
+  "text": "Tap Enter on the open door to show the nine jars. Tap a DIO number under a jar to give that robot the chip, and tap it again to take it back. Once all four have one, the other five jars go dark and Door 2 comes up by itself."
  },
  {
   "id": "s1-timer",
   "s": "s1",
   "after": "s1-07",
   "as": "dm",
-  "text": "Press Start here. The clock shows 10 minutes but takes 1 hour, since each second lasts 6. At zero it sticks and glitches. If they're still aboard, press Loop back: the clock runs backward, the doors lock, and the phone says \"Power on.\""
+  "text": "Press Start here. The clock shows 10 minutes but takes 30, since each second lasts 3. At zero it sticks and glitches. If they're still aboard, press Loop back: the clock runs backward, the doors lock, and the phone says \"Power on.\""
  },
  {
   "id": "s1-patch",
