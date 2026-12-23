@@ -1,0 +1,281 @@
+// The starting script for each session. What the DM writes in the app is saved on their devices and wins over this.
+// Never change or reuse an id here: the DM's edits are attached to it.
+window.AXIS.scripts = {
+ "s0": [
+  {
+   "id": "s0-01",
+   "type": "scene",
+   "text": "Waking up"
+  },
+  {
+   "id": "s0-02",
+   "type": "story",
+   "text": "You awaken standing in a blank white room. There's a giant window in front of you that's pitch black, and a voice comes out of thin air all around you."
+  },
+  {
+   "id": "s0-03",
+   "type": "story",
+   "text": "\"Welcome back to life, DIO-[number]. You are aboard the FST-99, a spacecraft I designed for your initiation. You're probably wondering who I am, all in good time. First, a few questions for you. I recommend you answer truthfully. Let's begin.\""
+  },
+  {
+   "id": "s0-04",
+   "type": "dm",
+   "text": "Each answer gives 1 dot. Pick the stat that fits the answer best."
+  },
+  {
+   "id": "s0-05",
+   "type": "players",
+   "text": ""
+  },
+  {
+   "id": "s0-06",
+   "type": "scene",
+   "text": "Dio's questions"
+  },
+  {
+   "id": "s0-07",
+   "type": "story",
+   "text": "\"1. Who are you?\""
+  },
+  {
+   "id": "s0-08",
+   "type": "dm",
+   "text": "Their name and a bit of their backstory. Gives an aptitude that fits their old life.\nFighter or laborer: Strength or Tolerance. Leader or talker: Charisma or Influence. Thinker or schemer: Intellect or Cunning."
+  },
+  {
+   "id": "s0-09",
+   "type": "players",
+   "text": ""
+  },
+  {
+   "id": "s0-10",
+   "type": "story",
+   "text": "\"2. What was your last memory?\""
+  },
+  {
+   "id": "s0-11",
+   "type": "dm",
+   "text": "Gives an ability that fits what they were doing when they died.\nFighting: Hit. Running: Move. Hiding: Sneak. Talking: Chat. Working: Craft. Sensing danger: Sense."
+  },
+  {
+   "id": "s0-12",
+   "type": "players",
+   "text": ""
+  },
+  {
+   "id": "s0-13",
+   "type": "story",
+   "text": "\"3. What did you want most, and did you get it?\""
+  },
+  {
+   "id": "s0-14",
+   "type": "dm",
+   "text": "Gives the stat tied to that want.\nPower: Influence. Family or love: Presence. Knowledge: Intellect. Freedom: Dexterity. Safety: Tolerance. Revenge: Strength."
+  },
+  {
+   "id": "s0-15",
+   "type": "players",
+   "text": ""
+  },
+  {
+   "id": "s0-16",
+   "type": "story",
+   "text": "\"4. Would you sacrifice one life to save a hundred?\""
+  },
+  {
+   "id": "s0-17",
+   "type": "dm",
+   "text": "Yes: Cunning. No: Presence. \"I'd find another way\": Intellect."
+  },
+  {
+   "id": "s0-18",
+   "type": "players",
+   "text": ""
+  },
+  {
+   "id": "s0-19",
+   "type": "story",
+   "text": "\"5. What do you fear most?\""
+  },
+  {
+   "id": "s0-20",
+   "type": "dm",
+   "text": "Gives the stat that guards against it.\nThe dark or unknown: Perception. Being alone: Chat. Pain or dying again: Tolerance. Losing control: Channel. Failure: Craft."
+  },
+  {
+   "id": "s0-21",
+   "type": "players",
+   "text": ""
+  },
+  {
+   "id": "s0-22",
+   "type": "dm",
+   "text": "They're deactivated at the end. Next they wake with the others in session 1."
+  }
+ ],
+ "s1": [
+  {
+   "id": "s1-01",
+   "type": "scene",
+   "text": "Wake-up room"
+  },
+  {
+   "id": "s1-02",
+   "type": "story",
+   "text": "You hear a robotic voice coming from the speakers, “Power on.”\n\nA buzzing noise, flickering, and a room comes into view. A white room.\n\nYou look around and see each other. White, smooth robots with screens for faces. These display facial expressions each in a unique color. (Choose your color).\n\nThere are four active robots. A fifth remains immobile, slouched in its chair. It has a giant red X on its face with the word ERROR.\n\nYou hear another voice over the speaker, this time it’s familiar. A man’s voice, “Welcome back to life, my children. Unfortunately, my tests didn’t seem to go quite as planned. So this life will be short-lived. Don’t worry, I’ll try again. But for now, you’ll be terminated. Rest well.”\n\nAn alarm starts blaring… “WARNING! WARNING! Do not panic. Self-destruct sequence activated. Have a nice sleep!”\n\nThere’s a door in this room, sealed shut. No doorknob or handle.\n\nOn it is the label “CLASS STATION”.\n\nThere’s a panel in the wall that blends in."
+  },
+  {
+   "id": "s1-03",
+   "type": "players",
+   "text": ""
+  },
+  {
+   "id": "s1-04",
+   "type": "scene",
+   "text": "Class Station"
+  },
+  {
+   "id": "s1-05",
+   "type": "story",
+   "text": "You go through the door and enter into a new room with 9 glass jars on pedestals.\n\nA pre-recorded voice on the speaker cheerfully announces “Welcome to the Class room! You’ve been chosen to receive a special upgrade that will help you on your journey. As you use this upgrade and experience new things, your powers will increase. Choose carefully, and have fun with it!”\n\nEach one contains a microchip and a label underneath of the glass:\n• The Feisty\n• The Hidden\n• The Charged\n• The Creative\n• The Calm\n• The Shooter\n• The Helper\n• The Hacker\n• The Inventor\n\nAs you approach any of them, a hologram appears in your field of vision with an example of what each chip gives you and a voice rings out “Do you choose The ____?”\n\nOnce chosen, you hear a little jingle and a “Congratulations!” As the glass jar open, the chip vibrates and shoots directly into a slot that appears in your forehead."
+  },
+  {
+   "id": "s1-06",
+   "type": "players",
+   "text": ""
+  },
+  {
+   "id": "s1-07",
+   "type": "story",
+   "text": "The room shakes, and a voice is heard on the speakers “The FST-99 will self-destruct in 10 minutes.”\n\nThere’s another door on the other end of the room that says “APPEARANCE STATION”."
+  },
+  {
+   "id": "s1-08",
+   "type": "players",
+   "text": ""
+  },
+  {
+   "id": "s1-09",
+   "type": "scene",
+   "text": "Appearance Station"
+  },
+  {
+   "id": "s1-10",
+   "type": "story",
+   "text": "As you enter this room, you hear another voice, “Welcome to the Appearance Station! Here, you’ll be able to change your appearance to whatever you want! Have fun with it! You’re going to live a long time, as long as you take care of yourselves. So make it count.”\n\nEach character can sit on a stool in front of a specialized mirror and customize their appearance.\n\nThere’s a door on the other end of this room labeled “BATTLE STATION”."
+  },
+  {
+   "id": "s1-11",
+   "type": "players",
+   "text": ""
+  },
+  {
+   "id": "s1-12",
+   "type": "scene",
+   "text": "Battle Station"
+  },
+  {
+   "id": "s1-13",
+   "type": "story",
+   "text": "There’s a door on the other end of this room labeled “ESCAPE PODS”."
+  },
+  {
+   "id": "s1-14",
+   "type": "players",
+   "text": ""
+  },
+  {
+   "id": "s1-15",
+   "type": "scene",
+   "text": "Escape Pods"
+  }
+ ]
+};
+
+// Claude's suggestions. They show inside the script with Add and Dismiss.
+window.AXIS.suggest = [
+ {
+  "id": "s1-door",
+  "s": "s1",
+  "after": "s1-02",
+  "as": "dm",
+  "text": "Getting out: Perception + Sense spots the hidden panel. Then Craft to wire it, or Strength to rip it open."
+ },
+ {
+  "id": "s1-again",
+  "s": "s1",
+  "after": "s1-02",
+  "as": "comment",
+  "text": "\"I'll try again\" doesn't match your secret that this batch is meant to be the last. Is he lying, or has the plan changed?"
+ },
+ {
+  "id": "s1-jars",
+  "s": "s1",
+  "after": "s1-05",
+  "as": "dm",
+  "text": "Extra chips: once all four have chosen, the other five jars lock and go dark."
+ },
+ {
+  "id": "s1-timer",
+  "s": "s1",
+  "after": "s1-07",
+  "as": "dm",
+  "text": "Timer: draw 10 boxes on the table, one per minute. Cross one off for each failed group roll and each long argument."
+ },
+ {
+  "id": "s1-battle1",
+  "s": "s1",
+  "after": "s1-12",
+  "as": "story",
+  "text": "The door seals behind you. The floor lights up in a grid. \"Welcome to the Battle Station! Let's see what you can do! Safety settings are… OFF. Have fun with it!\" Four panels slide open, and four training drones unfold from the walls, their eyes blinking red."
+ },
+ {
+  "id": "s1-battle2",
+  "s": "s1",
+  "after": "s1-12",
+  "as": "dm",
+  "text": "One drone per player, so everyone gets to try their new powers. The other way out is a control booth behind glass: hack it or break in to shut the drones down."
+ },
+ {
+  "id": "s1-battle3",
+  "s": "s1",
+  "after": "s1-12",
+  "as": "players",
+  "text": ""
+ },
+ {
+  "id": "s1-battle4",
+  "s": "s1",
+  "after": "s1-12",
+  "as": "story",
+  "text": "\"Great job! You're ready for anything!\" Half the ceiling caves in. \"The FST-99 will self-destruct in 3 minutes.\""
+ },
+ {
+  "id": "s1-pods1",
+  "s": "s1",
+  "after": "s1-15",
+  "as": "story",
+  "text": "A long bay, with stars behind the glass. Five pods, numbered one to five. The floor tilts, and the far wall starts to tear away. \"Thank you for completing your initiation! Dr. Dio is so proud of you.\""
+ },
+ {
+  "id": "s1-pods2",
+  "s": "s1",
+  "after": "s1-15",
+  "as": "dm",
+  "text": "The pods are locked down. Someone has to hold a release lever across the bay while the others climb in, then run for it (Dexterity + Move). Pod five is for DIO-5, if they carried it this far."
+ },
+ {
+  "id": "s1-pods3",
+  "s": "s1",
+  "after": "s1-15",
+  "as": "players",
+  "text": ""
+ },
+ {
+  "id": "s1-pods4",
+  "s": "s1",
+  "after": "s1-15",
+  "as": "story",
+  "text": "The ship blows up silently behind you. A green planet fills the window."
+ }
+];

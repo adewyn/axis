@@ -1,13 +1,12 @@
 # Axis
 
-Campaign tracker for the Axis tabletop game: party, lore, sessions, and DM notes.
+The DM's live tool for the Axis tabletop game: party, linked lore pages, session scripts, and secrets.
 
-- Content lives in `data.js`. Claude updates it from `scifi-dnd/BRAIN.md`.
-- Health, Willpower, sessions, and notes save on each device and sync between linked ones (`sync.js`, server in `server/sync`).
-- After any change, bump `CACHE` in `sw.js` so phones pick up the new version.
+- **Starting content:** `data.js` (party, DM notes, sessions), `entries.js` (NPC and lore pages), `scripts.js` (session scripts and Claude's suggestions), and `classes.js` (made by `tools/build-classes.mjs` from `scifi-dnd/CLASSES.md`). Claude updates these from `scifi-dnd/BRAIN.md`.
+- **What the DM writes** saves on each device and syncs between linked ones (`sync.js`, server in `server/sync`). It wins over the starting content. Never change or reuse a section id in `scripts.js`.
+- **Claude's side:** `node server/sync/claude.mjs read s1`, `pages`, and `suggest s1 <after-id> <kind> "text"`.
+- After any change, bump `CACHE` in `sw.js` so devices pick up the new version. New files go in its list too.
 
-## Install on iPhone
-Open the site in Safari, tap Share, then Add to Home Screen.
-
-## Install on a Mac
-Open the site in Safari, then File > Add to Dock.
+## Install
+- **iPhone:** open the site in Safari, tap Share, then Add to Home Screen.
+- **Mac:** open the site in Safari, then File > Add to Dock.

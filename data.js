@@ -5,7 +5,7 @@ window.AXIS = {
 
   party: [
     {
-      id: 'robert', name: 'Robert Peck', initials: 'RP', player: 'Omri', robot: 'DIO-?',
+      id: 'robert', alias: ['Robert', 'Peck', 'Omri'], name: 'Robert Peck', initials: 'RP', player: 'Omri', robot: 'DIO-?',
       status: 'Stats pending',
       line: '1885 Nebraska · Farmer',
       facts: [
@@ -35,7 +35,7 @@ window.AXIS = {
       todo: 'Alignment, 2 Specializations, Perk, Quirk, and stat dots.',
     },
     {
-      id: 'kota', name: '[Name TBD]', initials: '?', player: 'Kota', robot: 'DIO-?',
+      id: 'kota', alias: ['Kota'], name: '[Name TBD]', initials: '?', player: 'Kota', robot: 'DIO-?',
       status: 'Backstory pending',
       line: 'Miss Peregrine vibe',
       facts: [
@@ -50,7 +50,7 @@ window.AXIS = {
       todo: 'Her name and full backstory.',
     },
     {
-      id: 'kaela', name: '[Name TBD]', initials: '?', player: 'Kaela', robot: 'DIO-?',
+      id: 'kaela', alias: ['Kaela'], name: '[Name TBD]', initials: '?', player: 'Kaela', robot: 'DIO-?',
       status: 'Stats pending',
       line: '1950s Hollywood · Movie star',
       facts: [
@@ -87,80 +87,9 @@ window.AXIS = {
     'What do you fear most?',
   ],
 
-  lore: [
-    { group: 'Rules', items: [
-      ['Rolling', 'Aptitude + ability in d10s. Each 6+ is a success, 5+ with a Specialization, Perk, good gear, or an ally\'s Help. Each 1 cancels a success.'],
-      ['Willpower', 'Spend 1 for an automatic success. At 0 Willpower you shut down and drop to 0 Health.'],
-      ['Health', '5, plus 1 per Tolerance dot. DEF lowers incoming damage by 1 per point.'],
-      ['Shutting down', 'At 0 Health, roll Tolerance + Channel each round on your turn. No successes: you die. 2+ successes: back up with 1 Health.'],
-      ['Fear', 'Roll your current Willpower in dice. No successes: you lose your next Action.'],
-      ['Backfire', 'A power backfires when it rolls a 1 with no successes.'],
-    ]},
-    { group: 'Setting', items: [
-      ['The Giver', 'A white hole at the center of the Universe. Endless energy, plasma, and unstable matter. SHINE\'s Dyson Sphere around it, the Radiant Shell, is their headquarters.'],
-      ['Cycles', 'Time is counted in cycles. The game takes place in the distant future, in a far-off galaxy.'],
-      ['Wormholes', 'The only reliable way across big distances. SHINE owns almost all of them. Phantom Gates are legendary forgotten ones outside their control.'],
-      ['The Fabric', 'Invisible, holds reality together, and it\'s fraying. Glitches are holes that bend reality: small at first, then whole towns lose color.'],
-      ['Patching', 'Using the Grid, built by an ancient, unknown race, to repair or reshape reality. Three paths: Restore, Balance, and Fracture. Failed Patches backfire.'],
-      ['The robots', 'Human minds plucked at death into white bodies, part silicon, part organic, part robotic. They heal, breathe, get sick, and die. Linked telepathically. Illegal AI to SHINE.'],
-    ]},
-    { group: 'Factions', items: [
-      ['SHINE', '"Energy is Infinite. Power is Earned." Controls energy, tech, wormholes, and law, under the Five Tenets. Ruled by the secret Council of Seven. The Speaker relays its orders.'],
-      ['The Eclipse', 'The most organized rebels. Hides in rogue wormholes. The Echoes of Light and the Red Circuit fight SHINE too, but they aren\'t united.'],
-      ['Centrality', 'Worships the Giver. Sunbathing is sacred, and self-blinding is the highest faith. The Blind Prophets claim to hear the Giver.'],
-      ['Electrism', 'Worships AI and technology. Electricity is the purest life force. Many followers have heavy cybernetics.'],
-    ]},
-    { group: 'Races', items: [
-      ['Octrax', 'Ancient, amphibious, many-armed warriors. Regrow lost limbs. Their ocean world Hyla is gone. Now run Outlier.'],
-      ['Slugula', 'Small psychic slug sages. Telekinetic, blunt, prized advisors.'],
-      ['DeKatti', 'Living clay shapeshifters. Builders and spies. Often mistrusted.'],
-      ['Drakon', 'Reptile warriors. SHINE\'s hunters and enforcers. They track illegal AI.'],
-      ['Humans', 'Everywhere. Adaptable and curious. Charming to some, pests to others.'],
-      ['Hosts', 'Rice-sized body-snatching parasites from Grummlort. Immortal while they keep finding bodies.'],
-      ['Froomie', 'Fungal scavengers seen as laborers. Secretly keep huge hidden libraries.'],
-      ['Aetheryl', 'Gas beings. Spies, thieves, and loners.'],
-      ['Greys', 'Tall, beautiful, and hypnotic. Speak in riddles. First to contact Earth.'],
-    ]},
-    { group: 'Places', items: [
-      ['FST-99', 'Dio\'s ship, designed for the initiation. Where the game begins.'],
-      ['Nak\'shi', 'A prehistoric world covered in fungal jungle. Froomie live here.'],
-      ['The Radiant Shell', 'SHINE\'s headquarters around the Giver.'],
-      ['Outlier', 'An Octrax-run tourist stop for the cosmic core.'],
-      ['Onel', 'The lost genesis planet. An ancient text was found there.'],
-      ['Hyla', 'The destroyed Octrax ocean world, in the Helix System.'],
-      ['Grummlort', 'The Hosts\' home world, in the Parasitic Galaxy.'],
-      ['Earth', 'Still exists. The Greys made first contact many cycles ago.'],
-    ]},
-    { group: 'Classes', items: [
-      ['The Feisty', 'Physical. Fighter and tank. Specialty Strength.'],
-      ['The Hidden', 'Physical. Scout and thief. Specialty Dexterity.'],
-      ['The Charged', 'Physical. Battle mage, Fracture. Specialty Tolerance.'],
-      ['The Creative', 'Social. Performer and trickster. Specialty Presence.'],
-      ['The Calm', 'Social. Negotiator and anchor. Specialty Influence.'],
-      ['The Shooter', 'Social. Showy gunslinger. Specialty Charisma.'],
-      ['The Helper', 'Mental. Medic, Restore. Specialty Perception.'],
-      ['The Hacker', 'Mental. Tech, Balance. Specialty Intellect.'],
-      ['The Inventor', 'Mental. Summoner, Balance. Specialty Cunning.'],
-    ]},
-  ],
-
   dm: [
-    { title: 'Dr. Dio', items: [
-      'Wants an army to take the White Hole Base. The PCs are meant as his generals.',
-      'Wanted them with no memories. Sees their kept memories as a failure.',
-      'His goal: unlimited power, free the portals, and a truly free Universe. The ends justify the means.',
-      'Put a piece of his own life force in each robot. It makes their telepathic link. He can\'t listen in, at first.',
-      'When a PC dies, that life force returns to him. He grows stronger, can build a new robot, and a new enemy is born, just as strong.',
-      'He isn\'t on the ship.',
-    ]},
-    { title: 'The seeds and the hunter', items: [
+    { title: 'The seeds', items: [
       'Dio planted many seeds across time and space, then picked the five best by his own judgment.',
-      'His hunter travels back through the wormholes and kills the ones he picks.',
-      'Name, body, and race of the hunter: undecided.',
-    ]},
-    { title: 'DIO-5', items: [
-      'The fifth pick. Its body is slouched in a chair on the ship, with a red X and ERROR on its face. Its mind never arrived. Why is left open.',
-      'Taking the body off the ship is up to the players.',
     ]},
     { title: 'The opening', items: [
       'This is the first batch of robots, and meant to be the last. They cost huge resources and part of Dio\'s life force.',
@@ -175,20 +104,7 @@ window.AXIS = {
   ],
 
   sessions: [
-    { n: 0, title: 'Solo one-shots', status: 'Planned', date: null, beats: [
-      'One per player.',
-      'Each robot wakes alone, standing in a blank white room facing a pitch-black window.',
-      'Dio asks his 5 questions. Each answer gives 1 dot.',
-      'Each one is deactivated at the end.',
-    ]},
-    { n: 1, title: 'Escaping the FST-99', status: 'Planned', date: null, beats: [
-      'Wake-up room: all four wake together. Each picks a face color. DIO-5 is slouched in its chair with a red X and ERROR.',
-      'Dio says goodbye. The alarm starts. The door is sealed, with a hidden panel in the wall.',
-      'Class Station: 9 microchips in glass jars. Each player picks one.',
-      'The room shakes: self-destruct in 10 minutes.',
-      'Appearance Station: a stool and a mirror. Each player customizes their look.',
-      'Battle Station: not written yet.',
-      'Escape Pods: not written yet. They lead to Nak\'shi.',
-    ]},
+    { n: 0, title: 'Solo one-shots', status: 'Planned', date: null },
+    { n: 1, title: 'Escaping the FST-99', status: 'Planned', date: null },
   ],
 };

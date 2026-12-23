@@ -13,9 +13,16 @@ window.AxisSync = (() => {
   const keep = () => localStorage.setItem(KEY, JSON.stringify(link));
   const setStatus = s => { if (s !== status) { status = s; onStatus(); } };
 
-  // Both devices changed the same thing. Notes keep the lines from both; anything else takes one side.
-  function merge(k, mine, theirs) {
-    if (!k.startsWith('notes:')) return link.joining ? theirs : mine;
+  // Both devices changed the same thing. Writing keeps the lines from both; anything else takes one side.
+  function merge(mine, theirs) {
+    if (typeof mine === 'string' && typeof theirs === 'string') return lines(mine, theirs);
+    if (mine === null || theirs === null) return mine ?? theirs; // an edit beats a delete, so no writing is lost
+    if (typeof mine !== 'object' || typeof theirs !== 'object') return link.joining ? theirs : mine;
+    const out = { ...(link.joining ? theirs : mine) };
+    for (const f of ['text', 'dm']) if (typeof mine[f] === 'string' && typeof theirs[f] === 'string') out[f] = lines(mine[f], theirs[f]);
+    return out;
+  }
+  function lines(mine, theirs) {
     if (mine.startsWith(theirs)) return mine;
     if (theirs.includes(mine)) return theirs;
     const have = new Set(theirs.split('\n'));
@@ -45,7 +52,7 @@ window.AxisSync = (() => {
     }
     try {
       const changes = Object.entries(sent).map(([k, v]) => ({ k, v, base: link.rev[k] || 0 }));
-      const { items } = await post('/sync', { code, changes }, keepalive && JSON.stringify(changes).length < 50000);
+      const { items, seq } = await post('/sync', { code, changes, since: link.since || 0 }, keepalive && JSON.stringify(changes).length < 50000);
       if (link.code !== code) return;
       const changed = [];
       for (const { k, v, rev } of items) {
@@ -56,10 +63,11 @@ window.AxisSync = (() => {
         if (mineV === v) { delete link.dirty[k]; continue; }
         if (sent[k] === v) continue; // ours arrived, but it has been edited again since: stays waiting to send
         const theirs = JSON.parse(v);
-        const next = link.dirty[k] && mine !== undefined ? merge(k, mine, theirs) : theirs;
+        const next = link.dirty[k] && mine !== undefined ? merge(mine, theirs) : theirs;
         if (JSON.stringify(next) === v) delete link.dirty[k];
         if (JSON.stringify(next) !== mineV) { store.set(k, next); changed.push(k); }
       }
+      link.since = seq;
       const joined = link.joining;
       delete link.joining;
       if (joined || Object.keys(link.dirty).length) again = true;
@@ -75,7 +83,7 @@ window.AxisSync = (() => {
     }
   }
   const later = ms => { clearTimeout(timer); timer = setTimeout(() => sync(), ms); };
-  const markAll = () => { link.dirty = {}; link.rev = {}; for (const k of store.keys()) link.dirty[k] = 1; };
+  const markAll = () => { link.dirty = {}; link.rev = {}; link.since = 0; for (const k of store.keys()) link.dirty[k] = 1; };
 
   return {
     start(s, changed, statusChanged) {

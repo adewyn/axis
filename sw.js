@@ -1,6 +1,6 @@
 // Offline support: serve the saved copy right away, refresh it in the background when online.
 // Bump CACHE when you change the app so old files are cleared.
-const CACHE = 'axis-v4';
+const CACHE = 'axis-v5';
 const ASSETS = [
   './',
   './index.html',
@@ -8,6 +8,9 @@ const ASSETS = [
   './sync.js',
   './app.js',
   './data.js',
+  './entries.js',
+  './classes.js',
+  './scripts.js',
   './manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png',

@@ -1,0 +1,235 @@
+// Every page that names in the script can link to. Claude updates this from scifi-dnd/BRAIN.md.
+//   short = the quick look on hover (never put secrets here), text = the page, dm = secrets.
+//   alias = other spellings that link here. cs = only link when the capital letters match (for everyday words).
+window.AXIS.entries = [
+  // ---- NPCs ----
+  { id: 'dio', name: 'Dr. Dio', alias: ['Dio', 'Doctor Dio', 'Dr Dio'], group: 'NPCs',
+    short: 'Evil mad genius who built the robots. The voice on the FST-99.',
+    text: `Built the PCs' bodies and plucked their minds at death.
+- Surprised, and a bit upset, that they kept their memories.
+- The ends justify the means: evil methods, and a goal he believes is good for everyone.
+- Talks to them over the FST-99's speakers.`,
+    dm: ['Wants an army to take the White Hole Base. The PCs are meant as his generals: five heads better than one.',
+      'Wanted them as extensions of himself, with no memories. Sees their kept memories as a failure.',
+      'His goal: unlimited power, free the portals for all, and a truly free Universe.',
+      'Put a small piece of his own life force in each robot. It makes their telepathic link. He can\'t listen in, at first. Later he may start sending small thoughts.',
+      'Life force trackers (leaning yes): he knows they\'re alive, not where.',
+      'When a PC dies, that life force returns to him. He grows stronger, can build a new robot, and a new enemy is born, just as strong.',
+      'He isn\'t on the ship.'] },
+  { id: 'hunter', name: 'Dio\'s hunter', alias: ['Dios hunter', 'the hunter'], group: 'NPCs',
+    short: 'Undecided name, body, and race.',
+    text: 'Not met yet.',
+    dm: ['Works for Dio. Travels back through the wormholes and kills the people Dio wants.',
+      'Killed Robert Peck\'s parents to forge him, then killed Robert years later in his barn. Never found, because they weren\'t from 1885.',
+      'The voice Robert heard was the hunter checking they had the right man.',
+      'Undecided: name, body, and race. Did they kill every PC, or only some?'] },
+  { id: 'dio5', name: 'DIO-5', alias: ['DIO 5', 'fifth robot'], group: 'NPCs',
+    short: 'The fifth robot. Slouched in its chair, with a red X and ERROR on its face.',
+    text: `Lies in the room where the party wakes together.
+- Never moves or speaks.
+- Whether they take the body off the ship is up to the players.
+- Ready for a fifth player if one ever joins.`,
+    dm: ['Dio\'s fifth pick. The mind never arrived. Why is left open on purpose.'] },
+  { id: 'speaker', name: 'The Speaker', alias: [], group: 'NPCs', cs: 1,
+    short: 'SHINE\'s human spokesperson, on giant planetary screens.',
+    text: 'Relays the orders of the Council of Seven on giant planetary screens. The Council\'s real identities are unknown.' },
+
+  // ---- Races ----
+  { id: 'froomie', name: 'Froomie', alias: ['Froomies'], group: 'Races',
+    short: 'Fungal scavengers, seen as laborers. They live on Nak\'shi.',
+    text: `Fungal scavengers. Most of the Universe sees them as laborers.
+- They secretly keep huge hidden **libraries** of history. Consulting them is taboo.
+- They live on Nak'shi, the closest planet to the FST-99.` },
+  { id: 'octrax', name: 'Octrax', alias: [], group: 'Races',
+    short: 'Ancient, amphibious, many-armed warriors. They regrow lost limbs.',
+    text: `Proud and ancient. Amphibious, many-armed warriors who regrow lost limbs.
+- From the ocean planet Hyla in the Helix System, now destroyed.
+- They drained Hyla hunting the Center of the Universe.
+- Now run Outlier, a tourist stop for the cosmic core.
+- On the Council of Seven: war and tradition.` },
+  { id: 'slugula', name: 'Slugula', alias: ['Slugulas'], group: 'Races',
+    short: 'Small psychic slug sages. Telekinetic, blunt, and prized as advisors.',
+    text: `Small psychic slug sages. Telekinetic, blunt, and prized as advisors.
+- Reproduce asexually. A dead Slugula dissolves into offspring.
+- On the Council of Seven: strategists.` },
+  { id: 'dekatti', name: 'DeKatti', alias: ['De Katti'], group: 'Races',
+    short: 'Living clay shapeshifters. Builders and spies.',
+    text: `Living clay shapeshifters. Builders and spies. Often mistrusted.
+- On the Council of Seven: infrastructure.` },
+  { id: 'drakon', name: 'Drakon', alias: ['Drakons'], group: 'Races',
+    short: 'Reptile warriors. SHINE\'s hunters and enforcers.',
+    text: `Reptile warriors, uplifted from a hunter-gatherer stage. Loyal.
+- SHINE's hunters and enforcers.
+- They track **illegal AI**, which includes the PCs.` },
+  { id: 'humans', name: 'Humans', alias: ['Human'], group: 'Races', cs: 1,
+    short: 'Everywhere. Adaptable, curious, and seen as charming or as pests.',
+    text: `Everywhere. Adaptable, curious, and seen as charming or as pests.
+- On the Council of Seven: the most political pull.` },
+  { id: 'hosts', name: 'Hosts', alias: ['Host'], group: 'Races', cs: 1,
+    short: 'Rice-sized body-snatching parasites.',
+    text: `Rice-sized body-snatching parasites. Immortal while they keep finding bodies.
+- From Grummlort, in the Sympath System of the Parasitic Galaxy.
+- A fixed number exist, born from a one-time mutation.
+- Feared and hunted. Secret groups kill them.` },
+  { id: 'aetheryl', name: 'Aetheryl', alias: [], group: 'Races',
+    short: 'Gas beings. Spies, thieves, and loners.',
+    text: `Gas beings. Spies, thieves, and loners. Nobody knows how they reproduce.
+- On the Council of Seven: rarely seen.` },
+  { id: 'greys', name: 'Greys', alias: ['Grey'], group: 'Races', cs: 1,
+    short: 'Tall, beautiful, and hypnotic. They speak in riddles.',
+    text: `Tall, beautiful, and hypnotic. Artists and orators who speak in riddles.
+- First to contact Earth, many cycles ago.
+- On the Council of Seven: diplomacy.` },
+
+  // ---- Places ----
+  { id: 'fst99', name: 'FST-99', alias: ['FST 99', 'FST99'], group: 'Places',
+    short: 'Dio\'s ship, built for the initiation. Where the game begins.',
+    text: `A spacecraft Dio designed for the robots' initiation.
+- **Route:** wake-up room, Class Station, Appearance Station, Battle Station, Escape Pods.
+- A cheerful **pre-recorded voice** welcomes them to each station.
+- Self-destructs at the end of session 1.`,
+    dm: ['Dio isn\'t on board. The players don\'t know that.'] },
+  { id: 'class-station', name: 'Class Station', alias: ['Class room'], group: 'Places',
+    short: '9 microchips in glass jars. Each PC picks one.',
+    text: `A room with 9 glass jars on pedestals, each holding a microchip.
+- A hologram shows what each chip gives. The voice asks, "Do you choose The ____?"
+- The chip shoots into a slot in the forehead.
+- **Physical:** The Feisty, The Hidden, and The Charged.
+- **Social:** The Creative, The Calm, and The Shooter.
+- **Mental:** The Helper, The Hacker, and The Inventor.` },
+  { id: 'appearance-station', name: 'Appearance Station', alias: [], group: 'Places',
+    short: 'Stools and mirrors where they shape how they look.',
+    text: 'Each PC sits on a stool in front of a specialized mirror and customizes their appearance. After this, they pass as normal people.' },
+  { id: 'battle-station', name: 'Battle Station', alias: [], group: 'Places',
+    short: 'The training battle simulator.', text: 'The training battle simulator. Not written yet.' },
+  { id: 'escape-pods', name: 'Escape Pods', alias: ['Escape Pod'], group: 'Places',
+    short: 'The way off the ship. They lead to Nak\'shi.', text: 'The way off the FST-99. They lead to the closest planet, Nak\'shi. Not written yet.' },
+  { id: 'nakshi', name: 'Nak\'shi', alias: ['Nakshi'], group: 'Places',
+    short: 'A prehistoric fungal jungle world. Home to Froomie.',
+    text: `The closest planet to the FST-99. Prehistoric, and covered in **fungal jungle**.
+- Froomie live here.
+- The escape pods land here after session 1.` },
+  { id: 'radiant-shell', name: 'The Radiant Shell', alias: ['Radiant Shell', 'White Hole Base'], group: 'Places',
+    short: 'SHINE\'s Dyson Sphere around the Giver, and its headquarters.',
+    text: `SHINE's Dyson Sphere around the Giver, and SHINE's headquarters.
+- Enough power for trillions of civilizations, forever.
+- Guarded by a shifting wall of plasma, dense matter, and radiation. Only SHINE's wormhole tech gets through.`,
+    dm: ['Taken to be Dio\'s "White Hole Base," the thing he wants an army to take. Not confirmed.'] },
+  { id: 'outlier', name: 'Outlier', alias: [], group: 'Places', cs: 1,
+    short: 'An Octrax-run tourist stop for the cosmic core.', text: 'A tourist stop for the cosmic core, run by the Octrax.' },
+  { id: 'onel', name: 'Onel', alias: [], group: 'Places',
+    short: 'The lost genesis planet.', text: 'The lost genesis planet. An ancient text was found there: "Find the Mother, and save our Universe."' },
+  { id: 'hyla', name: 'Hyla', alias: ['Helix System'], group: 'Places',
+    short: 'The destroyed Octrax ocean world.', text: 'The Octrax home world, an ocean planet in the Helix System. Destroyed: they drained it hunting the Center of the Universe.' },
+  { id: 'grummlort', name: 'Grummlort', alias: ['Parasitic Galaxy', 'Sympath System'], group: 'Places',
+    short: 'The Hosts\' home world.', text: 'The Hosts\' home world, in the Sympath System of the Parasitic Galaxy.' },
+  { id: 'earth', name: 'Earth', alias: [], group: 'Places', cs: 1,
+    short: 'Still exists. The Greys made first contact many cycles ago.', text: 'Still exists. The Greys made first contact many cycles ago. How far in Earth\'s future the game takes place is undecided.' },
+
+  // ---- Factions ----
+  { id: 'shine', name: 'SHINE', alias: [], group: 'Factions', cs: 1,
+    short: '"Energy is Infinite. Power is Earned." Controls energy, tech, wormholes, and law.',
+    text: `Strategic Hub for Intergalactic Nuclear Engineering. The most powerful group in the Universe.
+- **Motto:** "Energy is Infinite. Power is Earned."
+- **Price of energy:** sign over your civilization, pay heavy taxes, obey the Tenets, and send troops on request.
+- **Polices AI hard:** no machine may gain full self-awareness. The PCs count as illegal AI.
+- Peacekeepers to some, a galactic dictatorship to others.
+## The Five Tenets
+- **Knowledge is Regulated:** only SHINE schools teach advanced subjects.
+- **Travel is Tracked:** all interstellar travel must be logged.
+- **AI Overseers Provide Stability:** each planet has a SHINE AI governor.
+- **Energy is a Privilege:** no independent energy. Breaking this means exile.
+- **Speech Must Be Constructive:** "disruptive" speech gets reviewed.` },
+  { id: 'council', name: 'The Council of Seven', alias: ['Council of Seven'], group: 'Factions',
+    short: 'SHINE\'s secret rulers, never seen in person.',
+    text: `SHINE's secret rulers, never seen in person. The Speaker relays their orders.
+- **Octrax:** war and tradition.
+- **Humans:** the most political pull.
+- **Slugula:** strategists.
+- **Aetheryl:** rarely seen.
+- **DeKatti:** infrastructure.
+- **Greys:** diplomacy.
+- **Drakon:** hunters and enforcers.` },
+  { id: 'eclipse', name: 'The Eclipse', alias: ['Eclipse', 'Members of the Eclipse'], group: 'Factions', cs: 1,
+    short: 'The most organized rebels. They hide in rogue wormholes.',
+    text: 'The most organized rebels. They hide in rogue wormholes, where SHINE can\'t see. The rebellion isn\'t united: some want free energy, and some want far worse.' },
+  { id: 'echoes', name: 'The Echoes of Light', alias: ['Echoes of Light'], group: 'Factions',
+    short: 'Ex-SHINE scientists turned rebels.', text: 'Ex-SHINE scientists. They say the Giver is held back on purpose.' },
+  { id: 'red-circuit', name: 'The Red Circuit', alias: ['Red Circuit'], group: 'Factions',
+    short: 'Rogue Electrists turned rebels.', text: 'Rogue Electrists. They say SHINE blocks AI from reaching godhood.' },
+  { id: 'centrality', name: 'Centrality', alias: ['Offspring of the Giver', 'Blind Prophets'], group: 'Factions',
+    short: 'Worships the Giver. Sunbathing is sacred.',
+    text: `"The Offspring of the Giver." They worship the white hole as a god, and all stars are its children.
+- Sunbathing is sacred: followers are tanned, leathery, and often blind.
+- Self-blinding is the highest faith. It's said to bring visions.
+- **The Blind Prophets** claim to sense energy, hear the Giver, and navigate without sight.
+- SHINE denies it. Several famous Offspring have vanished.` },
+  { id: 'electrism', name: 'Electrism', alias: ['Electrist', 'Electrists'], group: 'Factions',
+    short: 'Worships AI and technology.',
+    text: `Worships AI and technology. Electricity is the purest life force.
+- All life should merge with machines. Many have heavy cybernetics.
+- Creators of AI are gods. AI will become divine in time.` },
+
+  // ---- Setting ----
+  { id: 'giver', name: 'The Giver', alias: ['Giver'], group: 'Setting', cs: 1,
+    short: 'The white hole at the center of the Universe.',
+    text: 'A white hole at the center of the Universe. It spews endless energy, plasma, and unstable matter. SHINE built the Radiant Shell around it.' },
+  { id: 'cycles', name: 'Cycles', alias: [], group: 'Setting', cs: 1, nolink: 1,
+    short: 'How time is counted.', text: 'Time is counted in cycles. The game takes place in the distant future, in a far-off galaxy.' },
+  { id: 'wormholes', name: 'Wormholes', alias: ['Wormhole'], group: 'Setting',
+    short: 'The only reliable way across big distances. SHINE owns almost all of them.',
+    text: `The only reliable way to cross big distances.
+- **SHINE owns almost all of them.** Only authorized ships may use them.
+- Making or holding one open takes huge energy, which only SHINE has.
+- **Rogue wormholes** are dangerous and often lead to unstable space.` },
+  { id: 'phantom-gates', name: 'Phantom Gates', alias: ['Phantom Gate'], group: 'Setting',
+    short: 'Legendary forgotten wormholes outside SHINE\'s control.',
+    text: 'Legendary forgotten wormholes outside SHINE\'s control. Some seek them to escape SHINE. Others fear something waits beyond.' },
+  { id: 'fabric', name: 'The Fabric', alias: ['Fabric'], group: 'Setting', cs: 1,
+    short: 'Invisible, and holds reality together. It\'s fraying.', text: 'Invisible, and holds reality together. It\'s fraying, which causes Glitches.' },
+  { id: 'glitches', name: 'Glitches', alias: ['Glitch'], group: 'Setting', cs: 1,
+    short: 'Holes in the Fabric that bend reality.',
+    text: `Holes in the Fabric that bend reality.
+- They start small: a creature that shouldn't exist, or a plane that can't land.
+- Left alone, they spread: towns lose color, and galaxies vanish.` },
+  { id: 'patching', name: 'Patching', alias: ['Patcher', 'Patchers', 'The Grid'], group: 'Setting', cs: 1,
+    short: 'Using the Grid to repair or reshape reality.',
+    text: `Using the Grid to repair or reshape reality. The Grid was built by an ancient, unknown race that is now gone.
+- **Restore:** healing.
+- **Balance:** matter and tech.
+- **Fracture:** harm to living things.
+- Failed Patches backfire: distortions, mutations, rifts, or an entity noticing you.` },
+  { id: 'robots', name: 'The robots', alias: ['robots', 'robot'], group: 'Setting',
+    short: 'Human minds in white bodies: part silicon, part organic, part robotic.',
+    text: `Human minds, plucked at death into white, smooth bodies: part silicon, part organic, part robotic.
+- **Faces:** a screen that shows expressions, each in its own unique color.
+- They heal, breathe, get sick, and die, just like human bodies.
+- **Telepathic link:** they can talk mind to mind over great distances.
+- **Illegal AI** to SHINE, since they blend with real life force.
+- Death is final.`,
+    dm: ['The first batch, and meant to be the last. They cost huge resources and part of Dio\'s life force.'] },
+
+  // ---- Rules ----
+  { id: 'rolling', name: 'Rolling', alias: [], group: 'Rules', nolink: 1, short: 'Aptitude + ability in d10s. Each 6+ is a success.',
+    text: `Aptitude + ability in d10s.
+- Each **6+** is a success. **5+** with a Specialization, Perk, good gear, or an ally's Help.
+- Each **1** cancels a success.
+- One success works. More works better.` },
+  { id: 'turns', name: 'Turns', alias: [], group: 'Rules', nolink: 1, short: 'Action, Reaction, Free, Roll, and Move.',
+    text: `- **Action:** only on your turn.
+- **Reaction:** once per round, at any time.
+- **Movement:** 10 ft, plus 10 ft per Dexterity dot. Spend your action to double it.
+- **Free:** talking, opening doors, hitting buttons, and picking things up.` },
+  { id: 'damage', name: 'Damage', alias: [], group: 'Rules', nolink: 1, short: 'Weapon damage, plus 1 per extra success. DEF lowers it.',
+    text: 'Weapon damage, plus 1 per extra success past the first. Each point of DEF lowers it by 1.' },
+  { id: 'willpower', name: 'Willpower', alias: [], group: 'Rules', short: 'Spend 1 for an automatic success. At 0, you shut down.',
+    text: 'Starts at 5. Spend 1 for an automatic success on a roll. At 0 Willpower you shut down and drop to 0 Health.' },
+  { id: 'health', name: 'Health', alias: [], group: 'Rules', cs: 1, short: '5, plus 1 per Tolerance dot.', text: '5, plus 1 per Tolerance dot. At 0 Health you shut down.' },
+  { id: 'shutdown', name: 'Shutting down', alias: ['shut down', 'shuts down', 'shutdown'], group: 'Rules', short: 'At 0 Health, roll Tolerance + Channel each round.',
+    text: `At 0 Health, roll **Tolerance + Channel** each round on your turn.
+- **No successes:** you die.
+- **1 success:** still down, roll again.
+- **2+ successes:** back up with 1 Health.` },
+  { id: 'fear', name: 'Fear', alias: [], group: 'Rules', nolink: 1, short: 'Roll your current Willpower in dice.', text: 'Roll your current Willpower in dice. No successes: you lose your next Action. Most enemies just run.' },
+  { id: 'backfire', name: 'Backfire', alias: ['backfires'], group: 'Rules', short: 'When a power rolls a 1 with no successes.', text: 'A power backfires when it rolls a 1 with no successes.' },
+];
