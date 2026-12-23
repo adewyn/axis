@@ -33,7 +33,7 @@
     const real = D.party.filter(c => !c.empty && !c.error);
     return `
       <header style="display:flex;flex-direction:column;gap:6px">
-        <div class="brand"><span class="plate">AXIS</span><span class="sub" style="letter-spacing:.12em;font-size:12px">FST 99</span></div>
+        <div class="brand"><span class="plate">AXIS</span><span class="sub" style="letter-spacing:.12em;font-size:12px">FST-99</span></div>
         <h1>Party</h1>
         <p class="sub">4 players · ${real.length} characters so far</p>
       </header>

@@ -122,7 +122,7 @@ window.AXIS = {
       ['Greys', 'Tall, beautiful, and hypnotic. Speak in riddles. First to contact Earth.'],
     ]},
     { group: 'Places', items: [
-      ['FST 99', 'Dio\'s ship, designed for the initiation. Where the game begins.'],
+      ['FST-99', 'Dio\'s ship, designed for the initiation. Where the game begins.'],
       ['Nak\'shi', 'A prehistoric world covered in fungal jungle. Froomie live here.'],
       ['The Radiant Shell', 'SHINE\'s headquarters around the Giver.'],
       ['Outlier', 'An Octrax-run tourist stop for the cosmic core.'],
@@ -159,14 +159,15 @@ window.AXIS = {
       'Name, body, and race of the hunter: undecided.',
     ]},
     { title: 'DIO-5', items: [
-      'The fifth pick. Its body lies on the ship with ERROR on its face. Its mind never arrived. Why is left open.',
+      'The fifth pick. Its body is slouched in a chair on the ship, with a red X and ERROR on its face. Its mind never arrived. Why is left open.',
       'Taking the body off the ship is up to the players.',
     ]},
     { title: 'The opening', items: [
       'This is the first batch of robots, and meant to be the last. They cost huge resources and part of Dio\'s life force.',
       'Dio greets each robot by name: "welcome back to life, DIO-1." Then his 5 questions.',
       'Solo one-shots first. Then all four are shut off and wake together in one room with DIO-5.',
-      'Dio says the test failed, starts the self-destruct, says "godspeed," and logs off.',
+      'Dio says his tests didn\'t go as planned: "Don\'t worry, I\'ll try again. But for now, you\'ll be terminated. Rest well."',
+      'Undecided: "I\'ll try again" vs. this batch being the last. A lie, or a new plan?',
       'The ship is the initiation they would have had: class, looks, battle simulator, etc.',
       'The escape pods land on the closest planet, Nak\'shi.',
       'They escape on their own. After that, they don\'t work for Dio.',
@@ -180,12 +181,14 @@ window.AXIS = {
       'Dio asks his 5 questions. Each answer gives 1 dot.',
       'Each one is deactivated at the end.',
     ]},
-    { n: 1, title: 'Escape the FST 99', status: 'Planned', date: null, beats: [
-      'All four are reactivated in a single room. DIO-5 is there with ERROR on its face.',
-      'Dio: the test failed. Self-destruct is active. "Godspeed." He logs off.',
-      'An alarm blares.',
-      'Trials through the ship: class, looks, battle simulator, etc.',
-      'Reach the escape pods. They lead to Nak\'shi.',
+    { n: 1, title: 'Escaping the FST-99', status: 'Planned', date: null, beats: [
+      'Wake-up room: all four wake together. Each picks a face color. DIO-5 is slouched in its chair with a red X and ERROR.',
+      'Dio says goodbye. The alarm starts. The door is sealed, with a hidden panel in the wall.',
+      'Class Station: 9 microchips in glass jars. Each player picks one.',
+      'The room shakes: self-destruct in 10 minutes.',
+      'Appearance Station: a stool and a mirror. Each player customizes their look.',
+      'Battle Station: not written yet.',
+      'Escape Pods: not written yet. They lead to Nak\'shi.',
     ]},
   ],
 };
