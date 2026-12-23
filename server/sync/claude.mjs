@@ -1,6 +1,7 @@
 // Claude's side of the app: read what the DM wrote, and leave suggestions in the script.
 //   node claude.mjs read [s1]                               print the script, with section ids
 //   node claude.mjs suggest s1 <after-id> <kind> "text"     kind: story, players, dm, scene, or comment
+//   node claude.mjs dismiss <id>                           hide one of my own suggestions that is out of date
 //   node claude.mjs pages                                   pages and notes the DM added
 // Add --local to use the test server. The link code comes from the database and is never printed.
 import { execFileSync } from 'child_process';
@@ -36,4 +37,8 @@ if (cmd === 'read') {
   const k = 'sug:c' + Date.now().toString(36);
   await post([{ k, v: JSON.stringify({ s: key, after, as: kind, text }), base: 0 }]);
   console.log('left', k);
-} else console.log('read, suggest, or pages');
+} else if (cmd === 'dismiss') {
+  const item = (await post([])).find(i => i.k === 'sug:' + key); if (!item) throw new Error('no suggestion ' + key);
+  await post([{ k: item.k, v: JSON.stringify({ ...JSON.parse(item.v), state: 'dismissed' }), base: item.rev }]);
+  console.log('dismissed', key);
+} else console.log('read, suggest, dismiss, or pages');

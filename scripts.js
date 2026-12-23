@@ -199,7 +199,7 @@ window.AXIS.suggest = [
   "s": "s1",
   "after": "s1-02",
   "as": "dm",
-  "text": "Getting out: Perception + Sense spots the hidden panel. Then Craft to wire it, or Strength to rip it open."
+  "text": "Door 1: put it on the players' screen. The hidden panel has five handprints, and all five have to be held at once. DIO-5's print shows ERROR until you tap \"DIO-5's hand is there.\" DIO-5 is dead weight, so it takes at least two of them to carry the body over."
  },
  {
   "id": "s1-again",
@@ -220,21 +220,42 @@ window.AXIS.suggest = [
   "s": "s1",
   "after": "s1-07",
   "as": "dm",
-  "text": "Start the countdown here (top of the side panel). Show players puts it full screen. Pause it for picking looks and for the fight, and take off 30 seconds for each round of combat. A failed group roll costs 1 minute."
+  "text": "Start the countdown here. Send the phone into Game Mode and pick Red alert. If you go with 1 hour, change \"10 minutes\" above to match. Taking time off makes the phone shake and flash."
+ },
+ {
+  "id": "s1-patch",
+  "s": "s1",
+  "after": "s1-07",
+  "as": "dm",
+  "text": "Door 2: it needs four classes in the right order. The Charged, the Helper, the Hacker, and the Inventor can patch it (aptitude + Channel), and each success fills in one. Or they solve the riddle on the screen: Hidden, Calm, Charged, Inventor. The jar labels and what each chip does are the clues."
+ },
+ {
+  "id": "s1-beds1",
+  "s": "s1",
+  "after": "s1-10",
+  "as": "story",
+  "text": "Along the back wall are five beds, neatly made. Each has a name plate: DIO-1, DIO-2, DIO-3, DIO-4, DIO-5. Folded on every pillow is a small welcome card. \"Sleep well! Tomorrow, everything begins.\""
+ },
+ {
+  "id": "s1-beds2",
+  "s": "s1",
+  "after": "s1-10",
+  "as": "dm",
+  "text": "The fifth bed is the only one that looks slept in. Leave one object there that hints at who DIO-5 was. Pick it once you decide on the person."
  },
  {
   "id": "s1-battle1",
   "s": "s1",
   "after": "s1-12",
   "as": "story",
-  "text": "The door seals behind you. The floor lights up in a grid. \"Welcome to the Battle Station! Let's see what you can do! Safety settings are… OFF. Have fun with it!\" Four panels slide open, and four training drones unfold from the walls, their eyes blinking red."
+  "text": "The door seals behind you. The floor lights up in a grid. \"Welcome to the Battle Station! Let's see what you can do! Safety settings are… OFF. Have fun with it!\" Five panels slide open, and five training bots unfold from the walls, their eyes blinking red."
  },
  {
   "id": "s1-battle2",
   "s": "s1",
   "after": "s1-12",
   "as": "dm",
-  "text": "One drone per player, so everyone gets to try their new powers. The other way out is a control booth behind glass: hack it or break in to shut the drones down."
+  "text": "Door 4 is on the players' screen. Tap each bot when it's defeated. The door opens on the fifth. Five bots, because there were meant to be five of them. With four players, 2 Health per bot keeps it quick."
  },
  {
   "id": "s1-battle3",
@@ -248,14 +269,14 @@ window.AXIS.suggest = [
   "s": "s1",
   "after": "s1-12",
   "as": "story",
-  "text": "\"Great job! You're ready for anything!\" Half the ceiling caves in. \"The FST-99 will self-destruct in 3 minutes.\""
+  "text": "\"Great job! You're ready for… for… for…\" The voice drops low and slow. Half the ceiling caves in, and the door grinds open."
  },
  {
   "id": "s1-pods1",
   "s": "s1",
   "after": "s1-15",
   "as": "story",
-  "text": "A long bay, with stars behind the glass. Five pods, numbered one to five. The floor tilts, and the far wall starts to tear away. \"Thank you for completing your initiation! Dr. Dio is so proud of you.\""
+  "text": "A long bay with one giant window, still pitch black. Five pods, numbered one to five. The floor tilts, and the far wall starts to tear away. \"Thank you for completing your… your initiation. Dr. Dio is so… proud…\""
  },
  {
   "id": "s1-pods2",
@@ -276,6 +297,6 @@ window.AXIS.suggest = [
   "s": "s1",
   "after": "s1-15",
   "as": "story",
-  "text": "The ship blows up silently behind you. A green planet fills the window."
+  "text": "The black drains out of the window. A planet hangs there, close enough to touch: dense green from edge to edge, under slow swirling clouds. No oceans. Just one giant lake, shining like an eye."
  }
 ];

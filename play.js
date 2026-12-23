@@ -1,0 +1,238 @@
+// Game Mode: what the players see on the phone. The DM runs it from the side panel on the Mac.
+//   "show" items are written by the DM's controls, "play" items by the phone the players touch.
+window.AxisPlay = ({ get, put, esc, timerOf, leftOf, exit }) => {
+  const root = document.querySelector('#play'), $ = s => root.querySelector(s), $$ = s => [...root.querySelectorAll(s)];
+  const MIN = 60000, stage = $('#pstage'), lineEl = $('#pline');
+  let key = null, built = '', seen = {}, stop = null;
+
+  // ---------- what's going on ----------
+  const showOf = k => ({ screen: 'dark', five: false, patched: 0, bots: [0, 0, 0, 0, 0], open1: false, open2: false, clear: false, msg: '', said: 0, round: 0, ...get('show:' + k) });
+  const playOf = k => { const p = get('play:' + k), r = showOf(k).round; return p && p.round === r ? { open1: false, open2: false, picks: [], ...p } : { round: r, open1: false, open2: false, picks: [] }; };
+  const state = k => { const s = showOf(k), p = playOf(k); return { ...s, picks: p.picks, open1: s.open1 || p.open1, open2: s.open2 || p.open2, open4: s.bots.every(Boolean) }; };
+  const setPlay = change => { put('play:' + key, { ...playOf(key), ...change }); draw(); };
+
+  // ---------- sound and the ship's voice ----------
+  let sound = localStorage.getItem('axis-sound') !== '0', ac = null;
+  const live = () => key && sound && ac && ac.state === 'running';
+  function unlock() { // sound only works on a phone after a tap
+    try { ac ||= new (window.AudioContext || window.webkitAudioContext)(); ac.resume().then(soundBtn, () => {}); } catch {}
+    if ('speechSynthesis' in window) { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); }
+  }
+  function tone(freq, dur, vol = .12, type = 'square', to = 0, wait = 0) {
+    if (!live()) return;
+    const o = ac.createOscillator(), g = ac.createGain(), n = ac.currentTime + wait;
+    o.type = type; o.frequency.setValueAtTime(freq, n); if (to) o.frequency.exponentialRampToValueAtTime(to, n + dur);
+    g.gain.setValueAtTime(vol, n); g.gain.exponentialRampToValueAtTime(.001, n + dur);
+    o.connect(g).connect(ac.destination); o.start(n); o.stop(n + dur);
+  }
+  const good = () => [523, 659, 784, 1047].forEach((f, i) => tone(f, .22, .1, 'triangle', 0, i * .09));
+  const bad = () => { tone(150, .35, .16, 'sawtooth', 90); };
+  const whoosh = () => { tone(70, 1.6, .22, 'sawtooth', 38, .5); tone(300, 1.2, .05, 'sine', 900, .5); };
+
+  // The voice falls apart as the clock runs down: 0 is cheerful, 3 is nearly gone.
+  function broken() {
+    const t = timerOf(key), left = leftOf(t); if (!t.end && left === t.total) return 0;
+    const f = left / t.total; return f > .6 ? 0 : f > .3 ? 1 : f > .1 ? 2 : 3;
+  }
+  let line = '', lineT, sayT;
+  function say(text, hold = 9000) {
+    line = text; lineEl.textContent = text; clearTimeout(lineT);
+    if (hold) lineT = setTimeout(() => { line = lineEl.textContent = ''; }, hold);
+    if (!live() || !('speechSynthesis' in window)) return;
+    const b = broken(), first = text.split(' ')[0].replace(/\W+$/, '');
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance((b === 2 ? `${first}, ${first}, ` : b === 3 ? `${first}... ${first}... ` : '') + text);
+    u.pitch = [1.5, 1.25, .8, .35][b]; u.rate = [1.02, 1, .88, .7][b];
+    clearTimeout(sayT); sayT = setTimeout(() => speechSynthesis.speak(u), 450);
+  }
+  setInterval(() => { // glitching letters on screen
+    if (!key || !line) return;
+    const b = broken(); lineEl.textContent = b ? [...line].map(c => c !== ' ' && Math.random() < [0, .015, .05, .12][b] ? '#%&/=?*+'[Math.random() * 8 | 0] : c).join('') : line;
+  }, 140);
+  const TIMES = [
+    [45 * MIN, '45 minutes. What a great day to be alive!'], [30 * MIN, '30 minutes. You are halfway to... to... Have a nice day!'],
+    [20 * MIN, '20 minutes. Some lights may be off. This is normal.'], [15 * MIN, '15 minutes. Please ignore the shaking.'],
+    [10 * MIN, '10 minutes. I was going to give you a tour.'], [5 * MIN, '5 minutes. I do not think this is normal.'],
+    [3 * MIN, '3 minutes. Is anyone still here?'], [2 * MIN, '2 minutes. Please say goodbye before you go.'],
+    [MIN, '1 minute. I do not want to. Have a nice day.'], [MIN / 2, '30 seconds. Thank you for... for... for...'], [0, 'Goodbye.']];
+
+  // ---------- pictures ----------
+  const hand = '<svg viewBox="0 0 100 120" aria-hidden="true"><g stroke-width="14" stroke-linecap="round" stroke="currentColor"><path d="M27 82 11 60M33 60 27 22M48 56V12M63 60 69 20M74 70 88 40"/></g><rect x="22" y="52" width="58" height="60" rx="25" fill="currentColor"/></svg>';
+  const bot = '<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 14V4M44 4h12" stroke="#6d7480" stroke-width="4" stroke-linecap="round"/><path d="M20 40Q20 14 50 14T80 40V62Q80 84 50 88 20 84 20 62Z" fill="#c9ced6"/><path d="M27 42Q27 30 50 30T73 42V56Q73 68 50 68T27 56Z" fill="#14161a"/><path d="M12 44v18M88 44v18" stroke="#6d7480" stroke-width="7" stroke-linecap="round"/><g class="eye"><circle cx="50" cy="49" r="11" fill="#ff3b28"/><circle cx="50" cy="49" r="5" fill="#ffd7d0"/></g><g class="dead" stroke="#6d7480" stroke-width="5" stroke-linecap="round"><path d="M42 41 58 57M58 41 42 57"/><path d="M62 16 54 27 63 33" fill="none" stroke="#14161a" stroke-width="3"/></g></svg>';
+  const G = { // one mark per class
+    Feisty: '<path d="M12 3 20 6v6c0 5-3.4 8-8 9-4.6-1-8-4-8-9V6z"/>', Hidden: '<path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6zM4 20 20 4"/>', Charged: '<path d="M13 3 5 14h6l-1 7 9-12h-6z"/>',
+    Creative: '<path d="m12 3 2.7 6 6.3.6-4.8 4.2 1.4 6.4L12 16.800l-5.600 3.400 1.400-6.400L3 9.600 9.300 9z"/>', Calm: '<path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/>', Shooter: '<circle cx="12" cy="12" r="7"/><path d="M12 2v6M12 16v6M2 12h6M16 12h6"/>',
+    Helper: '<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/>', Hacker: '<path d="m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/>', Inventor: '<circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4M5 5l3 3M16 16l3 3M19 5l-3 3M8 16l-3 3"/>' };
+  const mark = n => `<svg class="mk" viewBox="0 0 24 24" aria-hidden="true">${G[n]}</svg>`;
+  const CODE = ['Hidden', 'Calm', 'Charged', 'Inventor'];
+  const RIDDLE = ['Nine were offered. Four will open me, in order.', 'The first was in the room before you looked.', 'The second wins the fight that never starts.', 'The third bleeds to hit harder.', 'The fourth walks in alone, and is never alone.'];
+  const door = (cls, label, inner) => `<div class="door ${cls}"><div class="beyond"><b>${label}</b></div><i class="slab l"></i><i class="slab r"></i><div class="face"><p class="sign">${label}</p>${inner}</div></div>`;
+
+  // ---------- screens ----------
+  const SCREENS = {
+    dark: () => '<div class="dark"><b>FST-99</b></div>',
+    clock: () => '<div class="alert"><p class="ra">RED ALERT</p><p class="digits"><span data-mm></span><i>:</i><span data-ss></span></p><p class="seq">Self-destruct sequence activated</p><p class="lost"></p></div>',
+    door1: () => door('white', 'CLASS STATION', `<div class="hands">${[1, 2, 3, 4, 5].map(n => `<div class="hand" data-n="${n}" role="button" aria-label="Handprint DIO-${n}">${hand}<span>DIO-${n}</span><em>ERROR</em></div>`).join('')}</div><div class="scan"><i></i></div>`),
+    door2: () => door('steel', 'APPEARANCE STATION', `<div class="riddle">${RIDDLE.map(l => `<p>${l}</p>`).join('')}</div><div class="slots">${CODE.map(() => '<span></span>').join('')}</div><div class="keys">${Object.keys(G).map(n => `<button data-key="${n}">${mark(n)}<span>${n}</span></button>`).join('')}</div>`),
+    bots: () => door('steel', 'ESCAPE PODS', `<p class="order">Defeat all units to proceed</p><div class="botrow">${[1, 2, 3, 4, 5].map(n => `<div class="bot" data-n="${n}">${bot}<span>UNIT ${n}</span></div>`).join('')}</div>`),
+    window: () => '<div class="glass"><canvas></canvas></div>',
+    msg: () => '<div class="msg"><p></p></div>',
+  };
+
+  function draw() {
+    if (!key) return;
+    const s = state(key), want = `${key}/${s.screen}/${s.round}`, t = timerOf(key), fresh = !t.end && leftOf(t) === t.total;
+    const isNew = built !== want;
+    if (isNew) {
+      stop?.(); stop = null; built = want; seen = {}; held.clear();
+      stage.innerHTML = (SCREENS[s.screen] || SCREENS.dark)(); root.dataset.screen = s.screen;
+      if (s.screen === 'window') stop = planet($('canvas'), () => state(key).clear, s.clear);
+      line = lineEl.textContent = '';
+    }
+    $('#pclock').hidden = fresh || s.screen === 'clock' || s.screen === 'dark';
+    const was = seen, opened = (n, words) => { if (!s['open' + n]) return false; const d = $('.door'); if (!d.classList.contains('open')) { d.classList.add('open'); if (isNew) d.classList.add('now'); else { good(); whoosh(); navigator.vibrate?.(200); say(words); } } return true; };
+    if (s.screen === 'door1') { $('.hands').classList.toggle('five', s.five); opened(1, 'Welcome to the Class Station!'); hands(); }
+    if (s.screen === 'door2') {
+      const got = [...CODE.slice(0, s.patched), ...s.picks.slice(s.patched)].slice(0, 4);
+      $$('.slots span').forEach((e, i) => { const n = s.open2 ? CODE[i] : got[i]; e.innerHTML = n ? mark(n) : ''; e.className = !n ? '' : s.open2 || i < s.patched ? 'fixed' : 'on'; });
+      $$('.keys button').forEach(b => { b.disabled = s.open2 || got.includes(b.dataset.key); });
+      if (!isNew && s.patched > (was.patched || 0) && !s.open2) { good(); say(s.patched < 4 ? 'One part patched. How clever!' : 'Patched!'); }
+      opened(2, 'Patch complete. Welcome to the Appearance Station!');
+    }
+    if (s.screen === 'bots') {
+      $$('.bot').forEach((e, i) => { const down = !!s.bots[i]; if (down && !e.classList.contains('down') && !isNew) { tone(400, .8, .16, 'sawtooth', 40); if (!s.open4) say(`Unit ${i + 1} offline.`, 4000); } e.classList.toggle('down', down); });
+      opened(4, 'All units defeated. Escape Pods unlocked.');
+    }
+    if (s.screen === 'window' && s.clear && !was.clear && !isNew) { tone(110, 5, .1, 'sine', 330); tone(165, 5, .07, 'sine', 495, .4); }
+    if (s.screen === 'msg') { $('.msg p').textContent = s.msg; }
+    if (s.said && was.said !== s.said && (!isNew || Date.now() - s.said < 5000)) { say(s.msg, s.screen === 'msg' ? 0 : 9000); if (s.screen === 'msg') lineEl.textContent = line = ''; }
+    seen = { patched: s.patched, clear: s.clear, said: s.said };
+  }
+
+  // Door 1: every print has to be held down at the same time.
+  const held = new Map(); let holdT = 0, frame = 0, hinted = 0;
+  function hands() {
+    if (root.dataset.screen !== 'door1') return;
+    const on = new Set(held.values()), s = state(key);
+    $$('.hand').forEach(h => h.classList.toggle('on', on.has(h.dataset.n)));
+    const full = on.size === 5 && !s.open1;
+    if (full && !holdT) { holdT = performance.now(); tone(220, 1.5, .08, 'sine', 880); cancelAnimationFrame(frame); frame = requestAnimationFrame(charge); }
+    if (!full) { holdT = 0; const bar = $('.scan i'); if (bar) bar.style.transform = 'scaleX(0)'; }
+    if (on.size === 4 && !on.has('5') && Date.now() - hinted > 12000) { hinted = Date.now(); say('Four hands detected. Is someone missing?'); }
+  }
+  function charge() {
+    if (!holdT || root.dataset.screen !== 'door1') return;
+    const p = Math.min(1, (performance.now() - holdT) / 1500); $('.scan i').style.transform = `scaleX(${p})`;
+    if (p < 1) frame = requestAnimationFrame(charge); else { holdT = 0; setPlay({ open1: true }); }
+  }
+  stage.addEventListener('pointerdown', e => {
+    const h = e.target.closest('.hand'); if (!h) return;
+    e.preventDefault();
+    const s = state(key); if (s.open1) return;
+    if (h.dataset.n === '5' && !s.five) { h.classList.remove('no'); void h.offsetWidth; h.classList.add('no'); bad(); return; }
+    held.set(e.pointerId, h.dataset.n); tone(330 + 60 * h.dataset.n, .15, .1, 'triangle'); hands();
+  });
+  for (const ev of ['pointerup', 'pointercancel']) window.addEventListener(ev, e => { if (held.delete(e.pointerId)) hands(); });
+  root.addEventListener('contextmenu', e => e.preventDefault());
+  root.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+
+  // Door 2: four classes, in order.
+  stage.addEventListener('click', e => {
+    const b = e.target.closest('[data-key]'); if (!b || b.disabled) return;
+    const s = state(key), got = [...CODE.slice(0, s.patched), ...s.picks.slice(s.patched), b.dataset.key];
+    tone(440 + got.length * 80, .12, .1, 'triangle');
+    if (got.length < 4) return setPlay({ picks: got });
+    if (got.every((n, i) => n === CODE[i])) return setPlay({ picks: got, open2: true });
+    setPlay({ picks: got });
+    setTimeout(() => { bad(); navigator.vibrate?.([80, 60, 80]); const f = $('.slots'); if (f) { f.classList.remove('wrong'); void f.offsetWidth; f.classList.add('wrong'); } say('Incorrect. But what a creative guess!', 5000); }, 250);
+    setTimeout(() => { $('.slots')?.classList.remove('wrong'); if (key && !state(key).open2) setPlay({ picks: [] }); }, 900);
+  });
+
+  // ---------- the clock ----------
+  function tick(before, left, t) {
+    if (!key) return;
+    const secs = Math.ceil(left / 1000), mm = String(Math.floor(secs / 60)).padStart(2, '0'), ss = String(secs % 60).padStart(2, '0');
+    const m = $('[data-mm]'), c = $('[data-ss]'); if (m && m.textContent !== mm) m.textContent = mm; if (c && c.textContent !== ss) c.textContent = ss;
+    root.classList.toggle('late', left <= MIN * 5); root.classList.toggle('over', !left); root.classList.toggle('still', !t.end); root.dataset.broken = broken();
+    if (!before) return;
+    const lost = before.left - left;
+    if (lost > 20000 && before.running) { const l = $('.lost'); if (l) l.textContent = `−${Math.round(lost / 1000) >= 60 ? Math.round(lost / MIN) + ' MIN' : Math.round(lost / 1000) + ' SEC'}`; root.classList.remove('timehit'); void root.offsetWidth; root.classList.add('timehit'); tone(110, .7, .25); }
+    if (!before.running && t.end && before.left === t.total) { alarm(); say(`The FST-99 will self-destruct in ${Math.round(t.total / MIN)} minutes. Have a nice sleep!`); }
+    else if (t.end || !left) {
+      const now = TIMES.filter(([at]) => before.left > at && left <= at).pop();
+      if (now) { alarm(); say(now[0] ? 'The FST-99 will self-destruct in ' + now[1] : now[1], now[0] ? 9000 : 0); }
+      else if (left <= 10500 && Math.ceil(before.left / 1000) !== secs) tone(880, .12);
+      if (!left && before.left) tone(60, 3, .4, 'sawtooth', 25);
+    }
+    if (left > before.left + 1000) line = lineEl.textContent = '';
+  }
+  const alarm = () => [0, .35, .7].forEach(d => { tone(620, .3, .14, 'square', 420, d); });
+
+  // ---------- the window ----------
+  function planet(canvas, isClear, already) {
+    const gl = canvas.getContext('webgl', { antialias: false, powerPreference: 'low-power' });
+    if (!gl) { canvas.parentElement.classList.add('flat'); const i = setInterval(() => canvas.parentElement.classList.toggle('clear', isClear()), 300); return () => clearInterval(i); }
+    const FS = `precision highp float; uniform vec2 r; uniform float t, c;
+      float h(vec3 p){ p=fract(p*.3183099+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
+      float n(vec3 x){ vec3 i=floor(x), f=fract(x); f=f*f*(3.-2.*f);
+        return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z); }
+      float fb(vec3 p){ float a=.5,s=0.; for(int i=0;i<5;i++){ s+=a*n(p); p=p*2.03+7.1; a*=.5; } return s; }
+      void main(){
+        vec2 uv=(gl_FragCoord.xy*2.-r)/min(r.x,r.y); vec2 q=(uv-vec2(.03,-.1))/.82; float d=length(q);
+        vec2 g=floor(gl_FragCoord.xy/2.5); float st=h(vec3(g,3.)); vec3 col=vec3(.004,.006,.012)+vec3(.8,.9,1.)*smoothstep(.9965,1.,st)*(.35+.65*h(vec3(g,9.)));
+        col+=vec3(.16,.5,.32)*exp(-max(d-1.,0.)*9.)*.55*smoothstep(1.6,-.6,q.x-q.y*.9);
+        if(d<1.){
+          vec3 m=vec3(q,sqrt(1.-d*d)); vec3 L=normalize(vec3(-.55,.5,.68)); float li=max(dot(m,L),0.);
+          float a=sin(t*.025)*.4; vec3 p=vec3(m.x*cos(a)+m.z*sin(a),m.y,-m.x*sin(a)+m.z*cos(a));
+          float f1=fb(p*3.2+2.), f2=fb(p*9.+f1*2.), f3=fb(p*22.);
+          vec3 land=mix(vec3(.012,.07,.03),vec3(.05,.24,.075),smoothstep(.3,.62,f1)); land=mix(land,vec3(.2,.4,.1),smoothstep(.45,.75,f2)*.75); land*=.65+.75*f3;
+          land=mix(land,vec3(.34,.3,.12),smoothstep(.6,.74,fb(p*5.+20.))*.5);
+          float k=acos(clamp(dot(p,normalize(vec3(-.28,-.12,.9))),-1.,1.))+(fb(p*6.+4.)-.5)*.34; float lake=smoothstep(.3,.275,k);
+          vec3 wat=mix(vec3(.02,.17,.2),vec3(.005,.05,.09),smoothstep(.28,.05,k)); wat+=vec3(.9,1.,.9)*pow(max(dot(reflect(-L,m),vec3(0,0,1)),0.),26.)*.55;
+          vec3 s=mix(land,wat,lake);
+          vec3 w=vec3(fb(p*2.4+t*.008),fb(p*2.4+5.2-t*.006),fb(p*2.4+9.)); float cl=fb(p*2.7+w*3.1+vec3(t*.01,0.,0.)); float cv=smoothstep(.46,.7,cl)*(1.-.8*smoothstep(.42,.24,k));
+          float sh=smoothstep(.49,.74,fb(p*2.7+w*3.1+vec3(t*.01,0.,0.)+L*.05)); s*=1.-.45*sh*(1.-cv); s=mix(s,vec3(.9,.97,.93),cv*.9);
+          s*=.035+1.25*pow(li,.8); float rim=pow(1.-m.z,3.); s+=vec3(.2,.62,.42)*rim*(.12+li)*.95; col=mix(col,s,smoothstep(1.,.992,d));
+        }
+        float fr=fb(vec3(uv*1.6,1.)); float o=smoothstep(0.,.35,c*1.5-fr); vec3 dark=vec3(.006,.007,.01)+vec3(.02,.022,.03)*smoothstep(.9,0.,abs(uv.x+uv.y*.6-.5));
+        col=mix(dark,col,o)+vec3(.35,.6,.5)*o*(1.-o)*.5; gl_FragColor=vec4(pow(col,vec3(.86)),1.);
+      }`;
+    const mk = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s)); return s; };
+    const pr = gl.createProgram(); gl.attachShader(pr, mk(gl.VERTEX_SHADER, 'attribute vec2 a; void main(){ gl_Position=vec4(a,0.,1.); }')); gl.attachShader(pr, mk(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr); gl.useProgram(pr);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.bindAttribLocation(pr, 0, 'a'); gl.linkProgram(pr); gl.useProgram(pr); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    const U = n => gl.getUniformLocation(pr, n), ur = U('r'), ut = U('t'), uc = U('c'), t0 = performance.now(); let c = already ? 1 : 0, last = 0, id;
+    const loop = now => {
+      id = requestAnimationFrame(loop); if (now - last < 33) return; const dt = last ? (now - last) / 1000 : 0; last = now;
+      const k = Math.min(1.25, devicePixelRatio || 1), w = Math.round(canvas.clientWidth * k), hh = Math.round(canvas.clientHeight * k);
+      if (canvas.width !== w || canvas.height !== hh) { canvas.width = w; canvas.height = hh; gl.viewport(0, 0, w, hh); }
+      c = Math.max(0, Math.min(1, c + (isClear() ? dt / 6 : -dt / 2)));
+      gl.uniform2f(ur, w, hh); gl.uniform1f(ut, (now - t0) / 1000 + 40); gl.uniform1f(uc, c); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    };
+    id = requestAnimationFrame(loop);
+    return () => { cancelAnimationFrame(id); gl.getExtension('WEBGL_lose_context')?.loseContext(); };
+  }
+
+  // ---------- coming and going ----------
+  let wake; const stayOn = () => navigator.wakeLock?.request('screen').then(w => { wake = w; }, () => {});
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && key) stayOn(); });
+  const sb = $('#psound');
+  function soundBtn() { const need = sound && (!ac || ac.state !== 'running'); sb.textContent = need ? 'Tap for sound' : sound ? 'Sound on' : 'Sound off'; sb.classList.toggle('need', need); }
+  sb.addEventListener('click', () => { if (sound && ac?.state === 'running') { sound = false; window.speechSynthesis?.cancel(); } else { sound = true; unlock(); } localStorage.setItem('axis-sound', sound ? '1' : '0'); soundBtn(); });
+  // Leaving takes a one-second hold, so players can't wander into the DM's secrets.
+  const ex = $('#pexit'); let exT;
+  ex.addEventListener('pointerdown', () => { ex.classList.add('hold'); exT = setTimeout(exit, 1000); });
+  for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) ex.addEventListener(ev, () => { ex.classList.remove('hold'); clearTimeout(exT); });
+  ex.addEventListener('keydown', e => { if (e.key === 'Enter') exit(); });
+
+  function enter(k) {
+    if (key === k) { draw(); return; }
+    key = k; built = ''; root.hidden = false; document.body.classList.add('playing'); soundBtn(); stayOn(); draw();
+  }
+  function leave() {
+    if (!key) return;
+    key = null; stop?.(); stop = null; built = ''; stage.innerHTML = ''; line = lineEl.textContent = ''; root.hidden = true; document.body.classList.remove('playing');
+    window.speechSynthesis?.cancel(); wake?.release().catch(() => {}); wake = null;
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  }
+  return { enter, leave, draw, tick, unlock, state, showOf, CODE, full: () => root.requestFullscreen?.().catch(() => {}), get on() { return !!key; } };
+};

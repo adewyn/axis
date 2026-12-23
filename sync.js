@@ -6,6 +6,7 @@ window.AxisSync = (() => {
   const KEY = 'axis-sync-v1';
   const POLL = 5000;
   let link, store, onChange = () => {}, onStatus = () => {};
+  let every = POLL, poll, repace = () => {};
   let busy = false, again = false, timer, status = 'idle';
 
   const read = () => { try { link = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { link = {}; } link.rev ||= {}; link.dirty ||= {}; };
@@ -88,12 +89,14 @@ window.AxisSync = (() => {
   return {
     start(s, changed, statusChanged) {
       store = s; onChange = changed; onStatus = statusChanged; sync();
-      setInterval(() => { if (!document.hidden) sync(); }, POLL);
+      const loop = () => { poll = setTimeout(() => { if (!document.hidden) sync(); loop(); }, every); };
+      repace = () => { clearTimeout(poll); loop(); }; loop();
       document.addEventListener('visibilitychange', () => sync(document.hidden));
       window.addEventListener('online', () => sync());
       window.addEventListener('storage', e => { if (e.key === KEY) { read(); onStatus(); } });
     },
-    touch(k) { if (!link.code) return; link.dirty[k] = 1; keep(); later(700); },
+    touch(k) { if (!link.code) return; link.dirty[k] = 1; keep(); later(/^(show|play|timer):/.test(k) ? 60 : 700); },
+    pace(ms) { ms ||= POLL; if (ms !== every) { every = ms; repace(); } }, // faster while a game is running
     async create() {
       const { code } = await post('/rooms', {});
       link = { code, rev: {}, dirty: {} }; markAll(); keep(); await sync();
