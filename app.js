@@ -655,11 +655,13 @@
       else setTimer(t.end ? running(t, left) : { left });
     },
     treset: () => { const k = 'timer:' + sessionNow().key, old = S.timer[sessionNow().key], t = timerOf(sessionNow().key); setTimer({ left: t.total, end: null }); toast('Countdown reset', () => { put(k, old); drawTimer(); }); },
-    loop: () => { // time runs backward, the doors lock again, and they wake up
-      const k = sessionNow().key, was = [S.timer[k], store.get('show:' + k)], s = play.showOf(k), t = timerOf(k);
+    loop: () => { // time runs backward, everything resets, and they wake up blank
+      const k = sessionNow().key, party = D.party.filter(real), keys = ['timer:' + k, 'show:' + k, ...party.flatMap(c => ['hp:' + c.id, 'wp:' + c.id])], was = keys.map(x => store.get(x)), s = play.showOf(k), t = timerOf(k);
+      party.forEach(c => { put('hp:' + c.id, maxHp(c)); put('wp:' + c.id, MAX_WP); });
       put('show:' + k, { screen: 'power', round: s.round + 1, rewind: Date.now(), t: Date.now() }); setTimer({ left: t.total, end: null }); play.draw();
       if (PHONE.matches) enterGame(); else menu(false);
-      toast('Looped back', () => { put('timer:' + k, was[0]); put('show:' + k, was[1]); drawTimer(); play.draw(); });
+      drawPanel(true);
+      toast('Looped back', () => { keys.forEach((x, i) => put(x, was[i])); drawTimer(); play.draw(); drawPanel(true); });
     },
     game: () => enterGame(true), gexit: leaveGame, pmenu: () => menu($('#pm').hidden),
     screen: b => {

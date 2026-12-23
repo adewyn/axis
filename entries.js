@@ -24,6 +24,15 @@ window.AXIS.entries = [
       'The voice Robert heard was the hunter checking they had the right man.',
       'Plucking the party from different timelines summoned the God of Time.',
       'Undecided: name, body, and race. Did they kill every PC, or only some?'] },
+  { id: 'elder-froomie', name: 'The Elder Froomie', alias: ['Elder Froomie', 'Elder Froomies'], group: 'NPCs',
+    short: 'Ancient Froomie, kept underground.',
+    text: 'Not met yet.',
+    dm: ['Kept out of sight. Some are over 1,000 years old.',
+      'They absorb other Froomie, which combines their minds and extends their age.',
+      'After about 300, they fuse with their surroundings. They\'re part of the Great Library.',
+      'They hold almost infinite knowledge but don\'t act on it. They believe the Froomie\'s place in the cogs of the universe should stay as it is.',
+      'They allow the slavery, and were likely the ones who set it in motion.',
+      'Undecided: do the absorbed Froomie choose it? Do ordinary Froomie know?'] },
   { id: 'god-of-time', name: 'God of Time', alias: ['The God of Time'], group: 'NPCs',
     short: 'Undecided name and look.',
     text: 'Not met yet.',
@@ -46,9 +55,14 @@ window.AXIS.entries = [
   // ---- Races ----
   { id: 'froomie', name: 'Froomie', alias: ['Froomies'], group: 'Races',
     short: 'Fungal scavengers, seen as laborers. They live on Nak\'shi.',
-    text: `Fungal scavengers. Most of the Universe sees them as laborers.
-- They secretly keep huge hidden **libraries** of history. Consulting them is taboo.
-- They live on Nak'shi, the closest planet to the FST-99.` },
+    text: `Fungal scavengers of all shapes and sizes. One of the oldest races still alive.
+- Seen as dull laborers. They never complain, and they take on their duties happily.
+- Live about 300 years.
+- Every Froomie owes SHINE three **Contracts** in their life.
+- They live on Nak'shi, the closest planet to the FST-99.`,
+    dm: ['Secret lovers of history and knowledge. They keep massive underground libraries, and consulting them is taboo.',
+      'The libraries break SHINE\'s first Tenet: Knowledge is Regulated.',
+      'The Elder Froomie live in the Great Library. They likely started the Contracts.'] },
   { id: 'octrax', name: 'Octrax', alias: [], group: 'Races',
     short: 'Ancient, amphibious, many-armed warriors. They regrow lost limbs.',
     text: `Proud and ancient. Amphibious, many-armed warriors who regrow lost limbs.
@@ -99,7 +113,7 @@ window.AXIS.entries = [
 - Self-destructs at the end of session 1.`,
     dm: ['Dio isn\'t on board. The players don\'t know that.',
       'The countdown shows 10 minutes but takes 1 hour. At zero it sticks and glitches. If they\'re still aboard, it loops to "Power on." That\'s the God of Time.',
-      'Undecided: does the loop take back their class chips, looks, and wounds?'] },
+      'The loop resets everything. They wake up blank and can choose new classes.'] },
   { id: 'class-station', name: 'Class Station', alias: ['Class room'], group: 'Places',
     short: '9 microchips in glass jars. Each PC picks one.',
     text: `A room with 9 glass jars on pedestals, each holding a microchip.
@@ -119,7 +133,18 @@ window.AXIS.entries = [
     short: 'A prehistoric fungal jungle world. Home to Froomie.',
     text: `The closest planet to the FST-99. Prehistoric, and covered in **fungal jungle**.
 - Froomie live here.
-- The escape pods land here after session 1.` },
+- **Portal stations:** massive government buildings, run by SHINE. Froomie leave for their Contracts from here.
+- The escape pods land here after session 1.`,
+    dm: ['The Great Library is deep underground.'] },
+  { id: 'portal-stations', name: 'Portal stations', alias: ['Portal station'], group: 'Places',
+    short: 'Massive SHINE buildings on Nak\'shi. Like train stations, but with portals.',
+    text: `Massive government buildings on Nak'shi. They work like train stations, with portals run by **SHINE**.
+- Froomie are shipped off to their Contracts from here.` },
+  { id: 'great-library', name: 'The Great Library', alias: ['Great Library'], group: 'Places',
+    short: 'Hidden under Nak\'shi.',
+    text: 'Not found yet.',
+    dm: ['A massive underground library on Nak\'shi, kept secret by the Froomie.',
+      'The Elder Froomie are fused into it. They are part of the library, and hold almost infinite knowledge.'] },
   { id: 'radiant-shell', name: 'The Radiant Shell', alias: ['Radiant Shell', 'White Hole Base'], group: 'Places',
     short: 'SHINE\'s Dyson Sphere around the Giver, and its headquarters.',
     text: `SHINE's Dyson Sphere around the Giver, and SHINE's headquarters.
@@ -187,6 +212,15 @@ window.AXIS.entries = [
     text: 'A white hole at the center of the Universe. It spews endless energy, plasma, and unstable matter. SHINE built the Radiant Shell around it.' },
   { id: 'cycles', name: 'Cycles', alias: [], group: 'Setting', cs: 1, nolink: 1,
     short: 'How time is counted.', text: 'Time is counted in cycles. The game takes place in the distant future, in a far-off galaxy.' },
+  { id: 'contracts', name: 'Contracts', alias: ['Contract'], group: 'Setting',
+    short: 'Slavery under a nicer name. Every Froomie owes three.',
+    text: `What SHINE calls Froomie slavery. Every Froomie must do three in their life:
+- One before their **50th** birthday.
+- One by their **150th**.
+- One by their **250th**.
+- They leave through the portal stations on Nak'shi, and never complain.`,
+    dm: ['The Elder Froomie allow it, and likely set it in motion.',
+      'Undecided: how long one lasts, what the work is, and what happens to a Froomie who refuses.'] },
   { id: 'wormholes', name: 'Wormholes', alias: ['Wormhole'], group: 'Setting',
     short: 'The only reliable way across big distances. SHINE owns almost all of them.',
     text: `The only reliable way to cross big distances.
