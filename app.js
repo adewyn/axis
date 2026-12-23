@@ -434,7 +434,7 @@
   const clock = ms => { const s = Math.ceil(ms / 1000); return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };
   const setTimer = change => { const k = sessionNow().key; put('timer:' + k, { ...timerOf(k), ...change }); drawTimer(); };
   function drawTimer() {
-    const s = sessionNow(), pill = $('#tpill'); if (!s) { pill.hidden = true; Sync.pace(); return; }
+    const s = sessionNow(), pill = $('#tpill'); if (!s) { pill.hidden = true; Sync.pace(PHONE.matches ? 2000 : 0); return; }
     const t = timerOf(s.key), left = leftOf(t), fresh = !t.end && left === t.total;
     $('#ptimer').innerHTML = `<div class="trow"><b class="tclock" data-clock></b><button class="mini ${t.end ? '' : 'go'}" data-act="tgo" ${left ? '' : 'disabled'}>${t.end ? 'Pause' : fresh ? 'Start' : 'Resume'}</button><button class="mini" data-act="game">Game Mode</button></div>
       <div class="trow small">${(fresh ? [[-10, '−10 min'], [-1, '−1 min'], [1, '+1 min'], [10, '+10 min']] : [[-5, '−5 min'], [-1, '−1 min'], [1, '+1 min']]).map(([d, l]) => `<button data-act="tadd" data-d="${d}">${l}</button>`).join('')}${fresh ? '' : '<button data-act="treset">Reset</button>'}</div>`;
@@ -469,14 +469,22 @@
       window: `<div class="togs">${on(s.clear, s.clear ? 'Window is clear' : 'Clear the window', 'clear')}</div>`,
     }[s.screen] || '';
     $('#pstagectl').innerHTML = `<p class="lbl flat">Players’ screen${play.state(key).round || s.screen !== 'dark' ? '<button class="linkish" data-act="pzreset">Reset puzzles</button>' : ''}</p><div class="togs scr">${Object.entries(screensFor(key)).map(([k, v]) => on(s.screen === k, v, 'screen', `data-s="${k}"`)).join('')}</div>${extra ? `<div class="sx">${extra}</div>` : ''}`;
-    Sync.pace(play.on ? 1000 : timerOf(key).end || s.screen !== 'dark' ? 2000 : 0);
+    Sync.pace(play.on ? 1000 : timerOf(key).end || s.screen !== 'dark' || PHONE.matches ? 2000 : 0);
   }
   function enterGame() {
     const s = sessionNow(); if (!s) return;
     hideCard(true); document.body.classList.remove('sheet'); document.activeElement?.blur();
     sessionStorage.setItem('axis-game', s.key); play.unlock(); play.enter(s.key); play.full(); drawTimer();
   }
-  function leaveGame() { sessionStorage.removeItem('axis-game'); play.leave(); if (sessionNow()) drawTimer(); else Sync.pace(); }
+  // The phone lies on the table. Whatever the DM picks on the Mac opens on it by itself, from any page.
+  const PHONE = matchMedia('(pointer: coarse), (max-width: 700px)');
+  function follow(changed) {
+    const k = changed.find(c => c.startsWith('show:')); if (!k || !PHONE.matches || play.on || typing()) return;
+    const key = split(k)[1], s = play.showOf(key);
+    if (!s.t || Math.abs(Date.now() - s.t) > 20000 || (s.screen === 'dark' && !s.said)) return; // only something picked just now
+    if (sessionNow()?.key === key) enterGame(); else { location.hash = '#session/' + key; setTimeout(enterGame, 80); }
+  }
+  function leaveGame() { sessionStorage.removeItem('axis-game'); play.leave(); if (sessionNow()) drawTimer(); else Sync.pace(PHONE.matches ? 2000 : 0); }
   document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && play.on) leaveGame(); });
 
   // ---------- Hover card ----------
@@ -555,7 +563,7 @@
           <button class="ghost">Link</button></form>`}`;
   document.addEventListener('submit', e => {
     e.preventDefault();
-    if (e.target.id === 'sayf') { const i = $('#sayt'), v = i.value.trim(); if (v) { setShow({ msg: v, said: Date.now() }); i.value = ''; } return; }
+    if (e.target.id === 'sayf') { const i = $('#sayt'), v = i.value.trim(); if (v) { setShow({ msg: v, said: Date.now(), t: Date.now() }); i.value = ''; } return; }
     if (e.target.id !== 'join') return;
     const btn = $('button', e.target), code = $('#code').value;
     if (code.replace(/[^a-z0-9]/gi, '').length !== 10) { toast('The code has 10 characters'); return; }
@@ -614,7 +622,13 @@
     'look-new': () => openPanel(newEntry(lookQ.trim())),
     'del-entry': b => { removeWithUndo(b.dataset.id, 'Page deleted'); if (sessionNow()) { stack.pop(); drawPanel(true); paintAll(view); } else location.hash = '#lore'; },
     goto: b => { document.body.classList.remove('sheet'); showBlock(b.dataset.id); },
-    tgo: () => { const t = timerOf(sessionNow().key), left = leftOf(t); setTimer(t.end ? { end: null, left } : { end: Date.now() + left, left }); },
+    tgo: () => {
+      const t = timerOf(sessionNow().key), left = leftOf(t);
+      if (!t.end && left === t.total) { // the first start sets off the alarm
+        setShow({ screen: 'clock', t: Date.now() }); if (PHONE.matches) enterGame();
+        setTimeout(() => setTimer({ end: Date.now() + left, left }), PHONE.matches ? 350 : 0); return;
+      }
+      setTimer(t.end ? { end: null, left } : { end: Date.now() + left, left }); },
     tadd: b => {
       const t = timerOf(sessionNow().key), d = +b.dataset.d * MIN, left = Math.max(0, Math.min(180 * MIN, leftOf(t) + d));
       if (!t.end && t.left === t.total) { const n = Math.max(MIN / 2, left); setTimer({ left: n, total: n }); } // not started yet: this sets the length
@@ -622,7 +636,7 @@
     },
     treset: () => { const k = 'timer:' + sessionNow().key, old = S.timer[sessionNow().key], t = timerOf(sessionNow().key); setTimer({ left: t.total, end: null }); toast('Countdown reset', () => { put(k, old); drawTimer(); }); },
     game: enterGame,
-    screen: b => setShow({ screen: b.dataset.s }),
+    screen: b => { setShow({ screen: b.dataset.s, t: Date.now() }); if (PHONE.matches && b.dataset.s !== 'dark') enterGame(); },
     five: () => setShow({ five: !play.showOf(sessionNow().key).five }),
     dopen: b => setShow({ ['open' + b.dataset.n]: true }),
     patch: () => { const n = Math.min(4, play.showOf(sessionNow().key).patched + 1); setShow({ patched: n, open2: n === 4 }); },
@@ -717,7 +731,7 @@
   if (sessionStorage.getItem('axis-game') && sessionStorage.getItem('axis-game') === sessionNow()?.key) { play.enter(sessionNow().key); drawTimer(); }
   try { const y = JSON.parse(sessionStorage.getItem('axis-at')); if (y?.h === location.hash) window.scrollTo(0, y.y); sessionStorage.removeItem('axis-at'); } catch {}
   let had = sugCount();
-  Sync.start(store, () => { refresh(); const n = sugCount(); if (n > had) toast('New suggestion from Claude'); had = n; },
+  Sync.start(store, changed => { follow(changed); refresh(); const n = sugCount(); if (n > had) toast('New suggestion from Claude'); had = n; },
     () => $$('[data-sync]').forEach(el => { el.textContent = syncText(); }));
   window.addEventListener('storage', e => { if (e.key === KEY) { load(); refresh(); } });
   DOCKED.addEventListener('change', () => { document.body.classList.remove('sheet'); });
