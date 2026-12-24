@@ -4,6 +4,7 @@ window.AXIS_RACES3D = {
   Human: {
     marks: [], cam: l => [l.hair === 'Afro' ? -.22 : l.hair === 'Mohawk' ? -.12 : l.hair === 'Bun' ? -.24 : -.4, l.hair === 'Afro' || l.hair === 'Mohawk' ? 4.5 : l.hair === 'Bun' ? 4.4 : 3.95, -.26, .02],
     sizes: `
+#define SNUB 0.
 #define AGEF vec4(.335, .04, .24, -.56)
 #define RISE .2
 #define NECK (uJaw == 2 ? .43 : uJaw == 1 ? .32 : .37)
@@ -89,6 +90,7 @@ vec3 after(vec3 ro, vec3 rd, float t) { return vec3(0); }
   Grey: {
     form: 'head', marks: ['None', 'Silver lines', 'Star dots', 'Crown', 'Third eye'], cam: () => [-.12, 4.6, -.3, .03],
     sizes: `
+#define SNUB 0.
 #define AGEF vec4(.39, .1, .3, -.6)
 #define RISE .02
 #define NECK .23
@@ -138,6 +140,7 @@ vec3 after(vec3 ro, vec3 rd, float t) { return vec3(0); }
   Drakon: {
     form: 'horns', marks: ['None', 'Stripes', 'Scar', 'War paint'], cam: l => l.horns === 'Tall' ? [.12, 4.9, -.52, .08] : l.horns === 'Swept' ? [-.02, 4.7, -.52, .08] : [-.25, 4.3, -.52, .08],
     sizes: `
+#define SNUB .55
 #define AGEF vec4(0., 0., 0., 0.)
 #define RISE .12
 #define NECK .47
@@ -163,11 +166,11 @@ float skinD(vec3 p) {
   d = smin(d, cone(q, vec3(.17, .4, .78), vec3(.56, .52, .14), .085, .1), .12); d = smax(d, -(length(q - EB - vec3(.05, 0., .06)) - .17), .08);
   vec3 e = q - EB; e.xz = rot(-.62) * e.xz; e.xy = rot(.2) * e.xy; float le = length(e), lid = abs(le - ER - .012) - .014, open = mix(uMood == 3 ? .22 : .4, -.2, uShut), up = dot(e, vec3(0., cos(open), -sin(open))), lo = dot(e, vec3(0., -cos(.22), -sin(.22))); return smin(d, max(lid, -max(up, lo)), .09);
 }
-float hornD(vec3 q) {
-  vec2 t; float r = .15, d; if (uForm == 0) return 9.;
+float hornD(vec3 q0) {
+  float kid = 1. - .55 * uYoung; vec3 q = (q0 - vec3(.35, .68, -.25)) / kid + vec3(.35, .68, -.25); vec2 t; float r = .15, d; if (uForm == 0) return 9.;
   if (uForm == 1) { t = tube(q, vec3(.36, .7, -.3), vec3(.8, .98, -.95), vec3(1.12, 1.72, -.5)); r = .17; } else if (uForm == 2) { t = tube(q, vec3(.33, .72, -.15), vec3(.44, .95, -.32), vec3(.5, 1.26, -.22)); r = .15; } else if (uForm == 3) { t = tube(q, vec3(.3, .72, -.25), vec3(.62, 1.3, -.75), vec3(.44, 2.14, -.45)); r = .165; }
-  else { t = tube(q, vec3(.4, .62, -.3), vec3(1.34, 1.06, -.75), vec3(1.2, .14, -.42)); float a = t.x - mix(.2, .145, t.y) - .012 * sin(t.y * 75.); vec2 u = tube(q, vec3(1.2, .14, -.42), vec3(1.08, -.52, -.06), vec3(.98, .02, .3)); return min(a, u.x - mix(.145, .02, u.y) - .01 * sin(u.y * 60.)); }
-  return t.x - r * pow(1. - t.y, .8) - .012 - .011 * sin(t.y * 70.) * (1. - t.y);
+  else { t = tube(q, vec3(.4, .62, -.3), vec3(1.34, 1.06, -.75), vec3(1.2, .14, -.42)); float a = t.x - mix(.2, .145, t.y) - .012 * sin(t.y * 75.); vec2 u = tube(q, vec3(1.2, .14, -.42), vec3(1.08, -.52, -.06), vec3(.98, .02, .3)); return kid * min(a, u.x - mix(.145, .02, u.y) - .01 * sin(u.y * 60.)); }
+  return kid * (t.x - r * pow(1. - t.y, .8) - .012 - .011 * sin(t.y * 70.) * (1. - t.y));
 }
 vec2 parts(vec3 p, vec3 w) {
   vec3 q = vec3(abs(p.x), p.yz); vec2 r = vec2(length(q - EB) - ER, 2.); float hd = hornD(q); r = U(r, vec2(hd * .85, 9.));
@@ -204,6 +207,7 @@ vec3 after(vec3 ro, vec3 rd, float t) { return vec3(0); }
   Froomie: {
     form: 'cap', marks: ['None', 'Spots', 'Glowing', 'Rings', 'Moss'], cam: l => ({ Round: [-.02, 4.35, -.22, .02], Wide: [-.2, 4.9, -.22, .02], Bell: [.12, 4.6, -.22, .02], Shaggy: [-.02, 4.4, -.22, .02], Tall: [.3, 4.9, -.22, .02] })[l.cap] || [-.02, 4.35, -.22, .02],
     sizes: `
+#define SNUB 0.
 #define AGEF vec4(.275, -.27, .225, -.64)
 #define RISE .1
 #define NECK .33
@@ -268,6 +272,7 @@ vec3 after(vec3 ro, vec3 rd, float t) { vec3 c = vec3(0); for (int i = 0; i < 26
   Octrax: {
     form: 'fins', marks: ['None', 'Rings', 'Glow spots', 'Battle scars'], cam: l => l.fins === 'Fanned' || l.fins === 'Torn' ? [-.18, 4.75, -.3, .04] : [-.2, 4.5, -.3, .04],
     sizes: `
+#define SNUB 0.
 #define AGEF vec4(.42, .09, .225, -.3)
 #define RISE .06
 #define NECK .42

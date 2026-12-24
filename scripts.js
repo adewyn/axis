@@ -248,14 +248,14 @@ window.AXIS.suggest = [
   "s": "s1",
   "after": "s1-10",
   "as": "story",
-  "text": "The door has no handle, only a row of five dark lights. \"Welcome to the Battle Station! A good team has no secrets. Please answer honestly!\"\n1. Which one of you died first?\n2. Who here has taken a life?\n3. Pick someone. What are they most afraid of?\n4. If one of you had to stay behind, who would you choose?\n5. What do all five of you have in common?"
+  "text": "The door has no handle, only a row of five dark lights. \"Welcome to the Battle Station! A good team has no secrets. Please answer honestly!\"\n1. Which one of you died first?\n2. Who here has taken a life?\n3. Which one of you is the most afraid?\n4. If someone had to stay behind, who would you choose?\n5. Who belongs on this team?"
  },
  {
   "id": "s1-door3dm",
   "s": "s1",
   "after": "s1-10",
   "as": "dm",
-  "text": "Door 3: they answer out loud, and you tap Truth or Lie on the screen. Each truth lights one light. To change the questions, add the section above to your script and edit the numbered lines. The phone uses whatever is there."
+  "text": "Door 3: they answer each question by tapping one or more of the five DIOs, then Lock it in. On your side panel you can mark the right answer ahead of time, and the door will judge it. With nothing marked, it accepts their answer after a few seconds unless you tap Lie. The last question only accepts all five, DIO-5 included. To change the questions, add the section above to your script and edit the numbered lines."
  },
  {
   "id": "s1-battle1",

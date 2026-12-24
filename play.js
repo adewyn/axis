@@ -1,15 +1,15 @@
 // Game Mode: what the players see on the phone. The DM runs it from the side panel on the Mac.
 //   "show" items are written by the DM's controls, "play" items by the phone the players touch.
-window.AxisPlay = ({ get, put, esc, timerOf, leftOf, quizOf, go }) => {
+window.AxisPlay = ({ get, put, esc, timerOf, leftOf, quizOf, go, changed }) => {
   const root = document.querySelector('#play'), $ = (s, el = root) => el.querySelector(s), $$ = s => [...root.querySelectorAll(s)];
   const MIN = 60000, stage = $('#pstage'), lineEl = $('#pline');
   let key = null, built = '', seen = {}, stop = null;
 
   // ---------- what's going on ----------
-  const showOf = k => ({ screen: 'dark', five: false, patched: 0, dmg: [0, 0, 0, 0, 0], boom: 0, chip5: false, took: [], open1: false, open2: false, clear: false, msg: '', said: 0, round: 0, ...get('show:' + k) });
-  const playOf = k => { const p = get('play:' + k), r = showOf(k).round; return { open1: false, open2: false, picks: [], hands: [], asked: false, cls: {}, peek: [], worn: {}, truths: 0, lie: 0, ...(p && p.round === r ? p : { round: r }) }; };
-  const state = k => { const s = showOf(k), p = playOf(k), max = window.AXIS_FOES.health(p.cls), left = max.map((m, i) => Math.max(0, m - (s.dmg[i] || 0))); return { ...s, picks: p.picks, hands: p.hands, cls: p.cls, peek: p.peek, worn: p.worn, asked: p.asked, truths: p.truths, lie: p.lie, open3: !!s.open3 || p.truths >= quizOf(k).length, open1: s.open1 || p.open1, open2: s.open2 || p.open2, max, left, armed: !left[4] && !s.boom, open4: !!s.boom && !left.some(Boolean) }; };
-  const setPlay = change => { put('play:' + key, { ...playOf(key), ...change }); draw(); };
+  const showOf = k => ({ screen: 'dark', five: false, patched: 0, dmg: [0, 0, 0, 0, 0], boom: 0, chip5: false, took: [], open1: false, open2: false, clear: false, msg: '', said: 0, key3: {}, round: 0, ...get('show:' + k) });
+  const playOf = k => { const p = get('play:' + k), r = showOf(k).round; return { open1: false, open2: false, picks: [], hands: [], asked: false, cls: {}, peek: [], worn: {}, truths: 0, lie: 0, ans: [], lock: 0, pods: [], launch: 0, ...(p && p.round === r ? p : { round: r }) }; };
+  const state = k => { const s = showOf(k), p = playOf(k), max = window.AXIS_FOES.health(p.cls), left = max.map((m, i) => Math.max(0, m - (s.dmg[i] || 0))); return { ...s, picks: p.picks, hands: p.hands, cls: p.cls, peek: p.peek, worn: p.worn, asked: p.asked, truths: p.truths, lie: p.lie, ans: p.ans, lock: p.lock, pods: p.pods, launch: p.launch, open3: !!s.open3 || p.truths >= quizOf(k).length, open1: s.open1 || p.open1, open2: s.open2 || p.open2, max, left, armed: !left[4] && !s.boom, open4: !!s.boom && !left.some(Boolean) }; };
+  const setPlay = change => { put('play:' + key, { ...playOf(key), ...change }); draw(); changed?.(); };
   let errT = 0, holo = null;
   const four = cls => Object.values(cls).filter(d => d < 5).length === 4;
   const chip = (k, name, n) => { // class station: one chip each, one robot per chip. Tapping it again takes it back.
@@ -19,7 +19,16 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf, quizOf, go }) => {
     const was = playOf(k).cls, cls = Object.fromEntries(Object.entries(was).filter(([c, d]) => c !== name && d !== n));
     if (was[name] !== n) cls[name] = n; put('play:' + k, { ...playOf(k), cls });
   };
-  const answer = (k, yes) => put('play:' + k, { ...playOf(k), ...(yes ? { truths: playOf(k).truths + 1 } : { lie: Date.now() }) }); // door 3: the DM judges each answer
+  // Door 3: the players pick DIOs. The DM can mark right answers ahead of time, or judge each one live.
+  const TEAM = 'Who belongs on this team?', rightOf = (k, i) => { const r = showOf(k).key3[i]; return r?.length ? r : quizOf(k)[i] === TEAM ? [1, 2, 3, 4, 5] : null; };
+  const answer = (k, yes, q = playOf(k).truths) => put('play:' + k, { ...playOf(k), ans: [], lock: 0, ...(yes ? { truths: q + 1 } : { lie: Date.now() }) });
+  let judgeT = 0, judging = 0;
+  function judge(k) { // runs once an answer is locked in
+    const s = state(k), q = s.truths, right = rightOf(k, q); clearTimeout(judgeT); judging = s.lock;
+    judgeT = setTimeout(() => { const n = playOf(k); if (n.lock !== s.lock || n.truths !== q || key !== k) return; const yes = !right || (right.length === n.ans.length && right.every(x => n.ans.includes(x))); missing = !yes && right.includes(5) && !n.ans.includes(5); answer(k, yes, q); draw(); changed?.(); }, Math.max(0, (right ? 2600 : 4500) - (Date.now() - s.lock)));
+  }
+  let missing = false;
+  const unload = k => put('play:' + k, { ...playOf(k), pods: [], launch: 0 });
 
   // ---------- sound ----------
   let sound = localStorage.getItem('axis-sound') !== '0', ac = null, bus = null, ringing = 0;
@@ -107,18 +116,26 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf, quizOf, go }) => {
   const RIDDLE = ['Nine were offered. Four will open me, in order.', 'The first was in the room before you looked.', 'The second wins the fight that never starts.', 'The third bleeds to hit harder.', 'The fourth walks in alone, and is never alone.'];
   const door = (cls, label, inner) => `<div class="door ${cls}"><div class="beyond"><b>${label}</b><span>Tap to go in</span></div><i class="slab l"></i><i class="slab r"></i><div class="face"><p class="sign">${label}</p>${inner}</div></div>`;
 
+  // One escape pod: an open hatch until someone's inside.
+  const POD = ['#ff9d3c', '#59d0ff', '#ff6fb5', '#8fe36b', '#b79bff'];
+  const pod = n => `<button class="pod" data-n="${n}" style="--c:${POD[n - 1]};--w:${n * -.7}s" aria-label="Pod DIO-${n}"><svg viewBox="0 0 120 214" aria-hidden="true"><defs><linearGradient id="pb${n}"><stop offset="0" stop-color="#8996a5"/><stop offset=".22" stop-color="#f4f8fb"/><stop offset=".55" stop-color="#d3dce5"/><stop offset="1" stop-color="#6b7887"/></linearGradient><radialGradient id="pf${n}" cy=".1" r=".9"><stop offset="0" stop-color="#fff"/><stop offset=".25" stop-color="#ffe28a"/><stop offset=".6" stop-color="#ff7a2a"/><stop offset="1" stop-color="#ff3a1a" stop-opacity="0"/></radialGradient></defs>
+    <path class="flame" d="M42 172Q34 200 60 214Q86 200 78 172Z" fill="url(#pf${n})"/><path d="M22 118 4 158Q3 168 12 166L30 158ZM98 118l18 40q1 10-8 8l-18-8Z" fill="var(--c)" stroke="#39434f" stroke-width="2"/><path d="M40 160h40l6 14H34Z" fill="#39434f"/>
+    <path d="M60 4C92 8 104 44 104 82V130C104 152 90 164 60 164S16 152 16 130V82C16 44 28 8 60 4Z" fill="url(#pb${n})" stroke="#4a5563" stroke-width="2"/><path d="M60 4C74 6 84 14 91 26Q60 38 29 26C36 14 46 6 60 4Z" fill="var(--c)"/><path d="M17 122Q60 136 103 122V130Q60 145 17 131Z" fill="var(--c)" opacity=".9"/><circle cx="60" cy="78" r="37" fill="#39434f"/><circle cx="60" cy="78" r="33" fill="#0b1017"/><g fill="#aeb9c5"><circle cx="60" cy="43" r="1.8"/><circle cx="60" cy="113" r="1.8"/><circle cx="25" cy="78" r="1.8"/><circle cx="95" cy="78" r="1.8"/></g><circle class="lamp5" cx="60" cy="19" r="5"/></svg><span class="hole5"><i></i></span><b>DIO-${n}</b></button>`;
+  // Who a DIO looks like: their face from the Appearance Station, else a blank robot.
+  const faceOf = (s, n, px) => { const l = n < 5 && wornLook(s, n); return l ? LK.portrait(l, px) : window.AXIS_ROBOT(n === 5 ? '#7e8b99' : '#59d0ff'); };
+
   // ---------- screens ----------
   const SCREENS = {
     dark: () => '<div class="dark"><b>FST-99</b></div>',
     power: () => '<div class="power"><p class="digits"><span class="rm">00</span><i>:</i><span class="rs">00</span></p><p class="on">Power on.</p></div>',
     clock: () => '<div class="alert"><p class="ra">RED ALERT</p><p class="digits"><span data-mm></span><i>:</i><span data-ss></span></p><p class="seq">Self-destruct sequence activated</p><p class="lost"></p></div>',
     door1: () => door('white', 'CLASS STATION', `<div class="hands">${[1, 2, 3, 4, 5].map(n => `<div class="hand" data-n="${n}" role="button" aria-label="Handprint DIO-${n}">${hand}<span>DIO-${n}</span><em>ERROR</em></div>`).join('')}</div><button class="det" data-act="five" hidden></button><div class="scan"><i></i></div>`),
-    door3: () => door('steel', 'BATTLE STATION', '<p class="order">Tell the truth to proceed</p><div class="lamps"></div><p class="quiz"></p><div class="judge"><button data-act="truth">TRUTH</button><button data-act="lie">LIE</button></div>'),
+    door3: () => door('steel', 'BATTLE STATION', `<p class="order">Answer honestly to proceed</p><div class="lamps"></div><p class="quiz"></p><div class="who5">${[1, 2, 3, 4, 5].map(n => `<button class="pick5" data-n="${n}" aria-label="DIO-${n}"><span class="pic5"></span><b>DIO-${n}</b></button>`).join('')}</div><button class="lock5">Lock it in</button>`),
     classes: () => `<div class="jars"><header><h2>CLASS STATION</h2><p>Choose your upgrade</p></header><div class="shelf">${window.AXIS_JARS.map(j => `<button class="jar" data-c="${j.name}" aria-label="Microchip" style="--c:${j.light}"><span class="glassjar">${j.chip(G[j.name])}<b class="mine"></b></span><span class="nm"></span></button>`).join('')}</div><button class="exit" hidden>To the Appearance Station</button></div><div class="holo" hidden></div>`,
-    looks: () => '<div class="looks"></div>',
+    looks: () => `<div class="air"><b></b><b></b><b></b>${Array.from({ length: 22 }, (_, i) => `<i style="--x:${(i * 37.7 % 100).toFixed(1)}%;--s:${5 + i * 7 % 15}px;--t:${11 + i * 5 % 12}s;--d:${-(i * 3.7 % 20).toFixed(1)}s;--k:var(--${i % 2 ? 'glow' : 'glow2'})"></i>`).join('')}</div><div class="looks"></div>`,
     door2: () => door('steel keyed', 'APPEARANCE STATION', `<div class="riddle">${RIDDLE.map(l => `<p>${l}</p>`).join('')}</div><div class="slots">${CODE.map(() => '<span></span>').join('')}</div><div class="keys">${Object.keys(G).map(n => `<button data-key="${n}">${mark(n)}<span>${n}</span></button>`).join('')}</div>`),
     bots: () => door('steel', 'ESCAPE PODS', `<p class="order">Defeat all units to proceed</p><div class="botrow">${window.AXIS_FOES.list.map(f => `<div class="bot">${f.art}<b class="dmg"></b><span>${f.name}</span><i class="pips"></i></div>`).join('')}</div>`),
-    window: () => '<div class="glass"><canvas></canvas><i class="shut t"></i><i class="shut b"></i></div>',
+    window: () => `<div class="space"><div class="glass"><canvas></canvas><i class="shut t"></i><i class="shut b"></i></div><div class="hull"><div class="port"></div></div><canvas class="fx5"></canvas><div class="bay"><p class="order5">Load all five pods to launch</p><div class="pods">${[1, 2, 3, 4, 5].map(pod).join('')}</div></div><b class="count5"></b><div class="fade5"></div><p class="end5">To be continued</p></div>`,
     msg: () => '<div class="msg"><p></p></div>',
     ask: () => '<div class="msg"><p></p></div>',
   };
@@ -131,7 +148,7 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf, quizOf, go }) => {
       stop?.(); stop = null; clearTimeout(nextT); clearInterval(beepT); beepT = 0; stage.classList.remove('blast'); shownAt = performance.now(); openAt = 0; root.classList.remove('leaving'); stage.classList.remove('arrive'); void stage.offsetWidth; stage.classList.add('arrive'); built = want; seen = {}; holdT = 0;
       stage.innerHTML = (SCREENS[s.screen] || SCREENS.dark)(); root.dataset.screen = s.screen;
       if (s.screen === 'window') { // the shutters slide open the moment the DM picks it
-        const end = planet($('canvas'), () => true, true), slow = s.clear && Date.now() - s.t < 6000, T = slow && setTimeout(() => { $('.glass')?.classList.add('open'); shutters(); }, 900);
+        const end = planet($('.glass canvas'), () => true, true, flight()), slow = s.clear && Date.now() - s.t < 6000, T = slow && setTimeout(() => { $('.glass')?.classList.add('open'); shutters(); }, 900);
         $('.glass').classList.toggle('open', s.clear && !slow); stop = () => { clearTimeout(T); end(); };
       }
       line = lineEl.textContent = '';
@@ -139,7 +156,7 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf, quizOf, go }) => {
       if (s.screen === 'clock' && !leftOf(t)) say(TIMES[TIMES.length - 1][1], 0);
       if (s.screen === 'clock' && t.end) alarm(3); else if (s.screen !== 'clock') hush();
     }
-    $('#pclock').hidden = fresh || ['clock', 'dark', 'power'].includes(s.screen);
+    $('#pclock').hidden = fresh || ['clock', 'dark', 'power'].includes(s.screen) || (s.screen === 'window' && !!s.launch);
     const was = seen, opened = (n, words) => { if (!s['open' + n]) return false; const d = $('.door'); if (!d.classList.contains('open')) { openAt = performance.now(); d.classList.add('open'); if (isNew) d.classList.add('now'); else { good(); whoosh(); navigator.vibrate?.(200); say(words); } } return true; };
     if (s.screen === 'door1') {
       const d = $('.det'); d.hidden = !(s.five || s.asked); d.textContent = s.five ? 'DIO-5 detected' : 'DIO-5 not detected'; d.classList.toggle('yes', s.five);
@@ -151,7 +168,10 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf, quizOf, go }) => {
       $('.lamps').innerHTML = all.map((_, i) => `<i class="${i < s.truths || s.open3 ? 'on' : ''}"></i>`).join('');
       if (e.textContent !== q) { e.textContent = q; e.classList.remove('in'); void e.offsetWidth; e.classList.add('in'); }
       if (!isNew && s.truths > was.truths && !s.open3) { good(); say(['Truth detected. Thank you for sharing!', 'Truth detected. That was very brave!', 'Truth detected. I feel closer to you already!'][s.truths % 3], 5000); }
-      if (!isNew && s.lie !== was.lie) { bad(); navigator.vibrate?.([80, 60, 80]); const f = $('.lamps'); f.classList.remove('wrong'); void f.offsetWidth; f.classList.add('wrong'); say('Lie detected. Please try being yourself!', 5000); }
+      if (!isNew && s.lie !== was.lie) { bad(); navigator.vibrate?.([80, 60, 80]); const f = $('.lamps'); f.classList.remove('wrong'); void f.offsetWidth; f.classList.add('wrong'); say(missing ? 'Lie detected. Is someone missing?' : 'Lie detected. Please try being yourself!', 5000); missing = false; }
+      $$('.pick5').forEach(b => { const i = +b.dataset.n, p = $('.pic5', b), l = i < 5 && wornLook(s, i), id = l ? l.id : 'x'; if (p.dataset.id !== id) { p.dataset.id = id; p.innerHTML = faceOf(s, i, 260); } const y = s.ans.includes(i); b.classList.toggle('on', y); b.setAttribute('aria-pressed', y); });
+      const L = $('.lock5'), f = $('.face'), was5 = f.classList.contains('judging'); L.disabled = !s.ans.length || !!s.lock; L.textContent = s.lock ? 'Reading you…' : 'Lock it in'; f.classList.toggle('judging', !!s.lock && !s.open3);
+      if (s.lock && !s.open3) { if (judging !== s.lock) judge(key); if (!was5) tone(180, 2.4, .22, 'sine', 900); }
       opened(3, 'All truths accepted. Welcome to the Battle Station!');
     }
     if (s.screen === 'classes' || s.screen === 'looks') warmUp();
@@ -167,7 +187,8 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf, quizOf, go }) => {
         if (all && !four(had)) setTimeout(() => { if (key && root.dataset.screen === 'classes') say('Four upgrades installed! Please proceed to the Appearance Station.', 7000); }, 3400);
       }
     }
-    if (s.screen === 'looks') { if (isNew) mir = null; mirrors(s, isNew); }
+    if (isNew) document.querySelectorAll('.reveal, .photo').forEach(d => d.remove());
+    if (s.screen === 'looks') { if (isNew) mir = null; mirrors(s, isNew); } else if (face) stopFace();
     if (s.screen === 'door2') {
       const got = [...CODE.slice(0, s.patched), ...s.picks.slice(s.patched)].slice(0, 4);
       $$('.slots span').forEach((e, i) => { const n = s.open2 ? CODE[i] : got[i]; e.innerHTML = n ? mark(n) : ''; e.className = !n ? '' : s.open2 || i < s.patched ? 'fixed' : 'on'; });
@@ -196,10 +217,15 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf, quizOf, go }) => {
       if (!s.open4) { openAt = 0; $('.door').classList.remove('open', 'now'); }
       opened(4, 'All units defeated. Escape Pods unlocked.');
     }
+    if (s.screen === 'window') {
+      const had = was.pods || s.pods; $$('.pod').forEach(b => { const n = +b.dataset.n, y = s.pods.includes(n), h = $('.hole5 i', b); if (y && !h.firstChild) h.innerHTML = faceOf(s, n, 260); b.classList.toggle('on', y); b.setAttribute('aria-pressed', y); if (!isNew && y && !had.includes(n)) { b.classList.remove('puff'); void b.offsetWidth; b.classList.add('puff'); } });
+      const add = s.pods.find(n => !had.includes(n)); if (add && !isNew) { tone(120, .3, .4, 'sawtooth', 60); tone(660, .14, .2, 'triangle', 0, .28); tone(990, .2, .2, 'triangle', 0, .4); navigator.vibrate?.(80); say(s.launch ? 'All pods loaded. Thank you for flying the FST-99!' : `DIO\u2011${add} is aboard.`, 4000); }
+      if (!s.launch && was.launch) { built = ''; draw(); return; }
+    }
     if (s.screen === 'window' && !isNew && !s.clear !== !was.clear) { $('.glass').classList.toggle('open', s.clear); shutters(); }
     if (s.screen === 'msg' || s.screen === 'ask') $('.msg p').textContent = s.screen === 'ask' ? s.q : s.msg;
     if (s.said && was.said !== s.said && (!isNew || Date.now() - s.said < 5000)) { say(s.msg, s.screen === 'msg' ? 0 : 9000); if (s.screen === 'msg') lineEl.textContent = line = ''; }
-    seen = { patched: s.patched, clear: s.clear, said: s.said, five: s.five, truths: s.truths, lie: s.lie, cls: s.cls, left: s.left, boom: s.boom };
+    seen = { patched: s.patched, clear: s.clear, said: s.said, five: s.five, truths: s.truths, lie: s.lie, cls: s.cls, left: s.left, boom: s.boom, pods: s.pods, launch: s.launch };
   }
 
   // Door 1: tap a print and it stays lit. DIO-5's only shows ERROR until the DM says the body is there.
@@ -227,6 +253,17 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf, quizOf, go }) => {
   root.addEventListener('contextmenu', e => e.preventDefault());
   root.addEventListener('touchmove', e => { if (!e.target.closest('#pm, .jars, .card3, .looks')) e.preventDefault(); }, { passive: false });
 
+  // Door 3 and the pods.
+  stage.addEventListener('click', e => {
+    const p = e.target.closest('.pick5'), l = e.target.closest('.lock5'), d = e.target.closest('.pod'); if (!p && !l && !d) return; const s = state(key), n = +(p || d)?.dataset?.n;
+    if (p && !s.lock && !s.open3) { const had = s.ans.includes(n); tone(330 + 60 * n, .12, .25, 'triangle', had ? 220 : 0); setPlay({ ans: had ? s.ans.filter(x => x !== n) : [...s.ans, n] }); }
+    if (l && s.ans.length && !s.lock && !s.open3) setPlay({ lock: Date.now() });
+    if (d && !s.launch) { // the fifth pod sets them all off, and stops the ship's clock
+      const pods = s.pods.includes(n) ? s.pods.filter(x => x !== n) : [...s.pods, n], go5 = pods.length === 5, t = timerOf(key); if (!go5 && pods.length < s.pods.length) tone(300, .2, .2, 'triangle', 150);
+      if (go5 && t.end) put('timer:' + key, { ...t, end: null, left: leftOf(t) }); setPlay({ pods, launch: go5 ? Date.now() + 1600 : 0 });
+    }
+  });
+
   // One tap moves the ship along: power on, alarm, door 1, jars, door 2, and so on.
   const NEXT = { door1: 'classes', door2: 'looks', door3: 'bots', bots: 'window' };
   let beepT = 0, nextT = 0, shownAt = 0, openAt = 0;
@@ -235,61 +272,186 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf, quizOf, go }) => {
   stage.addEventListener('pointerdown', () => { if (sound && ac?.state !== 'running') unlock(); }); // the first tap also turns the sound on
   // Appearance Station: four mirrors. Each asks a few questions and shows the answers as a face.
   // Finished looks are saved under look:<DIO number>, apart from the puzzles, so a loop resets the bodies but the mirrors remember.
-  const LK = window.AXIS_LOOKS, savedLooks = n => get('look:' + n)?.list || [], wornLook = (s, n) => savedLooks(n).find(l => l.id === s.worn[n]);
-  let mir = null, mirSig = '', warmed = false, faceF = 0;
+  const LK = window.AXIS_LOOKS, ST = window.AXIS_SCULPT, savedLooks = n => get('look:' + n)?.list || [], wornLook = (s, n) => savedLooks(n).find(l => l.id === s.worn[n]);
+  let mir = null, mirSig = '', warmed = false;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   // Gets the portrait studio ready, one race at a time, so the first face appears quickly.
-  const warmUp = () => { if (warmed || !window.AXIS_SCULPT) return; warmed = true; Object.keys(LK.RACES).forEach((r, i) => setTimeout(() => window.AXIS_SCULPT.warm(r), 1500 + i * 900)); };
-  // While a slider moves, draw a small face at most once a frame; draw the full one when it stops.
-  const quickFace = size => { cancelAnimationFrame(faceF); faceF = requestAnimationFrame(() => { const b = $('.big .refl'); if (b && mir?.draft) b.innerHTML = LK.portrait(mir.draft, size); }); };
+  const warmUp = () => { if (warmed || !ST) return; warmed = true; Object.keys(LK.RACES).forEach((r, i) => setTimeout(() => ST.warm(r), 1500 + i * 900)); };
+  // A mirror: glass in an arch of light bulbs.
+  const mirror = inside => `<span class="refl"><span class="glass3">${inside}</span><svg class="bulbs" viewBox="0 0 400 500" preserveAspectRatio="none" aria-hidden="true"><path d="M11 488V200A189 189 0 0 1 389 200V488Z"/><path d="M11 488V200A189 189 0 0 1 389 200V488Z"/></svg></span>`;
   function mirrors(s, force) {
     const sig = JSON.stringify([s.worn, [1, 2, 3, 4].map(n => savedLooks(n).map(l => l.id))]); if (!force && (sig === mirSig || mir?.step >= 0)) return; mirSig = sig;
     const box = $('.looks'), all = [1, 2, 3, 4].every(n => wornLook(s, n));
-    box.className = `looks ${!mir ? 'room' : mir.step >= 0 ? 'asking' : 'saved'}`;
+    box.className = `looks ${!mir ? 'room' : mir.step >= 0 ? 'asking' : 'saved'}`; if (!(mir?.step >= 0)) { stopFace(); light(); }
     if (!mir) {
-      box.innerHTML = `<header><h2>APPEARANCE STATION</h2><p>${all ? 'Looking good!' : 'Take a seat at your mirror'}</p></header><div class="wall">${[1, 2, 3, 4].map(n => { const l = wornLook(s, n); return `<button class="mirror ${l ? 'set' : ''}" data-lk="open" data-v="${n}"><span class="refl">${l ? LK.portrait(l) : window.AXIS_ROBOT('#59d0ff')}</span><b>DIO-${n}</b><span class="who">${l ? LK.esc(l.name || LK.describe(l)) : ''}</span></button>`; }).join('')}</div>${all ? '<button class="exit" data-lk="leave">To the Battle Station</button>' : ''}`;
+      box.innerHTML = `<header><h2>APPEARANCE STATION</h2><p>${all ? 'Looking good!' : 'Take a seat at your mirror'}</p></header><div class="wall">${[1, 2, 3, 4].map(n => { const l = wornLook(s, n); return `<button class="mirror ${l ? 'set' : ''}" style="--i:${n};--glow:${l && ST ? ST.scene(l.scene)[2] : '#59d0ff'}" data-lk="open" data-v="${n}">${mirror(l ? LK.portrait(l) : window.AXIS_ROBOT('#59d0ff'))}<b>DIO-${n}</b><span class="who">${l ? LK.esc(l.name || LK.describe(l)) : ''}</span></button>`; }).join('')}</div>${all ? '<div class="exits"><button class="exit alt" data-lk="photo">Group photo</button><button class="exit" data-lk="leave">To the Battle Station</button></div>' : ''}`;
     } else if (mir.step < 0) {
       const list = savedLooks(mir.n);
-      box.innerHTML = `<header><h2>DIO-${mir.n}</h2><p>${s.worn[mir.n] ? 'Keep this look, or change it' : 'The mirror remembers you'}</p></header><div class="wall past">${list.map(l => `<button class="mirror ${s.worn[mir.n] === l.id ? 'set' : ''}" data-lk="wear" data-v="${l.id}"><span class="refl">${LK.portrait(l)}</span><b>${LK.esc(l.name || 'No name')}</b><span class="who">${LK.esc(LK.describe(l))}</span></button>`).join('')}</div><div class="acts"><button data-lk="close">Back</button>${s.worn[mir.n] ? '<button data-lk="edit">Change this look</button>' : ''}<button class="go" data-lk="new">Start fresh</button></div>`;
+      box.innerHTML = `<header><h2>DIO-${mir.n}</h2><p>${s.worn[mir.n] ? 'Keep this look, or change it' : 'The mirror remembers you'}</p></header><div class="wall past">${list.map(l => `<button class="mirror ${s.worn[mir.n] === l.id ? 'set' : ''}" style="--glow:${ST ? ST.scene(l.scene)[2] : '#59d0ff'}" data-lk="wear" data-v="${l.id}">${mirror(LK.portrait(l))}<b>${LK.esc(l.name || 'No name')}</b><span class="who">${LK.esc(LK.describe(l))}</span></button>`).join('')}</div><div class="acts"><button data-lk="close">Back</button>${s.worn[mir.n] ? '<button data-lk="edit">Change this look</button>' : ''}<button class="go" data-lk="new">Start fresh</button></div>`;
     } else ask(true);
   }
-  function ask(whole) {
-    const l = mir.draft, st = LK.steps(l), q = st[mir.step], last = mir.step === st.length - 1, box = $('.looks');
-    if (whole) box.innerHTML = '<div class="big"><span class="refl"></span><b class="tag3"></b></div><div class="panel3"></div>';
-    $('.big .refl').innerHTML = LK.portrait(l); $('.tag3').textContent = l.name || `DIO-${mir.n}`;
-    const group = g => `<div class="grp">${g.q ? `<h4>${g.q}</h4>` : ''}<div class="${g.colors ? 'sws' : 'opts'}">${(g.colors || g.list).map((v, i) => g.colors ? `<button class="sw ${l[g.key] === v ? 'on' : ''}" style="background:${v}" data-lk="set" data-k="${g.key}" data-v="${v}" aria-label="${g.q} ${i + 1}" aria-pressed="${l[g.key] === v}"></button>` : `<button class="${l[g.key] === v ? 'on' : ''}" data-lk="set" data-k="${g.key}" data-v="${v}" aria-pressed="${l[g.key] === v}">${v}</button>`).join('')}</div></div>`;
-    const body = q.race ? `<div class="races">${Object.entries(LK.RACES).map(([n, r]) => `<button class="${l.race === n ? 'on' : ''}" data-lk="set" data-k="race" data-v="${n}" aria-pressed="${l.race === n}"><b>${n}</b><span>${r.line}</span></button>`).join('')}</div>`
-      : q.age ? `<p class="agen">${l.age}</p><input type="range" min="18" max="100" value="${l.age}" data-in="age" aria-label="Age"><div class="ends"><span>18</span><span>100</span></div>`
+
+  // The face in the big mirror is alive: it blinks, turns when dragged, and swings around when something changes.
+  // It's drawn small while it moves, at whatever size this device can keep up with, then sharp when it stops.
+  let face = null, quick = 260; const REEL = 17;
+  function stopFace() { if (!face) return; cancelAnimationFrame(face.raf); cancelAnimationFrame(face.loop); face.reel = null; clearTimeout(face.rest); clearTimeout(face.blink); face = null; }
+  function newFace() {
+    stopFace(); const g = $('.big .glass3'), c = document.createElement('canvas'); c.className = 'face3'; c.setAttribute('role', 'img');
+    if (!ST || !ST.paint(mir.draft, 120, {}, c)) { g.innerHTML = LK.portrait(mir.draft); return; }
+    g.replaceChildren(c); face = { c, open: document.createElement('canvas'), shut: document.createElement('canvas'), turn: 0, tilt: 0, to: [0, 0], held: null, raf: 0, rest: 0, blink: 0, loop: 0, reel: null }; sharp();
+  }
+  function sharp() {
+    const f = face; if (!f || !mir?.draft) return; clearTimeout(f.rest); clearTimeout(f.blink); f.reel = null; f.c.setAttribute('aria-label', LK.describe(mir.draft));
+    ST.paint(mir.draft, 640, { turn: f.turn, tilt: f.tilt }, f.open); f.c.width = f.open.width; f.c.height = f.open.height; f.c.getContext('2d').drawImage(f.open, 0, 0); thumbs();
+    f.rest = setTimeout(() => { if (face === f && !f.raf && !f.held) alive(f); }, 250);
+  }
+  // At rest the head keeps looking around. The poses are drawn once, then blended, so it stays smooth and light on the battery.
+  function alive(f) {
+    if (still) return; const reel = f.reel = [], me = mir.draft, ok = () => face === f && f.reel === reel && !f.raf && !f.held && !busy && mir?.draft === me, pose = p => ({ turn: p * .3, tilt: -.07 * p * p });
+    const plain = () => { ST.paint(me, 640, { turn: f.turn, tilt: f.tilt, shut: 1 }, f.shut); blinkSoon(f, 700); }; // a slow device just blinks
+    const make = () => {
+      if (!ok()) return; if (jobs.length) { f.rest = setTimeout(make, 50); return; }
+      const c = document.createElement('canvas'), ms = ST.paint(me, 560, pose(reel.length / (REEL - 1) * 2 - 1), c); if (!ms || ms > 130) { plain(); return; }
+      reel.push(c); if (reel.length < REEL) f.rest = setTimeout(make, 6); else go();
+    };
+    const go = () => {
+      const t0 = performance.now(), g = f.c.getContext('2d'); let last = 0, blink = t0 + 900, shut = 0; f.c.width = reel[0].width; f.c.height = reel[0].height;
+      const loop = now => {
+        if (!ok()) return; f.loop = requestAnimationFrame(loop); if (now - last < 30 || now < shut) return; last = now;
+        const t = Math.max(0, now - t0) / 1000, p = .74 * Math.sin(t * .75) + .26 * Math.sin(t * 1.9), x = (p + 1) / 2 * (REEL - 1), i = Math.min(REEL - 2, Math.floor(x)), at = pose(p); f.turn = at.turn; f.tilt = at.tilt;
+        if (now > blink && ST.paint(me, 560, { ...at, shut: 1 }, f.shut)) { g.drawImage(f.shut, 0, 0); shut = now + 110; blink = now + (Math.random() < .2 ? 320 : 2200 + Math.random() * 3000); return; }
+        g.globalAlpha = 1; g.drawImage(reel[i], 0, 0); g.globalAlpha = x - i; g.drawImage(reel[i + 1], 0, 0); g.globalAlpha = 1;
+      };
+      loop(t0);
+    };
+    make();
+  }
+  function blinkSoon(f, wait) {
+    if (still) return; f.blink = setTimeout(() => {
+      if (face !== f || f.raf || f.held) return; const c = f.c.getContext('2d'); c.drawImage(f.shut, 0, 0);
+      f.blink = setTimeout(() => { if (face !== f || f.raf) return; c.drawImage(f.open, 0, 0); blinkSoon(f, Math.random() < .2 ? 180 : 2200 + Math.random() * 3200); }, 120);
+    }, wait);
+  }
+  function move() {
+    const f = face; if (!f || f.raf) return; f.reel = null; clearTimeout(f.rest); clearTimeout(f.blink);
+    const tick = () => {
+      f.raf = 0; if (face !== f || !mir?.draft) return; const a = f.to[0] - f.turn, b = f.to[1] - f.tilt, k = f.held ? .45 : .2; f.turn += a * k; f.tilt += b * k;
+      if (!f.held && Math.abs(a) + Math.abs(b) < .012) { [f.turn, f.tilt] = f.to; sharp(); return; }
+      if (!(f.held && Math.abs(a) + Math.abs(b) < .004 && !f.dirty)) { f.dirty = false; const ms = ST.paint(mir.draft, quick, { turn: f.turn, tilt: f.tilt }, f.c); if (ms > 24) quick = Math.max(140, Math.round(quick * .86)); else if (ms < 11) quick = Math.min(460, Math.round(quick * 1.06)); }
+      f.raf = requestAnimationFrame(tick);
+    };
+    f.raf = requestAnimationFrame(tick);
+  }
+  let side = 1;
+  function react(big) { // a little swing, so every tap feels like it did something
+    room(); if (!face) { $('.big .glass3').innerHTML = LK.portrait(mir.draft); return; }
+    if (still) { clearTimeout(face.rest); sharp(); return; } side = -side; face.turn += side * (big ? .95 : .3); face.dirty = true; move();
+    const g = $('.big .refl'); g.classList.remove('pop'); void g.offsetWidth; if (big) g.classList.add('pop'); burst(g, big ? 22 : 9);
+  }
+  const light = (a, b) => ['--glow', '--glow2'].forEach((k, i) => { const v = [a, b][i]; $$('.looks, .air').forEach(e => v ? e.style.setProperty(k, v) : e.style.removeProperty(k)); });
+  const room = () => { if (ST && mir?.draft) light(...ST.scene(mir.draft.scene).slice(2)); };
+  function burst(g, n) { // sparks fly off the mirror
+    if (still) return; const w = g.clientWidth, h = g.clientHeight, b = document.createElement('span'); b.className = 'burst';
+    b.innerHTML = Array.from({ length: n }, (_, i) => { const a = (i + Math.random()) / n * 6.283, r = 1.12 + Math.random() * .3; return `<i style="left:${50 + Math.cos(a) * 46}%;top:${50 + Math.sin(a) * 46}%;--dx:${(Math.cos(a) * w * (r - .9)).toFixed()}px;--dy:${(Math.sin(a) * h * (r - .9)).toFixed()}px;--k:var(--${i % 2 ? 'glow' : 'glow2'})"></i>`; }).join(''); g.append(b); setTimeout(() => b.remove(), 900);
+  }
+  // On the first page the race cards keep changing faces. Tap one and you get the face it's showing.
+  let paradeT = 0, turnOf = 0;
+  function parade() {
+    clearInterval(paradeT); if (still) return; paradeT = setInterval(() => {
+      const cs = $$('.stars button:not(.on) canvas.in'); if (!mir || !$('.stars')) return clearInterval(paradeT); if (!cs.length || busy || jobs.length || face?.raf) return;
+      const c = cs[turnOf++ % cs.length], v = c.dataset.tv; let l = null; for (let i = 0; i < 40 && l?.race !== v; i++) l = LK.fill({}, true); if (l?.race !== v || !ST.ready(v)) return;
+      c.classList.add('flip5'); setTimeout(() => { if (c.isConnected && ST.paint(l, 220, { frame: 'head' }, c)) { c.look = l; c.sig = ''; } c.classList.remove('flip5'); }, 230);
+    }, 1100);
+  }
+  stage.addEventListener('pointerdown', e => { const r = e.target.closest('.big .refl'); if (!r || !face) return; face.held = { x: e.clientX, y: e.clientY, w: r.clientWidth, id: e.pointerId, t: face.turn }; r.setPointerCapture?.(e.pointerId); $('.hint3')?.classList.add('gone'); move(); });
+  stage.addEventListener('pointermove', e => { const h = face?.held; if (!h || h.id !== e.pointerId) return; const lim = (v, m) => Math.max(-m, Math.min(m, v)); face.to = [lim(h.t - (e.clientX - h.x) / h.w * 2, 1.05), lim((e.clientY - h.y) / h.w * .6, .28)]; });
+  ['pointerup', 'pointercancel'].forEach(t => stage.addEventListener(t, e => { if (!face?.held || face.held.id !== e.pointerId) return; face.held = null; face.to = [0, 0]; move(); }));
+
+  // Every choice is a small picture of your own character wearing it. They fill in a few at a time.
+  let jobs = [], jobF = 0;
+  function thumbs() {
+    if (!ST) return; jobs = [...document.querySelectorAll('.looks [data-th]')]; cancelAnimationFrame(jobF);
+    const work = () => {
+      if (!mir?.draft || !jobs.length) return; if (!face?.raf && !busy) { const t0 = performance.now(); do {
+        const c = jobs.shift(); if (!c.isConnected || (c.look && !c.parentElement.classList.contains('on'))) continue; const k = c.dataset.th, v = c.dataset.tv, l = k === 'race' ? (v === mir.draft.race ? mir.draft : LK.star(v)) : LK.fill({ ...mir.draft, [k]: v, ...(LK.SHOW[k] === 'body' && { beard: 'None', hair: /Long|Braids|Wavy|Bob/.test(mir.draft.hair) ? 'Bun' : mir.draft.hair }) }), sig = JSON.stringify(l); if (c.sig === sig) continue;
+        if (ST.paint(l, k === 'race' || k === 'stage' ? 220 : 128, { frame: k === 'race' ? 'head' : LK.SHOW[k] }, c)) { c.sig = sig; if (k === 'race' && v === mir.draft.race) c.look = { ...l }; c.classList.add('in'); }
+      } while (jobs.length && performance.now() - t0 < 10); }
+      jobF = requestAnimationFrame(work);
+    };
+    jobF = requestAnimationFrame(work);
+  }
+  const canDraw = () => ST && ST.paint(mir.draft, 40, {}, document.createElement('canvas')) > 0;
+
+  function ask(whole, way) {
+    const l = mir.draft, st = LK.steps(l), q = st[mir.step], last = mir.step === st.length - 1, box = $('.looks'), pics = mir.pics ??= canDraw();
+    if (whole) box.innerHTML = `<div class="big">${mirror('')}<b class="tag3"></b><span class="hint3 ${mir.step || !pics ? 'gone' : ''}">Drag to turn</span></div><div class="panel3"></div>`;
+    if (!whole) $('.hint3').classList.add('gone'); room(); if (whole) newFace(); $('.tag3').textContent = l.name || `DIO-${mir.n}`;
+    const on = (k, v) => `class="${l[k] === v ? 'on' : ''}" data-lk="set" data-k="${k}" data-v="${v}" aria-pressed="${l[k] === v}"`;
+    const group = g => `<div class="grp">${g.q ? `<h4>${g.q}</h4>` : ''}<div class="${g.colors ? 'sws' : pics && LK.SHOW[g.key] ? 'pics' + (g.key === 'stage' ? ' four' : '') : 'opts'}">${(g.colors || g.list).map((v, i) => g.colors ? `<button ${on(g.key, v)} style="--c:${v}" aria-label="${g.q} ${i + 1}"></button>` : pics && LK.SHOW[g.key] ? `<button ${on(g.key, v)}><canvas data-th="${g.key}" data-tv="${v}" width="128" height="160"></canvas><b>${v}</b></button>` : `<button ${on(g.key, v)}>${v}</button>`).join('')}</div></div>`;
+    const body = q.race ? `<div class="races ${pics ? 'stars' : ''}">${Object.entries(LK.RACES).map(([n, r]) => `<button ${on('race', n)}>${pics ? `<canvas data-th="race" data-tv="${n}" width="220" height="275"></canvas>` : ''}<b>${n}</b>${pics ? '' : `<span>${r.line}</span>`}</button>`).join('')}</div>${pics ? `<p class="line3">${LK.RACES[l.race].line}</p>` : ''}`
       : q.text ? `<label>Name<input type="text" data-in="name" maxlength="28" value="${LK.esc(l.name)}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done"></label>`
       : q.groups.map(group).join('');
-    const p = $('.panel3'), y = p.scrollTop;
-    p.innerHTML = `<div class="prog">${st.map((_, i) => `<i class="${i <= mir.step ? 'on' : ''}"></i>`).join('')}</div><h3>${q.title}</h3><div class="qbody">${body}</div><div class="acts"><button data-lk="back">${mir.step ? 'Back' : 'Close'}</button>${q.text ? '' : '<button data-lk="random">Surprise me</button>'}<button class="go" data-lk="next">${last ? 'This is me' : 'Next'}</button></div>`;
-    if (!whole) p.scrollTop = y;
+    $('.panel3').innerHTML = `<div class="prog">${st.map((_, i) => `<i class="${i <= mir.step ? 'on' : ''} ${i === mir.step ? 'now' : ''}"></i>`).join('')}</div><h3>${q.title}</h3><div class="qbody ${way < 0 ? 'bwd' : 'fwd'}">${body}</div><div class="acts"><button data-lk="back">${mir.step ? 'Back' : 'Close'}</button>${q.text ? '' : '<button class="dice" data-lk="random">Surprise me</button>'}<button class="go" data-lk="next">${last ? 'This is me' : 'Next'}</button></div>`;
+    $$('.qbody button').forEach((b, i) => b.style.setProperty('--i', Math.min(i, 24))); $('.panel3').scrollTop = 0;
+    if (way && face && !still) { face.turn += way * .42; face.tilt += .1; face.dirty = true; move(); }
+    thumbs(); if (q.race && pics) parade(); else clearInterval(paradeT);
   }
-  const wear = (n, id) => { setPlay({ worn: { ...playOf(key).worn, [n]: id } }); mir = null; mirrors(state(key), true); good(); navigator.vibrate?.(120); const l = wornLook(state(key), n), all = [1, 2, 3, 4].every(i => wornLook(state(key), i)); say(all ? 'Everyone looks wonderful! Please proceed to the Battle Station.' : `Looking good, ${l.name || 'DIO\u2011' + n}!`, 5000); };
+  const marks = () => document.querySelectorAll('.panel3 [data-lk=set]').forEach(b => { const y = mir.draft[b.dataset.k] === b.dataset.v; b.classList.toggle('on', y); b.setAttribute('aria-pressed', y); const p = $('.line3'); if (p) p.textContent = LK.RACES[mir.draft.race].line; });
+
+  // The spotlight moment when a look is finished.
+  function reveal(l, n) {
+    document.querySelector('.reveal')?.remove(); const d = document.createElement('div'), c = ST ? ST.scene(l.scene) : ['#2a55c8', '#0b1030', '#59d0ff', '#ff7ad0']; d.className = 'reveal'; d.style.setProperty('--glow', c[2]);
+    const bits = still ? '' : Array.from({ length: 46 }, (_, i) => `<i style="--x:${(Math.random() * 100).toFixed(1)}%;--d:${(Math.random() * .7).toFixed(2)}s;--t:${(1.7 + Math.random() * 1.3).toFixed(2)}s;--r:${Math.round(Math.random() * 900 - 450)}deg;--k:${[c[2], c[3], '#ffd45c', '#fff'][i % 4]}"></i>`).join('');
+    d.innerHTML = `<div class="rays"></div>${bits}<div class="card4">${mirror(LK.portrait(l))}<h2>${LK.esc(l.name || 'DIO-' + n)}</h2><p>DIO-${n}</p></div>`;
+    $('.looks').parentElement.append(d); const done = () => { d.classList.add('bye'); setTimeout(() => d.remove(), 350); }; d.addEventListener('click', done); setTimeout(done, 3600);
+    tone(220, .5, .16, 'triangle', 880); setTimeout(good, 350);
+  }
+  // All four together: 3, 2, 1, flash.
+  function photo() {
+    const s = state(key), four = [1, 2, 3, 4].map(n => wornLook(s, n)); if (!four.every(Boolean)) return; document.querySelector('.photo')?.remove();
+    const d = document.createElement('div'); d.className = 'photo'; d.innerHTML = '<b class="count">3</b>'; $('.looks').parentElement.append(d); let n = 3; tone(660, .1, .16, 'triangle');
+    const t = setInterval(() => {
+      if (!d.isConnected) return clearInterval(t); if (--n) { d.firstChild.textContent = n; tone(660, .1, .16, 'triangle'); return; } clearInterval(t);
+      d.innerHTML = `<div class="flash3"></div><figure><div class="crew">${four.map((l, i) => `<canvas class="face3" role="img" aria-label="${LK.esc(l.name || LK.describe(l))}" style="z-index:${i === 1 || i === 2 ? 2 : 1}"></canvas>`).join('')}</div><figcaption>${four.map((l, i) => `<span>${LK.esc(l.name || 'DIO-' + (i + 1))}</span>`).join('')}</figcaption></figure><button class="exit" data-lk="unphoto">Done</button>`;
+      d.querySelectorAll('canvas').forEach((c, i) => { const l = { ...four[i], scene: 'Nebula' }; if (!ST || !ST.paint(l, 560, { turn: [-.12, .02, .3, .42][i] }, c)) c.outerHTML = `<div class="face3">${LK.portrait(l)}</div>`; });
+      tone(1800, .05, .2, 'square'); tone(900, .08, .2, 'square', 0, .07); setTimeout(good, 300);
+    }, 800);
+  }
+
+  const wear = (n, id) => { setPlay({ worn: { ...playOf(key).worn, [n]: id } }); mir = null; mirrors(state(key), true); navigator.vibrate?.(120); const l = wornLook(state(key), n), all = [1, 2, 3, 4].every(i => wornLook(state(key), i)); if (l) reveal(l, n); else good(); say(all ? 'Everyone looks wonderful! Please proceed to the Battle Station.' : `Looking good, ${l.name || 'DIO\u2011' + n}!`, 5000); };
+  let busy = false;
   const LOOK = {
-    open: v => { mir = { n: +v, step: savedLooks(+v).length ? -1 : 0, draft: LK.fill({}) }; if (mir.step < 0 && !playOf(key).worn[+v]) say('Welcome back! Have we met?', 4000); mirrors(state(key), true); if (!mir.step) ask(true); },
+    open: v => { mir = { n: +v, step: savedLooks(+v).length ? -1 : 0, draft: LK.star('Human') }; if (mir.step < 0 && !playOf(key).worn[+v]) say('Welcome back! Have we met?', 4000); mirrors(state(key), true); },
     close: () => { mir = null; mirrors(state(key), true); },
     wear: v => wear(mir.n, v),
-    new: () => { mir = { ...mir, step: 0, draft: LK.fill({}) }; mirrors(state(key), true); },
-    edit: () => { const { id, ...l } = wornLook(state(key), mir.n) || {}; mir = { ...mir, step: 0, draft: LK.fill(l) }; mirrors(state(key), true); },
-    set: (v, b) => { mir.draft = LK.fill({ ...mir.draft, [b.dataset.k]: v }); ask(); },
-    random: () => { const { name, gender } = mir.draft; mir.draft = LK.fill({ name, gender }, true); ask(); whirr(); },
-    back: () => { if (mir.step) { mir.step--; ask(true); } else LOOK.close(); },
+    new: () => { mir = { n: mir.n, step: 0, draft: LK.star('Human') }; mirrors(state(key), true); },
+    edit: () => { const { id, ...l } = wornLook(state(key), mir.n) || {}; mir = { n: mir.n, step: 0, touched: true, draft: LK.fill(l) }; mirrors(state(key), true); },
+    set: (v, b) => {
+      const k = b.dataset.k; if (k === 'race' && !mir.touched) { const { name } = mir.draft; mir.draft = LK.fill({ ...($('canvas', b)?.look || LK.star(v)), name }); } else mir.draft = LK.fill({ ...mir.draft, [k]: v });
+      marks(); react(k === 'race'); tone(k === 'race' ? 392 : 880, .12, .1, 'triangle', k === 'race' ? 784 : 1175);
+    },
+    // Flips through a few faces like a slot machine, then lands on one.
+    random: () => {
+      const { name, gender, race } = mir.draft, roll = () => { let l = LK.fill({ name, gender }, true); if (mir.step) for (let i = 0; i < 60 && l.race !== race; i++) l = LK.fill({ name, gender }, true); return l; };
+      const end = roll(), me = mir; me.draft = end; me.touched = true; marks(); if (!face || still) { react(true); whirr(); return; }
+      busy = true; face.reel = null; clearTimeout(face.rest); clearTimeout(face.blink); let i = 0; const f = face, spin = () => {
+        if (face !== f || mir !== me) { busy = false; return; } if (i >= 9) { busy = false; react(true); tone(784, .3, .2, 'triangle', 1568); return; }
+        const l = roll(); if (ST.ready(l.race)) ST.paint(l, Math.min(quick, 300), { turn: Math.sin(i * 1.7) * .3 }, f.c); tone(420 + i * 40, .05, .09, 'square'); i++; setTimeout(spin, 45 + i * i * 2.6);
+      }; spin();
+    },
+    back: () => { if (mir.step) { mir.step--; ask(false, -1); } else LOOK.close(); },
     next: () => {
-      if (mir.step < LK.steps(mir.draft).length - 1) { mir.step++; ask(true); return; }
+      if (mir.step < LK.steps(mir.draft).length - 1) { mir.step++; ask(false, 1); return; }
       const n = mir.n, l = { ...mir.draft, name: mir.draft.name.trim(), id: Date.now().toString(36) };
       put('look:' + n, { list: [l, ...savedLooks(n)].slice(0, 4) }); wear(n, l.id);
     },
+    photo, unphoto: () => document.querySelector('.photo')?.remove(),
     leave: () => leaveFor('door3'),
   };
-  let ageT = 0;
   const whirr = () => tone(500, .18, .12, 'triangle', 900);
-  stage.addEventListener('click', e => { const b = e.target.closest('[data-lk]'); if (!b || root.dataset.screen !== 'looks') return; if (!/leave|wear/.test(b.dataset.lk)) tone(700, .06, .1, 'triangle'); LOOK[b.dataset.lk](b.dataset.v, b); });
+  stage.addEventListener('click', e => { const b = e.target.closest('[data-lk]'); if (!b || root.dataset.screen !== 'looks') return; if (!/leave|wear|set|photo/.test(b.dataset.lk)) tone(700, .06, .1, 'triangle'); LOOK[b.dataset.lk](b.dataset.v, b); });
   stage.addEventListener('input', e => {
-    const k = e.target.dataset.in; if (!k || !mir) return;
-    clearTimeout(ageT); mir.draft[k] = k === 'age' ? +e.target.value : e.target.value;
-    if (k === 'age') $('.agen').textContent = e.target.value;
-    if (k === 'name') $('.tag3').textContent = e.target.value || `DIO-${mir.n}`; else { quickFace(260); ageT = setTimeout(() => quickFace(), 220); }
+    if (e.target.dataset.in !== 'name' || !mir) return; mir.draft.name = e.target.value; $('.tag3').textContent = e.target.value || `DIO-${mir.n}`;
   });
   stage.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset.in) e.target.blur(); });
 
@@ -375,45 +537,82 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf, quizOf, go }) => {
   }
 
   // ---------- the window ----------
-  function planet(canvas, isClear, already) {
-    const gl = canvas.getContext('webgl', { antialias: false, powerPreference: 'low-power' });
-    if (!gl) { canvas.parentElement.classList.add('flat'); const i = setInterval(() => canvas.parentElement.classList.toggle('clear', isClear()), 300); return () => clearInterval(i); }
-    const FS = `precision highp float; uniform vec2 r; uniform float t, c;
+  // The launch, in seconds after liftoff is set: count down, fire the pods, fly to Nak'shi, burn through the air, end.
+  function flight() {
+    const box = $('.space'), port = $('.port'), fx = $('.fx5'), cx = fx.getContext('2d'), count = $('.count5'), pods = $$('.pod'); let beat = 0, W = 0, H = 0; const sparks = [];
+    const ease = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, once = (n, f) => { if (beat < n) { beat = n; f(); } };
+    return now => {
+      const s = state(key), T = s.launch ? (Date.now() - s.launch) / 1000 : -9, r = port.getBoundingClientRect(), b = box.getBoundingClientRect(); W = b.width; H = b.height;
+      if (T < 0) { if (r.width) flight.p = { x: r.left - b.left + r.width * .54, y: r.top - b.top + r.height * .58, R: Math.min(r.width * .5, r.height * .62) }; return { ...flight.p, heat: 0 }; }
+      const late = T > 17; if (late) beat = 9;
+      if (T < 3) { const n = 3 - Math.floor(T); once(4 - n, () => { count.textContent = n; count.classList.remove('hit5'); void count.offsetWidth; count.classList.add('hit5'); tone(n === 1 ? 880 : 587, .3, .3, 'square'); tone(50, 1, .35, 'sawtooth', 60); }); box.classList.add('ready5'); box.style.setProperty('--sh', (T * 1.6).toFixed(1) + 'px'); }
+      if (T >= 3) once(4, () => { count.textContent = ''; box.classList.add('fire5'); tone(46, 5, .9, 'sawtooth', 120); tone(200, 3, .4, 'sawtooth', 40); navigator.vibrate?.([300, 80, 500]); });
+      pods.forEach((p, i) => { const d = T - 3 - [2, 0, 1, 3, 4][i] * .2; p.style.transform = d > 0 ? `translateY(${(-d * d * H * .9).toFixed(1)}px)` : ''; });
+      const out = ease(3.9, 5.4, T); box.style.setProperty('--out', out.toFixed(3)); box.classList.toggle('gone5', out >= 1);
+      const p0 = flight.p || { x: W * .5, y: H * .35, R: Math.min(W, H) * .4 }, m = Math.min(W, H), dive = ease(9.4, 12.8, T), x = p0.x + (W * .5 - p0.x) * ease(3.9, 6.5, T), y = p0.y + (H * .42 - p0.y) * ease(3.9, 6.5, T), R = (p0.R + (m * .36 - p0.R) * ease(3.9, 6, T)) * (1 + .3 * ease(6, 10, T)) * Math.pow(9, dive * dive);
+      // Five sparks arcing toward the planet, each with a tail.
+      if (T > 4.4 && T < 11.6) {
+        const k = Math.min(1.5, devicePixelRatio || 1); if (fx.width !== Math.round(W * k)) { fx.width = Math.round(W * k); fx.height = Math.round(H * k); } cx.setTransform(k, 0, 0, k, 0, 0); cx.clearRect(0, 0, W, H); cx.globalCompositeOperation = 'lighter';
+        const at = (i, u) => { const v = 1 - Math.pow(1 - Math.max(0, Math.min(1, u)), 2.1), sx = W * (.1 + .2 * i), sy = H * 1.12, w = Math.sin(v * Math.PI * 1.15 + i * 1.3) * m * .13 * (1 - v), tx = x + (i - 2) * R * .05, ty = y + R * .12; return [sx + (tx - sx) * v + w * .45, sy + (ty - sy) * v, 1 - v]; };
+        for (let i = 0; i < 5; i++) {
+          const u = (T - 4.4 - i * .22) / 5.4; if (u <= 0 || u >= 1) continue; const c = POD[i], [px, py, z] = at(i, u), size = m * .05 * Math.pow(z, 1.1) + 3; let q = [px, py];
+          cx.lineCap = 'butt'; for (let n = 1; n < 34; n++) { const g = at(i, u - n * .009), a = 1 - n / 34; cx.strokeStyle = c; cx.globalAlpha = a * a * .42; cx.lineWidth = size * (.7 + n * .055); cx.beginPath(); cx.moveTo(q[0], q[1]); cx.lineTo(g[0], g[1]); cx.stroke(); q = g; }
+          const G = cx.createRadialGradient(px, py, 0, px, py, size * 3.4); G.addColorStop(0, '#fff'); G.addColorStop(.18, c); G.addColorStop(1, 'transparent'); cx.globalAlpha = .9; cx.fillStyle = G; cx.fillRect(px - size * 4, py - size * 4, size * 8, size * 8);
+          if (Math.random() < .5) sparks.push([px, py, (Math.random() - .5) * 26, 18 + Math.random() * 30, 1, c]);
+          const f = at(i, u + .01), an = Math.atan2(f[1] - py, f[0] - px) + Math.PI / 2; { cx.save(); cx.globalCompositeOperation = 'source-over'; cx.globalAlpha = 1; cx.translate(px, py); cx.rotate(an); cx.scale(size / 20, size / 20); const L5 = 22 + Math.random() * 14; for (const [w5, h5, c5] of [[9, L5 + 14, '#ff7a2a'], [5, L5, '#fff0b8']]) { cx.fillStyle = c5; cx.beginPath(); cx.moveTo(-w5, 12); cx.quadraticCurveTo(-w5, 12 + h5 * .5, 0, 12 + h5); cx.quadraticCurveTo(w5, 12 + h5 * .5, w5, 12); cx.fill(); } cx.fillStyle = c; cx.beginPath(); cx.moveTo(-11, -4); cx.lineTo(-21, 18); cx.lineTo(21, 18); cx.lineTo(11, -4); cx.fill(); cx.fillStyle = '#e8eef4'; cx.beginPath(); cx.ellipse(0, -8, 13, 23, 0, 0, 7); cx.fill(); cx.fillStyle = c; cx.beginPath(); cx.ellipse(0, -23, 8.5, 8, 0, 0, 7); cx.fill(); cx.fillStyle = '#10161e'; cx.beginPath(); cx.arc(0, -8, 7.5, 0, 7); cx.fill(); cx.fillStyle = '#7fd8ff'; cx.beginPath(); cx.arc(-2, -10, 2.4, 0, 7); cx.fill(); cx.restore(); }
+        }
+        for (let n = sparks.length; n--;) { const q = sparks[n]; q[0] += q[2] * .033; q[1] += q[3] * .033; if ((q[4] -= .035) <= 0) { sparks.splice(n, 1); continue; } cx.globalAlpha = q[4] * .7; cx.fillStyle = q[5]; cx.beginPath(); cx.arc(q[0], q[1], 1.6 * q[4], 0, 7); cx.fill(); } cx.globalAlpha = 1;
+      } else if (fx.width > 1 && T > 11.6) { fx.width = 1; }
+      if (T > 9.6) once(5, () => { tone(60, 4, .7, 'sawtooth', 320); tone(700, 3.4, .12, 'sawtooth', 2400); });
+      if (T > 12.7) once(6, () => { tone(40, 2.6, .8, 'sine', 24); }); if (T > 14.6) once(7, () => [262, 392, 523, 784].forEach((f, i) => tone(f, 2.4, .16, 'triangle', 0, i * .28)));
+      box.classList.toggle('end', T > 14.4); $('.fade5').style.cssText = T < 12 ? '' : `opacity:1;background:rgba(${T < 13 ? '255,244,222' : [255, 244, 222].map(v => Math.round(v * (1 - ease(13, 14.3, T)))).join()},${ease(12, 12.9, T).toFixed(3)})`;
+      return { x, y, R, heat: ease(10, 12.4, T), off: T > 14.4 };
+    };
+  }
+  function planet(canvas, isClear, already, view) {
+    const gl = canvas.getContext('webgl', { antialias: false, powerPreference: 'high-performance' });
+    if (!gl) { canvas.parentElement.classList.add('flat'); const i = setInterval(() => { canvas.parentElement.classList.toggle('clear', isClear()); view(0); }, 50); return () => clearInterval(i); }
+    const FS = `precision highp float; uniform vec2 r, ce; uniform float t, c, R, heat;
       float h(vec3 p){ p=fract(p*.3183099+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
       float n(vec3 x){ vec3 i=floor(x), f=fract(x); f=f*f*(3.-2.*f);
         return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z); }
       float fb(vec3 p){ p+=vec3(41.3,57.1,73.7); float a=.5,s=0.; for(int i=0;i<5;i++){ s+=a*n(p); p=p*2.03+7.1; a*=.5; } return s; }
+      float f3(vec3 p){ p+=vec3(41.3,57.1,73.7); float a=.55,s=0.; for(int i=0;i<3;i++){ s+=a*n(p); p=p*2.03+7.1; a*=.5; } return s; }
+      vec3 space(vec2 u, vec2 L){
+        float w=fb(vec3(u*1.1,t*.006)), v=fb(vec3(u*1.9+w*1.6,3.)); vec3 col=vec3(.004,.007,.016)+vec3(.05,.12,.2)*smoothstep(.42,.8,v)*w*1.3+vec3(.22,.06,.2)*smoothstep(.5,.85,fb(vec3(u*1.4-w,9.)))*.55;
+        for(int i=0;i<3;i++){ float k=float(i), s=34.+k*30.; vec2 g=u*s+k*17., id=floor(g), f=fract(g)-.5; float q=h(vec3(id,k+2.)); vec2 o=vec2(h(vec3(id,5.)),h(vec3(id,8.)))-.5; float tw=.7+.3*sin(t*(1.+q*3.)+q*40.); float m=step(.93-.02*k,q)*smoothstep(.17-.03*k,0.,length(f-o*.6)); col+=mix(vec3(1.,.8,.6),vec3(.65,.85,1.),fract(q*77.))*m*tw*(1.1-.25*k); }
+        float sd=length(u-L); col+=vec3(1.,.86,.6)*(.018/(sd*sd+.012)+.12*exp(-sd*2.4)); return col; }
       void main(){
-        vec2 uv=(gl_FragCoord.xy*2.-r)/min(r.x,r.y); vec2 q=(uv-vec2(.1,-.04))/.56; float d=length(q);
-        vec2 g=floor(gl_FragCoord.xy/2.5); float st=h(vec3(g,3.)); vec3 col=vec3(.004,.006,.012)+vec3(.8,.9,1.)*smoothstep(.9965,1.,st)*(.35+.65*h(vec3(g,9.)));
-        col+=vec3(.16,.5,.32)*exp(-max(d-1.,0.)*9.)*.55*smoothstep(1.6,-.6,q.x-q.y*.9);
+        vec2 u=(gl_FragCoord.xy*2.-r)/min(r.x,r.y), q=(gl_FragCoord.xy-ce)/R; float d=length(q), px=1.5/R; vec3 L=normalize(vec3(-.62,.5,.5));
+        vec3 col=d<1.?vec3(0):space(u+vec2(t*.004,0.),vec2(-1.05,1.0)*max(r/min(r.x,r.y),1.)*.96); float side=dot(q/max(d,.001),normalize(L.xy));
+        float lit=smoothstep(-.75,.8,side); col+=(vec3(.12,.62,.5)*exp(-max(d-1.,0.)*13.)*.95+vec3(.25,.75,.95)*exp(-max(d-1.,0.)*46.)*.9)*(.07+lit);
         if(d<1.){
-          vec3 m=vec3(q,sqrt(1.-d*d)); vec3 L=normalize(vec3(-.55,.5,.68)); float li=max(dot(m,L),0.);
-          float a=t*.075-3.2; vec3 p=vec3(m.x*cos(a)+m.z*sin(a),m.y,-m.x*sin(a)+m.z*cos(a));
-          float f1=fb(p*3.2+2.), f2=fb(p*9.+f1*2.), f3=fb(p*22.);
-          float f4=fb(p*46.+f3*3.); vec3 land=mix(vec3(.006,.045,.02),vec3(.03,.19,.05),smoothstep(.34,.6,f1)); land=mix(land,vec3(.13,.36,.07),smoothstep(.46,.66,f2)*.8); land=mix(land,vec3(.3,.42,.1),smoothstep(.56,.72,f3)*.4);
-          land*=.25+1.5*smoothstep(.28,.72,f4*.55+f3*.45); // treetops
-          float rv=abs(fb(p*3.6+f1*1.4+11.)-.5); land=mix(land,vec3(.03,.2,.2),smoothstep(.014,.004,rv)*.85); // rivers
-          float k=acos(clamp(dot(p,normalize(vec3(-.28,-.12,.9))),-1.,1.))+(fb(p*6.+4.)-.5)*.34; float lake=smoothstep(.3,.275,k);
-          vec3 wat=mix(vec3(.02,.17,.2),vec3(.005,.05,.09),smoothstep(.28,.05,k)); wat+=vec3(.9,1.,.9)*pow(max(dot(reflect(-L,m),vec3(0,0,1)),0.),26.)*.55;
-          vec3 s=mix(land,wat,lake);
-          vec3 w=vec3(fb(p*2.4+t*.008),fb(p*2.4+5.2-t*.006),fb(p*2.4+9.)); float cl=fb(p*2.7+w*3.1+vec3(t*.01,0.,0.)); float cv=smoothstep(.52,.74,cl)*(1.-.8*smoothstep(.42,.24,k));
-          float sh=smoothstep(.49,.74,fb(p*2.7+w*3.1+vec3(t*.01,0.,0.)+L*.05)); s*=1.-.45*sh*(1.-cv); s=mix(s,vec3(.9,.97,.93),cv*.9);
-          s*=.035+1.25*pow(li,.8); float rim=pow(1.-m.z,3.); s+=vec3(.2,.62,.42)*rim*(.12+li)*.95; col=mix(col,s,smoothstep(1.,.992,d));
+          vec3 m=vec3(q,sqrt(1.-d*d)); float nl=dot(m,L), li=max(nl,0.), a=t*.05-3.2; mat2 M=mat2(cos(a),-sin(a),sin(a),cos(a)); vec3 p=m; p.xz=M*p.xz; vec3 lp=L; lp.xz=M*lp.xz;
+          float f1=fb(p*3.2+2.), f2=fb(p*9.+f1*2.), hi=f3(p*26.), hl=f3(p*26.+lp*.55), relief=clamp((hi-hl)*3.2,-.55,.8);
+          vec3 land=mix(vec3(.008,.06,.035),vec3(.03,.22,.07),smoothstep(.34,.6,f1)); land=mix(land,vec3(.2,.4,.07),smoothstep(.46,.66,f2)*.75); land=mix(land,vec3(.34,.13,.3),smoothstep(.6,.74,fb(p*5.+20.))*.55); land*=.7+1.1*hi; land*=1.+relief*(.5+li);
+          float rv=abs(fb(p*3.6+f1*1.4+11.)-.5); land=mix(land,vec3(.03,.24,.26),smoothstep(.016,.004,rv)*.9);
+          float k=acos(clamp(dot(p,normalize(vec3(-.28,-.12,.9))),-1.,1.))+(fb(p*6.+4.)-.5)*.34, lake=max(smoothstep(.3,.275,k),smoothstep(.405,.375,f1));
+          vec3 wat=mix(vec3(.02,.24,.27),vec3(.006,.05,.12),smoothstep(.28,.05,k)); float sp=max(dot(reflect(-L,normalize(m+.03*(vec3(hi,hl,.5)-.5))),vec3(0,0,1)),0.); wat+=vec3(1.,.95,.75)*(pow(sp,40.)*1.4+pow(sp,8.)*.14);
+          vec3 s=mix(land,wat,lake), w=vec3(f3(p*2.4+t*.008),f3(p*2.4+5.2-t*.006),f3(p*2.4+9.)), cp=p*2.7+w*3.1+vec3(t*.01,0.,0.); float cl=fb(cp), cs=fb(cp+lp*.09), cv=smoothstep(.5,.74,cl)*(1.-.7*smoothstep(.42,.24,k));
+          s*=1.-.6*smoothstep(.49,.74,fb(cp+lp*.05))*(1.-cv); vec3 cc=vec3(.93,.98,.96)*clamp(.78+(cl-cs)*5.,.3,1.35); s=mix(s,cc,cv*.93);
+          vec3 sun=mix(vec3(1.,.42,.16),vec3(1.,.97,.9),smoothstep(0.,.32,nl)); s*=sun*1.35*pow(smoothstep(-.06,1.,nl),.85)+vec3(.006,.012,.022);
+          float night=smoothstep(.12,-.2,nl)*(1.-cv*.8)*(1.-lake), gl0=smoothstep(.56,.8,f3(p*17.+f1*3.))*smoothstep(.42,.62,f2); s+=mix(vec3(.05,.95,.65),vec3(.65,.25,1.),smoothstep(.4,.65,f1))*gl0*night*(.55+.2*sin(t*1.3+f1*30.));
+          float rim=pow(1.-m.z,2.6); s=mix(s,vec3(.16,.66,.66)*(.04+1.25*smoothstep(-.25,.7,nl)),rim*.78); s+=vec3(1.,.4,.15)*rim*smoothstep(.25,0.,abs(nl))*.35; col=mix(col,s,smoothstep(1.,1.-px,d)+0.);
         }
-        float fr=fb(vec3(uv*1.6,1.)); float o=smoothstep(0.,.35,c*1.5-fr); vec3 dark=vec3(.006,.007,.01)+vec3(.02,.022,.03)*smoothstep(.9,0.,abs(uv.x+uv.y*.6-.5));
-        col=mix(dark,col,o)+vec3(.35,.6,.5)*o*(1.-o)*.5; gl_FragColor=vec4(pow(col,vec3(.86)),1.);
+        if(heat>0.){ vec2 v=u; float l=length(v); vec2 g=v/max(l,.02)*5.; float st=f3(vec3(g,l*1.4-t*5.))*smoothstep(.05,.7,l); col+=vec3(1.,.42,.12)*heat*smoothstep(.45,.95,st+l*.38)*1.5+vec3(1.,.75,.4)*heat*heat*smoothstep(.75,1.15,st+l*.3)*1.5; }
+        col=1.-exp(-col*1.5); gl_FragColor=vec4(pow(col*c,vec3(.8)),1.);
       }`;
     const mk = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s)); return s; };
-    const pr = gl.createProgram(); gl.attachShader(pr, mk(gl.VERTEX_SHADER, 'attribute vec2 a; void main(){ gl_Position=vec4(a,0.,1.); }')); gl.attachShader(pr, mk(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr); gl.useProgram(pr);
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.bindAttribLocation(pr, 0, 'a'); gl.linkProgram(pr); gl.useProgram(pr); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-    const U = n => gl.getUniformLocation(pr, n), ur = U('r'), ut = U('t'), uc = U('c'), t0 = performance.now(); let c = already ? 1 : 0, last = 0, id;
+    const pr = gl.createProgram(); gl.attachShader(pr, mk(gl.VERTEX_SHADER, 'attribute vec2 a; void main(){ gl_Position=vec4(a,0.,1.); }')); gl.attachShader(pr, mk(gl.FRAGMENT_SHADER, FS)); gl.bindAttribLocation(pr, 0, 'a'); gl.linkProgram(pr); gl.useProgram(pr);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    const U = n => gl.getUniformLocation(pr, n), ur = U('r'), ut = U('t'), uc = U('c'), ue = U('ce'), uR = U('R'), uh = U('heat'), t0 = performance.now(), one = new Uint8Array(4); let c = already ? 1 : 0, last = 0, id, q = Math.min(1.25, devicePixelRatio || 1), slow = 0, seen5 = 0;
     const loop = now => {
-      id = requestAnimationFrame(loop); if (now - last < 33) return; const dt = last ? (now - last) / 1000 : 0; last = now;
-      const k = Math.min(1.25, devicePixelRatio || 1), w = Math.round(canvas.clientWidth * k), hh = Math.round(canvas.clientHeight * k);
+      id = requestAnimationFrame(loop); if (now - last < 31) return; const dt = last ? (now - last) / 1000 : 0; last = now; const v = view(now); if (v.off) return;
+      const w = Math.round(canvas.clientWidth * q), hh = Math.round(canvas.clientHeight * q), k = w / Math.max(1, canvas.clientWidth);
       if (canvas.width !== w || canvas.height !== hh) { canvas.width = w; canvas.height = hh; gl.viewport(0, 0, w, hh); }
-      c = Math.max(0, Math.min(1, c + (isClear() ? dt / 6 : -dt / 2)));
-      gl.uniform2f(ur, w, hh); gl.uniform1f(ut, (now - t0) / 1000 + 40); gl.uniform1f(uc, c); gl.drawArrays(gl.TRIANGLES, 0, 3);
+      c = Math.max(0, Math.min(1, c + (isClear() ? dt / 6 : -dt / 2))); const a = performance.now();
+      gl.uniform2f(ur, w, hh); gl.uniform2f(ue, v.x * k, hh - v.y * k); gl.uniform1f(uR, Math.max(4, v.R * k)); gl.uniform1f(uh, v.heat); gl.uniform1f(ut, (now - t0) / 1000 + 40); gl.uniform1f(uc, c); gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, one); const ms = performance.now() - a; if (++seen5 > 3 && ms > 24 && ++slow > 2 && q > .5) { q = Math.max(.5, q * .85); slow = 0; } // a slower device draws it a little softer, so it stays smooth
     };
     id = requestAnimationFrame(loop);
     return () => { cancelAnimationFrame(id); gl.getExtension('WEBGL_lose_context')?.loseContext(); };
@@ -436,5 +635,5 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf, quizOf, go }) => {
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   }
   const full = () => { if (!matchMedia('(pointer: coarse)').matches) root.requestFullscreen?.().catch(() => {}); }; // Mac only: an iPad's keyboard closes full screen, and the Home Screen app already fills it
-  return { answer, chip, enter, leave, draw, tick, unlock, state, showOf, CODE, full, get on() { return !!key; } };
+  return { answer, rightOf, unload, chip, enter, leave, draw, tick, unlock, state, showOf, CODE, full, get on() { return !!key; } };
 };

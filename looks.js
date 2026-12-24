@@ -17,28 +17,36 @@ window.AXIS_LOOKS = (() => {
     Octrax: { line: 'Amphibious and many-armed.', ask: [c('skin', 'Skin', ['#2a8a9c', '#3f62bd', '#8450b0', '#c4553f', '#3f9670', '#d09a4a', '#c75a8f']), o('fins', 'Fins', ['Fanned', 'Small', 'Torn', 'None']), c('eyes', 'Eyes', ['#ffc62e', '#ff8a3a', '#d9f6ff', '#9be84a', '#ff5a6a'])], ask2: [o('mark', 'Markings', ['None', 'Rings', 'Glow spots', 'Battle scars'])] },
   };
   const CLOTHES = ['Traveler', 'Formal', 'Work jacket', 'Hoodie', 'Robes', 'Armor'], BUILD = ['Slim', 'Average', 'Broad', 'Heavy'], MOOD = ['Calm', 'Smile', 'Smirk', 'Stern'], EXTRA = ['None', 'Glasses', 'Visor', 'Earrings', 'Eye patch', 'Scar'], SCENE = ['Nebula', 'Ocean', 'Jungle', 'Ember', 'Rose', 'Steel'];
+  // Life stages, not years: every race has its own lifespan. The number only tells the drawing how old to look.
+  const STAGES = ['Child', 'Teen', 'Adult', 'Elder'], YEARS = { Child: 9, Teen: 16, Adult: 32, Elder: 80 }, stageOf = age => !age ? 'Adult' : age < 13 ? 'Child' : age < 20 ? 'Teen' : age < 60 ? 'Adult' : 'Elder';
   const steps = l => [
     { title: 'Who do you want the world to see?', race: true },
     { title: 'What is your gender?', groups: [o('gender', '', ['Woman', 'Man', 'Nonbinary', 'None'])] },
-    { title: 'How old do you look?', age: true },
+    { title: 'How old do you look?', groups: [o('stage', '', STAGES)] },
     { title: 'Look closely. What do you see?', groups: RACES[l.race].ask },
-    { title: 'What else?', groups: RACES[l.race].ask2 },
+    { title: 'What else?', groups: RACES[l.race].ask2.filter(g => g.key !== 'beard' || l.stage !== 'Child') },
     { title: 'What is your style?', groups: [o('mood', 'Expression', MOOD), o('extra', 'Extras', EXTRA), o('build', 'Build', BUILD)] },
     { title: 'What are you wearing?', groups: [o('wear', '', CLOTHES), c('wearc', 'Color', CLOTH), o('scene', 'Backdrop', SCENE)] },
     { title: 'What will people call you?', text: true },
   ];
+  // How to show each choice as a picture: a close face, the whole head, the clothes, or everything.
+  const SHOW = { stage: 'all', jaw: 'face', mood: 'face', beard: 'face', extra: 'face', hair: 'head', head: 'head', horns: 'head', cap: 'head', fins: 'head', mark: 'head', build: 'body', wear: 'body', scene: 'all' };
+  // The five faces on the first page.
+  const STARS = { Human: { hair: 'Curly', hairc: HAIR[1], skin: SKIN[4], mood: 'Smile', scene: 'Rose', wearc: CLOTH[4] }, Grey: { skin: '#b3a3cf', mark: 'Star dots', eyes: '#6a2aa0', scene: 'Nebula', wearc: CLOTH[0], wear: 'Robes' }, Drakon: { horns: 'Swept', mood: 'Stern', scene: 'Ember', wear: 'Armor', wearc: CLOTH[2] }, Froomie: { mark: 'Spots', mood: 'Smile', scene: 'Jungle', wearc: CLOTH[5] }, Octrax: { mark: 'Glow spots', scene: 'Ocean', wear: 'Hoodie', wearc: CLOTH[3] } };
+  const star = race => fill({ race, ...STARS[race] });
   const pick = a => a[Math.floor(Math.random() * a.length)];
   // Fills in anything missing, so changing race always leaves a full face.
   function fill(l, random) {
-    const mine = r => [...RACES[r].ask, ...RACES[r].ask2], out = { race: 'Human', gender: '', age: 30, build: 'Average', mood: 'Calm', extra: 'None', scene: 'Nebula', name: '', wear: 'Traveler', wearc: CLOTH[6], ...l };
-    if (random) Object.assign(out, { race: pick(Object.keys(RACES)), age: 18 + Math.floor(Math.random() * 63), build: pick(BUILD), mood: pick(MOOD), extra: pick(EXTRA), scene: pick(SCENE), wear: pick(CLOTHES), wearc: pick(CLOTH) });
+    const mine = r => [...RACES[r].ask, ...RACES[r].ask2], out = { race: 'Human', gender: '', stage: stageOf(l.age), build: 'Average', mood: 'Calm', extra: 'None', scene: 'Nebula', name: '', wear: 'Traveler', wearc: CLOTH[6], ...l };
+    if (random) Object.assign(out, { race: pick(Object.keys(RACES)), stage: pick(['Child', 'Teen', 'Adult', 'Adult', 'Elder']), build: pick(BUILD), mood: pick(MOOD), extra: pick(EXTRA), scene: pick(SCENE), wear: pick(CLOTHES), wearc: pick(CLOTH) });
     if (!RACES[out.race]) out.race = 'Human'; if (!CLOTHES.includes(out.wear)) out.wear = 'Traveler';
     const keep = mine(out.race).map(a => a.key); Object.keys(RACES).flatMap(mine).forEach(a => { if (!keep.includes(a.key)) delete out[a.key]; });
     mine(out.race).forEach(a => { const opts = a.colors || a.list; if (random || !opts.includes(out[a.key])) out[a.key] = random ? pick(opts) : opts[a.q === 'Skin' && out.race === 'Human' ? 2 : 0]; });
+    if (!STAGES.includes(out.stage)) out.stage = 'Adult'; out.age = YEARS[out.stage]; if (out.stage === 'Child' && out.beard) out.beard = 'None';
     return out;
   }
-  const describe = l => [l.gender && l.gender !== 'None' ? `${l.race} ${l.gender.toLowerCase()}` : l.race, `looks ${l.age}`].join(', ');
+  const describe = l => [l.gender && l.gender !== 'None' ? `${l.race} ${l.gender.toLowerCase()}` : l.race, (l.stage || stageOf(l.age)).toLowerCase()].join(', ');
   // A 3D picture where the device can make one, else the flat drawing.
   const portrait = (l, size = 640) => { const f = fill(l), url = window.AXIS_SCULPT ? window.AXIS_SCULPT.render(f, size) : ''; return url ? `<img class="face3" src="${url}" alt="${esc(describe(l))}">` : window.AXIS_FACE(f, esc(describe(l))); };
-  return { RACES, steps, fill, portrait, describe, esc };
+  return { RACES, SHOW, star, steps, fill, portrait, describe, esc };
 })();

@@ -13,7 +13,7 @@ window.AXIS_SCULPT = (() => {
 precision highp float; precision highp int;
 out vec4 O;
 uniform vec2 uRes; uniform vec4 uCam;                 // camera: centre y, height shown, head turn, head tilt
-uniform float uAge, uShut, uW;                        // age 0-1, eyes shut 0-1, shoulder width
+uniform float uYoung, uAge, uShut, uW;                        // age 0-1, eyes shut 0-1, shoulder width
 uniform int uJaw, uHairS, uBeard, uMark, uForm, uMood, uWear, uExtra;
 uniform vec3 uSkin, uHair, uEye, uCloth, uCap, sA, sB, sC, sD;
 const float PI = 3.14159265;
@@ -38,8 +38,12 @@ vec2 tube(vec3 p, vec3 A, vec3 B, vec3 Cc) {
 // Cells: distance to the nearest cell centre, to the border, and a random number for the cell.
 vec3 cells(vec2 x) { vec2 n = floor(x), f = fract(x), mr; float md = 8., id = 0.; for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 g = vec2(i, j); vec3 k = vec3(n + g, 3.1); vec2 r = g + .5 + .36 * vec2(hash(k) - .5, hash(k + 9.7) - .5) * 2. - f; float d = dot(r, r); if (d < md) { md = d; mr = r; id = hash(k + 4.4); } }
   float bd = 8.; for (int j = -2; j <= 2; j++) for (int i = -2; i <= 2; i++) { vec2 g = vec2(i, j); vec3 k = vec3(n + g, 3.1); vec2 r = g + .5 + .36 * vec2(hash(k) - .5, hash(k + 9.7) - .5) * 2. - f; if (dot(mr - r, mr - r) > 1e-4) bd = min(bd, dot(.5 * (mr + r), normalize(r - mr))); } return vec3(sqrt(md), bd, id); }
-vec3 toHead(vec3 p) { vec3 v = p - vec3(0, -1., -.2); v.xz = rot(uCam.z) * v.xz; v.yz = rot(uCam.w) * v.yz; return v + vec3(0, -1., -.2); }
-vec3 lookDir(vec3 e) { vec3 c = toHead(vec3(0, uCam.x + .3, 9.)); return normalize(c - e); }
+vec3 turned(vec3 p) { vec3 v = p - vec3(0, -1., -.2); v.xz = rot(uCam.z) * v.xz; v.yz = rot(uCam.w) * v.yz; return v + vec3(0, -1., -.2); }
+// The young have bigger eyes, a shorter face, and a small body. The old have uYoung = 0 and get creases instead.
+vec3 toHead(vec3 p) { vec3 h = turned(p); if (uYoung > 0.) { h.y = h.y < 0. ? h.y * (1. + .16 * uYoung) : h.y; h.z = h.z > .2 ? .2 + (h.z - .2) * (1. + SNUB * uYoung) : h.z; vec3 e = vec3(h.x < 0. ? -EYE.x : EYE.x, EYE.yz), d = h - e; h = e + d * (1. - .32 * uYoung * exp(-dot(d, d) / (EYER * EYER * 3.4))); } return h; }
+float small() { return mix(1., .72, uYoung); }
+vec3 toBody(vec3 p) { vec3 c = vec3(0, -1.3, -.2); return (p - c) / small() + c; }
+vec3 lookDir(vec3 e) { vec3 c = turned(vec3(0, uCam.x + .3, 9.)), d = normalize(c - e); float a = clamp(atan(d.x, d.z), -.8, .8); return vec3(sin(a) * length(d.xz), d.y, cos(a) * length(d.xz)); }
 vec3 lin(vec3 c) { return pow(c, vec3(2.2)); }
 struct Mat { vec3 c; float rough, spec, metal, sss; vec3 glow; };
 `;
@@ -118,7 +122,7 @@ float creases(vec3 h) {
   float t = clamp((mix(AGEF.y, AGEF.w, .52) - h.y) / (mix(AGEF.y, AGEF.w, .52) - AGEF.w + .1), 0., 1.), x = .15 + .17 * sqrt(t); v = max(v, smoothstep(.034, .002, abs(q.x - x)) * smoothstep(0., .2, t) * smoothstep(1., .8, t));
   return v * smoothstep(-.05, .25, h.z);
 }
-vec2 map(vec3 p) { vec3 h = toHead(p); float s = smin(skinD(h), neckD(p), BLEND); return U(U(vec2(s, 1.), parts(h, p)), U(wear(p - vec3(0, RISE, 0)), extras(h, s))); }
+vec2 map(vec3 p) { vec3 h = toHead(p); vec3 b = toBody(p); float k = small(), s = smin(skinD(h), neckD(b) * k, BLEND); vec2 w = wear(b - vec3(0, RISE, 0)); w.x *= k; return U(U(vec2(s, 1.), parts(h, b)), U(w, extras(h, s))); }
 vec3 normal(vec3 p) { vec2 e = vec2(1, -1) * .0012; return normalize(e.xyy * map(p + e.xyy).x + e.yyx * map(p + e.yyx).x + e.yxy * map(p + e.yxy).x + e.xxx * map(p + e.xxx).x); }
 float bumpAt(vec3 p, float m) { if (m > 3.9 && m < 5.9) { vec3 q = p * 95.; return .0016 * (sin(q.x + q.y) * sin(q.y - q.x) + noise(p * 60.)); } if (m > 5.9 && m < 6.5) return .004 * noise(p * vec3(8., 60., 8.)) + .004 * noise(p * 14.); vec3 h = toHead(p); return relief(h, p, m) - (abs(m - 1.) < .05 ? .034 * old() * creases(h) : 0.); }
 vec3 bumped(vec3 p, vec3 n, float m) { vec2 e = vec2(1, -1) * .0022; vec3 g = (e.xyy * bumpAt(p + e.xyy, m) + e.yyx * bumpAt(p + e.yyx, m) + e.yxy * bumpAt(p + e.yxy, m) + e.xxx * bumpAt(p + e.xxx, m)) / (4. * .0022 * .0022) * .0022 * .95; g -= n * dot(g, n); return normalize(n - g); }
@@ -155,7 +159,7 @@ vec3 shade(vec3 p, vec3 v, float m) {
 }
 void main() {
   vec2 u = (gl_FragCoord.xy - .5 * uRes) / uRes.y; vec3 ro = vec3(0, uCam.x + .12, 9.), rd = normalize(vec3(u.x * uCam.y, u.y * uCam.y - .12, -9.)), col = backdrop(u * 2.);
-  float t = 6.2; vec2 r = vec2(1.); for (int i = 0; i < 110; i++) { r = map(ro + rd * t); if (r.x < .0008 * t * .25 || t > 11.6) break; t += r.x * STEP; }
+  float t = 6.2; vec2 r = vec2(1.); for (int i = 0; i < 110; i++) { r = map(ro + rd * t); if (r.x < .0008 * t * .25 || t > 11.6) break; t += r.x * STEP * (1. - .22 * uYoung); }
   if (t < 11.6) col = shade(ro + rd * t, -rd, r.y);
   col += after(ro, rd, min(t, 11.6));
   col *= 1. - .32 * smoothstep(.35, .85, length(u * vec2(1.05, .9)));
@@ -171,25 +175,38 @@ void main() {
   }
   function program(race) {
     if (race in programs) return programs[race]; const make = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; }, r = window.AXIS_RACES3D[race];
-    const v = make(gl.VERTEX_SHADER, '#version 300 es\nlayout(location=0) in vec2 a; void main() { gl_Position = vec4(a, 0., 1.); }'), f = make(gl.FRAGMENT_SHADER, HEAD + r.sizes + BODY + r.code + LIGHT), p = gl.createProgram(); gl.attachShader(p, v); gl.attachShader(p, f); gl.linkProgram(p);
+    const v = make(gl.VERTEX_SHADER, '#version 300 es\nlayout(location=0) in vec2 a; void main() { gl_Position = vec4(a, 0., 1.); }'), f = make(gl.FRAGMENT_SHADER, HEAD.replace('#version 300 es', m => m + '\n' + r.sizes) + BODY + r.code + LIGHT), p = gl.createProgram(); gl.attachShader(p, v); gl.attachShader(p, f); gl.linkProgram(p);
     if (!gl.getProgramParameter(p, gl.LINK_STATUS)) { console.error('Portrait for ' + race + ':', gl.getShaderInfoLog(f) || gl.getProgramInfoLog(p)); return programs[race] = null; }
     const at = {}; return programs[race] = { p, u: n => at[n] === undefined ? at[n] = gl.getUniformLocation(p, n) : at[n] };
   }
   const rgb = h => { const n = parseInt((h || '#888888').slice(1), 16); return [(n >> 16) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
-  // Returns the portrait as an image address, or '' if this device can't make it.
-  function render(l, size) {
-    const key = JSON.stringify([l.race, l.skin, l.jaw, l.eyes, l.hair, l.hairc, l.beard, l.head, l.mark, l.horns, l.cap, l.capc, l.shape, l.fins, l.age, l.mood, l.extra, l.build, l.wear, l.wearc, l.scene, size]); if (seen.has(key)) return seen.get(key);
-    if (dead || !window.AXIS_RACES3D || !window.AXIS_RACES3D[l.race]) return ''; if (!gl) start(); if (dead) return ''; const g = program(l.race); if (!g) return '';
-    const W = Math.round(size * 1.5), H = Math.round(W * 1.25), idx = (k, v) => Math.max(0, LISTS[k].indexOf(v)), r = window.AXIS_RACES3D[l.race], sc = SCENES[l.scene] || SCENES.Nebula; if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  // Where the camera points for the small pictures on the buttons: how far up, and how much closer.
+  const FRAME = { face: [.34, .6], head: [.3, .78], body: [-1.02, .62], all: [0, 1] };
+  // Draws the portrait into `out`. A pose can turn or tilt the head, shut the eyes, or move the camera.
+  function sculpt(l, size, pose = {}) {
+    if (dead || !window.AXIS_RACES3D || !window.AXIS_RACES3D[l.race]) return false; if (!gl) start(); if (dead) return false; const g = program(l.race); if (!g) return false;
+    const W = Math.round(size * 1.5), H = Math.round(W * 1.25), idx = (k, v) => Math.max(0, LISTS[k].indexOf(v)), r = window.AXIS_RACES3D[l.race], sc = SCENES[l.scene] || SCENES.Nebula; if (cv.width < W || cv.height < H) { cv.width = Math.max(W, cv.width); cv.height = Math.max(H, cv.height); }
     gl.viewport(0, 0, W, H); gl.useProgram(g.p); const f = (n, ...v) => gl['uniform' + v.length + 'f'](g.u(n), ...v), i = (n, v) => gl.uniform1i(g.u(n), v), col = (n, h) => f(n, ...rgb(h));
-    f('uRes', W, H); f('uCam', ...(r.cam(l))); f('uAge', Math.max(0, (l.age - 25) / 75)); f('uShut', 0); f('uW', { Slim: .98, Average: 1.12, Broad: 1.38, Heavy: 1.42 }[l.build] || 1.12);
+    const cam = r.cam(l), fr = FRAME[pose.frame] || FRAME.all, young = { Child: 1, Teen: .42 }[l.stage] || 0; f('uRes', W, H); f('uCam', cam[0] + fr[0] + young * (pose.frame ? .06 : .16), cam[1] * fr[1], cam[2] + (pose.turn || 0), cam[3] + (pose.tilt || 0)); f('uAge', Math.max(0, (l.age - 25) / 75)); f('uShut', pose.shut || 0); f('uYoung', young); f('uW', { Slim: .98, Average: 1.12, Broad: 1.38, Heavy: 1.42 }[l.build] || 1.12);
     i('uJaw', idx('jaw', l.jaw)); i('uHairS', idx('hair', l.hair)); i('uBeard', idx('beard', l.beard)); i('uMark', Math.max(0, (r.marks || []).indexOf(l.mark))); i('uForm', r.form ? idx(r.form, l[r.form]) : 0); i('uMood', idx('mood', l.mood)); i('uWear', idx('wear', l.wear)); i('uExtra', idx('extra', l.extra));
     col('uSkin', l.skin); col('uHair', l.hairc); col('uEye', l.eyes); col('uCloth', l.wearc); col('uCap', l.capc); ['sA', 'sB', 'sC', 'sD'].forEach((n, k) => col(n, sc[k]));
-    gl.enable(gl.SCISSOR_TEST); const rows = 8; for (let y = 0; y < rows; y++) { const a = Math.floor(H * y / rows), b = Math.floor(H * (y + 1) / rows); gl.scissor(0, a, W, b - a); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.flush(); } gl.disable(gl.SCISSOR_TEST);
+    gl.enable(gl.SCISSOR_TEST); const rows = size > 400 ? 8 : 1; for (let y = 0; y < rows; y++) { const a = Math.floor(H * y / rows), b = Math.floor(H * (y + 1) / rows); gl.scissor(0, a, W, b - a); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.flush(); } gl.disable(gl.SCISSOR_TEST);
     // Shrink it for smooth edges, then add a soft glow from the bright parts.
-    out.width = size; out.height = Math.round(size * 1.25); const c = out.getContext('2d'); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(cv, 0, 0, out.width, out.height);
-    tiny.width = Math.round(size / 14); tiny.height = Math.round(size * 1.25 / 14); const t = tiny.getContext('2d'); t.imageSmoothingQuality = 'high'; t.drawImage(out, 0, 0, tiny.width, tiny.height); t.globalCompositeOperation = 'multiply'; t.drawImage(tiny, 0, 0); t.drawImage(tiny, 0, 0); c.globalCompositeOperation = 'screen'; c.globalAlpha = .55; c.drawImage(tiny, 0, 0, out.width, out.height); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
-    const url = out.toDataURL('image/jpeg', .9); seen.set(key, url); if (seen.size > 40) seen.delete(seen.keys().next().value); return url;
+    out.width = size; out.height = Math.round(size * 1.25); const c = out.getContext('2d'); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(cv, 0, cv.height - H, W, H, 0, 0, out.width, out.height);
+    tiny.width = Math.max(4, Math.round(size / 14)); tiny.height = Math.max(5, Math.round(size * 1.25 / 14)); const t = tiny.getContext('2d'); t.imageSmoothingQuality = 'high'; t.drawImage(out, 0, 0, tiny.width, tiny.height); t.globalCompositeOperation = 'multiply'; t.drawImage(tiny, 0, 0); t.drawImage(tiny, 0, 0); c.globalCompositeOperation = 'screen'; c.globalAlpha = .55; c.drawImage(tiny, 0, 0, out.width, out.height); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+    return true;
   }
-  return { render, warm: race => { try { if (!dead && window.AXIS_RACES3D) { if (!gl) start(); if (!dead) program(race); } } catch {} } };
+  // Returns the portrait as an image address, or '' if this device can't make it.
+  function render(l, size) {
+    const key = JSON.stringify([l.race, l.skin, l.jaw, l.eyes, l.hair, l.hairc, l.beard, l.head, l.mark, l.horns, l.cap, l.capc, l.shape, l.fins, l.stage, l.age, l.mood, l.extra, l.build, l.wear, l.wearc, l.scene, size]); if (seen.has(key)) return seen.get(key);
+    if (!sculpt(l, size)) return ''; const url = out.toDataURL('image/jpeg', .9); seen.set(key, url); if (seen.size > 40) seen.delete(seen.keys().next().value); return url;
+  }
+  // Draws straight onto a canvas on the page. Returns how long it took in ms, or 0 if this device can't.
+  const px = new Uint8Array(4);
+  function paint(l, size, pose, to) {
+    const t0 = performance.now(); if (!sculpt(l, size, pose)) return 0; if (gl) gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); // waits for the chip, so the time is honest
+    if (to.width !== out.width || to.height !== out.height) { to.width = out.width; to.height = out.height; } to.getContext('2d').drawImage(out, 0, 0); return Math.max(.1, performance.now() - t0);
+  }
+  const ready = race => race in programs && !!programs[race];
+  return { render, paint, ready, scene: n => SCENES[n] || SCENES.Nebula, warm: race => { try { if (!dead && window.AXIS_RACES3D) { if (!gl) start(); if (!dead) program(race); } } catch {} } };
 })();
