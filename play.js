@@ -7,8 +7,8 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf, quizOf, go }) => {
 
   // ---------- what's going on ----------
   const showOf = k => ({ screen: 'dark', five: false, patched: 0, dmg: [0, 0, 0, 0, 0], boom: 0, chip5: false, took: [], open1: false, open2: false, clear: false, msg: '', said: 0, round: 0, ...get('show:' + k) });
-  const playOf = k => { const p = get('play:' + k), r = showOf(k).round; return { open1: false, open2: false, picks: [], hands: [], asked: false, cls: {}, peek: [], truths: 0, lie: 0, ...(p && p.round === r ? p : { round: r }) }; };
-  const state = k => { const s = showOf(k), p = playOf(k), max = window.AXIS_FOES.health(p.cls), left = max.map((m, i) => Math.max(0, m - (s.dmg[i] || 0))); return { ...s, picks: p.picks, hands: p.hands, cls: p.cls, peek: p.peek, asked: p.asked, truths: p.truths, lie: p.lie, open3: !!s.open3 || p.truths >= quizOf(k).length, open1: s.open1 || p.open1, open2: s.open2 || p.open2, max, left, armed: !left[4] && !s.boom, open4: !!s.boom && !left.some(Boolean) }; };
+  const playOf = k => { const p = get('play:' + k), r = showOf(k).round; return { open1: false, open2: false, picks: [], hands: [], asked: false, cls: {}, peek: [], worn: {}, truths: 0, lie: 0, ...(p && p.round === r ? p : { round: r }) }; };
+  const state = k => { const s = showOf(k), p = playOf(k), max = window.AXIS_FOES.health(p.cls), left = max.map((m, i) => Math.max(0, m - (s.dmg[i] || 0))); return { ...s, picks: p.picks, hands: p.hands, cls: p.cls, peek: p.peek, worn: p.worn, asked: p.asked, truths: p.truths, lie: p.lie, open3: !!s.open3 || p.truths >= quizOf(k).length, open1: s.open1 || p.open1, open2: s.open2 || p.open2, max, left, armed: !left[4] && !s.boom, open4: !!s.boom && !left.some(Boolean) }; };
   const setPlay = change => { put('play:' + key, { ...playOf(key), ...change }); draw(); };
   let errT = 0, holo = null;
   const four = cls => Object.values(cls).filter(d => d < 5).length === 4;
@@ -115,6 +115,7 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf, quizOf, go }) => {
     door1: () => door('white', 'CLASS STATION', `<div class="hands">${[1, 2, 3, 4, 5].map(n => `<div class="hand" data-n="${n}" role="button" aria-label="Handprint DIO-${n}">${hand}<span>DIO-${n}</span><em>ERROR</em></div>`).join('')}</div><button class="det" data-act="five" hidden></button><div class="scan"><i></i></div>`),
     door3: () => door('steel', 'BATTLE STATION', '<p class="order">Tell the truth to proceed</p><div class="lamps"></div><p class="quiz"></p><div class="judge"><button data-act="truth">TRUTH</button><button data-act="lie">LIE</button></div>'),
     classes: () => `<div class="jars"><header><h2>CLASS STATION</h2><p>Choose your upgrade</p></header><div class="shelf">${window.AXIS_JARS.map(j => `<button class="jar" data-c="${j.name}" aria-label="Microchip" style="--c:${j.light}"><span class="glassjar">${j.chip(G[j.name])}<b class="mine"></b></span><span class="nm"></span></button>`).join('')}</div><button class="exit" hidden>To the Appearance Station</button></div><div class="holo" hidden></div>`,
+    looks: () => '<div class="looks"></div>',
     door2: () => door('steel keyed', 'APPEARANCE STATION', `<div class="riddle">${RIDDLE.map(l => `<p>${l}</p>`).join('')}</div><div class="slots">${CODE.map(() => '<span></span>').join('')}</div><div class="keys">${Object.keys(G).map(n => `<button data-key="${n}">${mark(n)}<span>${n}</span></button>`).join('')}</div>`),
     bots: () => door('steel', 'ESCAPE PODS', `<p class="order">Defeat all units to proceed</p><div class="botrow">${window.AXIS_FOES.list.map(f => `<div class="bot">${f.art}<b class="dmg"></b><span>${f.name}</span><i class="pips"></i></div>`).join('')}</div>`),
     window: () => '<div class="glass"><canvas></canvas><i class="shut t"></i><i class="shut b"></i></div>',
@@ -165,6 +166,7 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf, quizOf, go }) => {
         if (all && !four(had)) setTimeout(() => { if (key && root.dataset.screen === 'classes') say('Four upgrades installed! Please proceed to the Appearance Station.', 7000); }, 3400);
       }
     }
+    if (s.screen === 'looks') { if (isNew) mir = null; mirrors(s, isNew); }
     if (s.screen === 'door2') {
       const got = [...CODE.slice(0, s.patched), ...s.picks.slice(s.patched)].slice(0, 4);
       $$('.slots span').forEach((e, i) => { const n = s.open2 ? CODE[i] : got[i]; e.innerHTML = n ? mark(n) : ''; e.className = !n ? '' : s.open2 || i < s.patched ? 'fixed' : 'on'; });
@@ -225,11 +227,66 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf, quizOf, go }) => {
   root.addEventListener('touchmove', e => { if (!e.target.closest('#pm, .jars, .card3, .looks')) e.preventDefault(); }, { passive: false });
 
   // One tap moves the ship along: power on, alarm, door 1, jars, door 2, and so on.
-  const NEXT = { door1: 'classes', door2: 'door3', door3: 'bots', bots: 'window' };
+  const NEXT = { door1: 'classes', door2: 'looks', door3: 'bots', bots: 'window' };
   let beepT = 0, nextT = 0, shownAt = 0, openAt = 0;
-  const upNext = s => !s.open1 ? 'door1' : !four(s.cls) ? 'classes' : !s.open2 ? 'door2' : !s.open3 ? 'door3' : !s.open4 ? 'bots' : 'window';
+  const upNext = s => !s.open1 ? 'door1' : !four(s.cls) ? 'classes' : !s.open2 ? 'door2' : Object.keys(s.worn).length < 4 ? 'looks' : !s.open3 ? 'door3' : !s.open4 ? 'bots' : 'window';
   function leaveFor(screen) { if (!key || root.classList.contains('leaving')) return; const k = key; root.classList.add('leaving'); setTimeout(() => { root.classList.remove('leaving'); if (key === k) go(screen); }, 480); }
   stage.addEventListener('pointerdown', () => { if (sound && ac?.state !== 'running') unlock(); }); // the first tap also turns the sound on
+  // Appearance Station: four mirrors. Each asks a few questions and shows the answers as a face.
+  // Finished looks are saved under look:<DIO number>, apart from the puzzles, so a loop resets the bodies but the mirrors remember.
+  const LK = window.AXIS_LOOKS, savedLooks = n => get('look:' + n)?.list || [], wornLook = (s, n) => savedLooks(n).find(l => l.id === s.worn[n]);
+  let mir = null, mirSig = '';
+  function mirrors(s, force) {
+    const sig = JSON.stringify([s.worn, [1, 2, 3, 4].map(n => savedLooks(n).map(l => l.id))]); if (!force && (sig === mirSig || mir?.step >= 0)) return; mirSig = sig;
+    const box = $('.looks'), all = [1, 2, 3, 4].every(n => wornLook(s, n));
+    box.className = `looks ${!mir ? 'room' : mir.step >= 0 ? 'asking' : 'saved'}`;
+    if (!mir) {
+      box.innerHTML = `<header><h2>APPEARANCE STATION</h2><p>${all ? 'Looking good!' : 'Take a seat at your mirror'}</p></header><div class="wall">${[1, 2, 3, 4].map(n => { const l = wornLook(s, n); return `<button class="mirror ${l ? 'set' : ''}" data-lk="open" data-v="${n}"><span class="refl">${l ? LK.portrait(l) : window.AXIS_ROBOT('#59d0ff')}</span><b>DIO-${n}</b><span class="who">${l ? LK.esc(l.name || LK.describe(l)) : ''}</span></button>`; }).join('')}</div>${all ? '<button class="exit" data-lk="leave">To the Battle Station</button>' : ''}`;
+    } else if (mir.step < 0) {
+      const list = savedLooks(mir.n);
+      box.innerHTML = `<header><h2>DIO-${mir.n}</h2><p>${s.worn[mir.n] ? 'Keep this look, or change it' : 'The mirror remembers you'}</p></header><div class="wall past">${list.map(l => `<button class="mirror ${s.worn[mir.n] === l.id ? 'set' : ''}" data-lk="wear" data-v="${l.id}"><span class="refl">${LK.portrait(l)}</span><b>${LK.esc(l.name || 'No name')}</b><span class="who">${LK.esc(LK.describe(l))}</span></button>`).join('')}</div><div class="acts"><button data-lk="close">Back</button>${s.worn[mir.n] ? '<button data-lk="edit">Change this look</button>' : ''}<button class="go" data-lk="new">Start fresh</button></div>`;
+    } else ask(true);
+  }
+  function ask(whole) {
+    const l = mir.draft, st = LK.steps(l), q = st[mir.step], last = mir.step === st.length - 1, box = $('.looks');
+    if (whole) box.innerHTML = '<div class="big"><span class="refl"></span><b class="tag3"></b></div><div class="panel3"></div>';
+    $('.big .refl').innerHTML = LK.portrait(l); $('.tag3').textContent = l.name || `DIO-${mir.n}`;
+    const group = g => `<div class="grp">${g.q ? `<h4>${g.q}</h4>` : ''}<div class="${g.colors ? 'sws' : 'opts'}">${(g.colors || g.list).map((v, i) => g.colors ? `<button class="sw ${l[g.key] === v ? 'on' : ''}" style="background:${v}" data-lk="set" data-k="${g.key}" data-v="${v}" aria-label="${g.q} ${i + 1}" aria-pressed="${l[g.key] === v}"></button>` : `<button class="${l[g.key] === v ? 'on' : ''}" data-lk="set" data-k="${g.key}" data-v="${v}" aria-pressed="${l[g.key] === v}">${v}</button>`).join('')}</div></div>`;
+    const body = q.race ? `<div class="races">${Object.entries(LK.RACES).map(([n, r]) => `<button class="${l.race === n ? 'on' : ''}" data-lk="set" data-k="race" data-v="${n}" aria-pressed="${l.race === n}"><b>${n}</b><span>${r.line}</span></button>`).join('')}</div>`
+      : q.age ? `<p class="agen">${l.age}</p><input type="range" min="18" max="100" value="${l.age}" data-in="age" aria-label="Age"><div class="ends"><span>18</span><span>100</span></div>`
+      : q.text ? `<label>Name<input type="text" data-in="name" maxlength="28" value="${LK.esc(l.name)}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done"></label>`
+      : q.groups.map(group).join('');
+    const p = $('.panel3'), y = p.scrollTop;
+    p.innerHTML = `<div class="prog">${st.map((_, i) => `<i class="${i <= mir.step ? 'on' : ''}"></i>`).join('')}</div><h3>${q.title}</h3><div class="qbody">${body}</div><div class="acts"><button data-lk="back">${mir.step ? 'Back' : 'Close'}</button>${q.text ? '' : '<button data-lk="random">Surprise me</button>'}<button class="go" data-lk="next">${last ? 'This is me' : 'Next'}</button></div>`;
+    if (!whole) p.scrollTop = y;
+  }
+  const wear = (n, id) => { setPlay({ worn: { ...playOf(key).worn, [n]: id } }); mir = null; mirrors(state(key), true); good(); navigator.vibrate?.(120); const l = wornLook(state(key), n), all = [1, 2, 3, 4].every(i => wornLook(state(key), i)); say(all ? 'Everyone looks wonderful! Please proceed to the Battle Station.' : `Looking good, ${l.name || 'DIO\u2011' + n}!`, 5000); };
+  const LOOK = {
+    open: v => { mir = { n: +v, step: savedLooks(+v).length ? -1 : 0, draft: LK.fill({}) }; if (mir.step < 0 && !playOf(key).worn[+v]) say('Welcome back! Have we met?', 4000); mirrors(state(key), true); if (!mir.step) ask(true); },
+    close: () => { mir = null; mirrors(state(key), true); },
+    wear: v => wear(mir.n, v),
+    new: () => { mir = { ...mir, step: 0, draft: LK.fill({}) }; mirrors(state(key), true); },
+    edit: () => { const { id, ...l } = wornLook(state(key), mir.n) || {}; mir = { ...mir, step: 0, draft: LK.fill(l) }; mirrors(state(key), true); },
+    set: (v, b) => { mir.draft = LK.fill({ ...mir.draft, [b.dataset.k]: v }); ask(); },
+    random: () => { const { name, gender } = mir.draft; mir.draft = LK.fill({ name, gender }, true); ask(); whirr(); },
+    back: () => { if (mir.step) { mir.step--; ask(true); } else LOOK.close(); },
+    next: () => {
+      if (mir.step < LK.steps(mir.draft).length - 1) { mir.step++; ask(true); return; }
+      const n = mir.n, l = { ...mir.draft, name: mir.draft.name.trim(), id: Date.now().toString(36) };
+      put('look:' + n, { list: [l, ...savedLooks(n)].slice(0, 4) }); wear(n, l.id);
+    },
+    leave: () => leaveFor('door3'),
+  };
+  const whirr = () => tone(500, .18, .12, 'triangle', 900);
+  stage.addEventListener('click', e => { const b = e.target.closest('[data-lk]'); if (!b || root.dataset.screen !== 'looks') return; if (!/leave|wear/.test(b.dataset.lk)) tone(700, .06, .1, 'triangle'); LOOK[b.dataset.lk](b.dataset.v, b); });
+  stage.addEventListener('input', e => {
+    const k = e.target.dataset.in; if (!k || !mir) return;
+    mir.draft[k] = k === 'age' ? +e.target.value : e.target.value;
+    if (k === 'age') $('.agen').textContent = e.target.value;
+    if (k === 'name') $('.tag3').textContent = e.target.value || `DIO-${mir.n}`; else $('.big .refl').innerHTML = LK.portrait(mir.draft);
+  });
+  stage.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset.in) e.target.blur(); });
+
   // Class Station: tapping a jar opens its hologram.
   function openHolo(name) {
     holo = name; const j = window.AXIS_JARS.find(x => x.name === name), h = $('.holo'); clearTimeout(errT);
@@ -372,5 +429,6 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf, quizOf, go }) => {
     hush(); wake?.release().catch(() => {}); wake = null;
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   }
-  return { answer, chip, enter, leave, draw, tick, unlock, state, showOf, CODE, full: () => root.requestFullscreen?.().catch(() => {}), get on() { return !!key; } };
+  const full = () => { if (!matchMedia('(pointer: coarse)').matches) root.requestFullscreen?.().catch(() => {}); }; // Mac only: an iPad's keyboard closes full screen, and the Home Screen app already fills it
+  return { answer, chip, enter, leave, draw, tick, unlock, state, showOf, CODE, full, get on() { return !!key; } };
 };

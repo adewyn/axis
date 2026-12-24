@@ -1,0 +1,17 @@
+<!doctype html>
+<!-- Sample faces, for checking faces.js by eye: tools/faces.html?r=Human,Grey&n=6&c=6 (add &x=1 for extras) -->
+<body style="background:#dfe6ee;margin:0">
+<div id="a" style="display:grid;gap:5px"></div>
+<script src="../faces.js"></script>
+<script src="../looks.js"></script>
+<script>
+  const L = AXIS_LOOKS, q = new URLSearchParams(location.search), races = (q.get('r') || Object.keys(L.RACES).join()).split(','), n = +q.get('n') || 5, out = [];
+  const wear = ['Traveler', 'Formal', 'Work jacket', 'Hoodie', 'Robes', 'Armor'], scene = ['Nebula', 'Ocean', 'Jungle', 'Ember', 'Rose', 'Steel'], mood = ['Calm', 'Smile', 'Smirk', 'Stern'], extra = q.get('x') ? ['Glasses', 'Visor', 'Earrings', 'Eye patch', 'Scar'] : ['None'];
+  a.style.gridTemplateColumns = `repeat(${q.get('c') || 5}, 1fr)`;
+  races.forEach((r, ri) => { for (let i = 0; i < n; i++) {
+    const l = { race: r, age: 24 + i * (n > 6 ? 5 : 9), wear: wear[i % 6], scene: scene[(i + ri) % 6], mood: mood[(i + 1) % 4], extra: extra[i % extra.length], build: ['Average', 'Slim', 'Broad', 'Heavy'][i % 4] };
+    [...L.RACES[r].ask, ...L.RACES[r].ask2].forEach((g, z) => { const o = g.colors || g.list; l[g.key] = o[(i + (g.key === 'hairc' ? z * 2 : g.key === 'eyes' ? 1 : 0)) % o.length]; });
+    out.push(l);
+  } });
+  a.innerHTML = out.map(l => `<div style="aspect-ratio:4/5;overflow:hidden;border-radius:10px">${L.portrait(l)}</div>`).join('');
+</script>
