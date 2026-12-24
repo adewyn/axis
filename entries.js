@@ -24,6 +24,7 @@ window.AXIS.entries = [
     dm: ['Dio\'s hunter. A DeKatti who shapeshifts. Goes back in time and kills the people Dio wants.',
       'He\'s actively tracking down the escaped party.',
       'He doesn\'t use wormholes. He\'s a master of Balance patching, and patches the space around him to move through time and space.',
+      'He physically went to Earth, to each specific location, and moved back in time from there.',
       'The bigger the time you patch, the more likely the God of Time "audits" you. He knew, and did it anyway.',
       'Killed Robert Peck\'s parents to forge him, then killed Robert years later in his barn. Never found, because they weren\'t from 1885.',
       'The voice Robert heard was the hunter checking they had the right man.',
@@ -193,7 +194,8 @@ window.AXIS.entries = [
     short: 'The human home world. Now a hollowed-out shell.', text: `The human home world, now a hollowed-out shell. It was mined to death for the resources humans needed to escape.
 - Many humans only know it from old movies.
 - The Greys made first contact many cycles ago.
-- Undecided: how far in Earth's future the game takes place.` },
+- Undecided: how far in Earth's future the game takes place.`,
+    dm: ['Rahol went there in person, to each specific location, to move back in time and kill the people Dio wanted.'] },
 
   // ---- Factions ----
   { id: 'shine', name: 'SHINE', alias: [], group: 'Factions', cs: 1,
