@@ -213,7 +213,7 @@ window.AXIS.suggest = [
   "s": "s1",
   "after": "s1-05",
   "as": "dm",
-  "text": "Tap Enter on the open door to show the nine jars. Tap a DIO number under a jar to give that robot the chip, and tap it again to take it back. Once all four have one, the other five jars go dark and Door 2 comes up by itself."
+  "text": "Tap the open door to show nine chips in jars. Tap one to see what it does, then tap a DIO number to install it, or tap it again to take it back. DIO-5 only shows an error. If they decide to take spare chips, or to put one in DIO-5, you have quiet buttons for both under Class Station on this screen. Nothing on theirs mentions it. A door button appears once all four have a chip."
  },
  {
   "id": "s1-timer",

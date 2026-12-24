@@ -6,11 +6,16 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf, quizOf, go }) => {
   let key = null, built = '', seen = {}, stop = null;
 
   // ---------- what's going on ----------
-  const showOf = k => ({ screen: 'dark', five: false, patched: 0, dmg: [0, 0, 0, 0, 0], boom: 0, open1: false, open2: false, clear: false, msg: '', said: 0, round: 0, ...get('show:' + k) });
-  const playOf = k => { const p = get('play:' + k), r = showOf(k).round; return { open1: false, open2: false, picks: [], hands: [], asked: false, cls: {}, truths: 0, lie: 0, ...(p && p.round === r ? p : { round: r }) }; };
-  const state = k => { const s = showOf(k), p = playOf(k), max = window.AXIS_FOES.health(p.cls), left = max.map((m, i) => Math.max(0, m - (s.dmg[i] || 0))); return { ...s, picks: p.picks, hands: p.hands, cls: p.cls, asked: p.asked, truths: p.truths, lie: p.lie, open3: !!s.open3 || p.truths >= quizOf(k).length, open1: s.open1 || p.open1, open2: s.open2 || p.open2, max, left, armed: !left[4] && !s.boom, open4: !!s.boom && !left.some(Boolean) }; };
+  const showOf = k => ({ screen: 'dark', five: false, patched: 0, dmg: [0, 0, 0, 0, 0], boom: 0, chip5: false, took: [], open1: false, open2: false, clear: false, msg: '', said: 0, round: 0, ...get('show:' + k) });
+  const playOf = k => { const p = get('play:' + k), r = showOf(k).round; return { open1: false, open2: false, picks: [], hands: [], asked: false, cls: {}, peek: [], truths: 0, lie: 0, ...(p && p.round === r ? p : { round: r }) }; };
+  const state = k => { const s = showOf(k), p = playOf(k), max = window.AXIS_FOES.health(p.cls), left = max.map((m, i) => Math.max(0, m - (s.dmg[i] || 0))); return { ...s, picks: p.picks, hands: p.hands, cls: p.cls, peek: p.peek, asked: p.asked, truths: p.truths, lie: p.lie, open3: !!s.open3 || p.truths >= quizOf(k).length, open1: s.open1 || p.open1, open2: s.open2 || p.open2, max, left, armed: !left[4] && !s.boom, open4: !!s.boom && !left.some(Boolean) }; };
   const setPlay = change => { put('play:' + key, { ...playOf(key), ...change }); draw(); };
+  let errT = 0, holo = null;
+  const four = cls => Object.values(cls).filter(d => d < 5).length === 4;
   const chip = (k, name, n) => { // class station: one chip each, one robot per chip. Tapping it again takes it back.
+    if (n === 5 && !showOf(k).chip5) { // DIO-5 has no mind to give a chip to, unless the DM quietly allows it
+      const b = $('.holo [data-n="5"]'); if (!b) return; b.classList.remove('err'); void b.offsetWidth; b.classList.add('err'); b.textContent = 'ERROR'; bad(); navigator.vibrate?.(200); clearTimeout(errT); errT = setTimeout(() => { b.classList.remove('err'); b.textContent = 'DIO-5'; }, 1600); return;
+    }
     const was = playOf(k).cls, cls = Object.fromEntries(Object.entries(was).filter(([c, d]) => c !== name && d !== n));
     if (was[name] !== n) cls[name] = n; put('play:' + k, { ...playOf(k), cls });
   };
@@ -109,7 +114,7 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf, quizOf, go }) => {
     clock: () => '<div class="alert"><p class="ra">RED ALERT</p><p class="digits"><span data-mm></span><i>:</i><span data-ss></span></p><p class="seq">Self-destruct sequence activated</p><p class="lost"></p></div>',
     door1: () => door('white', 'CLASS STATION', `<div class="hands">${[1, 2, 3, 4, 5].map(n => `<div class="hand" data-n="${n}" role="button" aria-label="Handprint DIO-${n}">${hand}<span>DIO-${n}</span><em>ERROR</em></div>`).join('')}</div><button class="det" data-act="five" hidden></button><div class="scan"><i></i></div>`),
     door3: () => door('steel', 'BATTLE STATION', '<p class="order">Tell the truth to proceed</p><div class="lamps"></div><p class="quiz"></p><div class="judge"><button data-act="truth">TRUTH</button><button data-act="lie">LIE</button></div>'),
-    classes: () => `<div class="jars"><header><h2>CLASS STATION</h2><p>Choose your upgrade</p><p class="count"></p></header>${window.AXIS_JARS.map(j => `<section class="jar" data-c="${j.name}"><div class="tube">${j.art}<b class="mine"></b></div><h3>The ${j.name}</h3><p>${j.text}</p><div class="dios">${[1, 2, 3, 4].map(n => `<button data-act="chip" data-c="${j.name}" data-n="${n}">DIO-${n}</button>`).join('')}</div></section>`).join('')}</div>`,
+    classes: () => `<div class="jars"><header><h2>CLASS STATION</h2><p>Choose your upgrade</p></header><div class="shelf">${window.AXIS_JARS.map(j => `<button class="jar" data-c="${j.name}" aria-label="Microchip" style="--c:${j.light}"><span class="glassjar">${j.chip(G[j.name])}<b class="mine"></b></span><span class="nm"></span></button>`).join('')}</div><button class="exit" hidden>To the Appearance Station</button></div><div class="holo" hidden></div>`,
     door2: () => door('steel keyed', 'APPEARANCE STATION', `<div class="riddle">${RIDDLE.map(l => `<p>${l}</p>`).join('')}</div><div class="slots">${CODE.map(() => '<span></span>').join('')}</div><div class="keys">${Object.keys(G).map(n => `<button data-key="${n}">${mark(n)}<span>${n}</span></button>`).join('')}</div>`),
     bots: () => door('steel', 'ESCAPE PODS', `<p class="order">Defeat all units to proceed</p><div class="botrow">${window.AXIS_FOES.list.map(f => `<div class="bot">${f.art}<b class="dmg"></b><span>${f.name}</span><i class="pips"></i></div>`).join('')}</div>`),
     window: () => '<div class="glass"><canvas></canvas><i class="shut t"></i><i class="shut b"></i></div>',
@@ -149,12 +154,16 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf, quizOf, go }) => {
       opened(3, 'All truths accepted. Welcome to the Battle Station!');
     }
     if (s.screen === 'classes') {
-      const n = Object.keys(s.cls).length, had = was.cls || s.cls;
-      $$('.jar').forEach(j => { const d = s.cls[j.dataset.c]; j.classList.toggle('taken', !!d); $('.mine', j).textContent = d ? 'DIO-' + d : ''; j.querySelectorAll('button').forEach(b => { b.classList.toggle('on', +b.dataset.n === d); b.classList.toggle('else', +b.dataset.n !== d && Object.values(s.cls).includes(+b.dataset.n)); }); });
-      $('.jars').classList.toggle('full', n === 4); $('.count').textContent = `${n} of 4 chosen`;
+      const had = was.cls || s.cls, all = four(s.cls), used = Object.values(s.cls);
+      if (isNew) holo = null;
+      $$('.jar').forEach(j => { const c = j.dataset.c, d = s.cls[c], gone = !d && s.took.includes(c); j.classList.toggle('taken', !!d); j.classList.toggle('gone', gone); $('.mine', j).textContent = d ? 'DIO-' + d : ''; $('.nm', j).textContent = d || gone || s.peek.includes(c) ? 'The ' + c : ''; });
+      $$('.holo .dios button').forEach(b => { const n = +b.dataset.n; b.classList.toggle('on', s.cls[b.dataset.c] === n); b.classList.toggle('else', s.cls[b.dataset.c] !== n && used.includes(n)); });
+      $('.exit').hidden = !all;
       const fresh = Object.entries(s.cls).find(([c, d]) => had[c] !== d);
-      if (fresh && !isNew) { good(); navigator.vibrate?.(120); say(n === 4 ? 'Four upgrades installed! Please proceed to the Appearance Station.' : `Congratulations, DIO\u2011${fresh[1]}! You are The ${fresh[0]}.`, 6000); }
-      if (n < 4) clearTimeout(nextT); else if (Object.keys(had).length < 4) { clearTimeout(nextT); nextT = setTimeout(() => leaveFor('door2'), 5000); } // everyone has one, so on to the next door
+      if (fresh && !isNew) { // the chip leaves the jar and clicks into its robot
+        good(); navigator.vibrate?.(120); say(`Congratulations, DIO\u2011${fresh[1]}! You are The ${fresh[0]}.`, 5000); if (holo) nextT = setTimeout(() => openHolo(null), 900);
+        if (all && !four(had)) setTimeout(() => { if (key && root.dataset.screen === 'classes') say('Four upgrades installed! Please proceed to the Appearance Station.', 7000); }, 3400);
+      }
     }
     if (s.screen === 'door2') {
       const got = [...CODE.slice(0, s.patched), ...s.picks.slice(s.patched)].slice(0, 4);
@@ -213,14 +222,28 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf, quizOf, go }) => {
     const had = s.hands.includes(n); tone(330 + 60 * n, .15, .3, 'triangle', had ? 200 : 0); setPlay({ hands: had ? s.hands.filter(x => x !== n) : [...s.hands, n] });
   });
   root.addEventListener('contextmenu', e => e.preventDefault());
-  root.addEventListener('touchmove', e => { if (!e.target.closest('#pm, .jars')) e.preventDefault(); }, { passive: false });
+  root.addEventListener('touchmove', e => { if (!e.target.closest('#pm, .jars, .card3, .looks')) e.preventDefault(); }, { passive: false });
 
   // One tap moves the ship along: power on, alarm, door 1, jars, door 2, and so on.
   const NEXT = { door1: 'classes', door2: 'door3', door3: 'bots', bots: 'window' };
   let beepT = 0, nextT = 0, shownAt = 0, openAt = 0;
-  const upNext = s => !s.open1 ? 'door1' : Object.keys(s.cls).length < 4 ? 'classes' : !s.open2 ? 'door2' : !s.open3 ? 'door3' : !s.open4 ? 'bots' : 'window';
+  const upNext = s => !s.open1 ? 'door1' : !four(s.cls) ? 'classes' : !s.open2 ? 'door2' : !s.open3 ? 'door3' : !s.open4 ? 'bots' : 'window';
   function leaveFor(screen) { if (!key || root.classList.contains('leaving')) return; const k = key; root.classList.add('leaving'); setTimeout(() => { root.classList.remove('leaving'); if (key === k) go(screen); }, 480); }
   stage.addEventListener('pointerdown', () => { if (sound && ac?.state !== 'running') unlock(); }); // the first tap also turns the sound on
+  // Class Station: tapping a jar opens its hologram.
+  function openHolo(name) {
+    holo = name; const j = window.AXIS_JARS.find(x => x.name === name), h = $('.holo'); clearTimeout(errT);
+    h.hidden = !j; if (!j) return;
+    h.innerHTML = `<div class="card3" style="--c:${j.light}"><button class="hx" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"><path d="M5 5l14 14M19 5 5 19"/></svg></button><div class="tube">${j.art}</div><h3>The ${j.name}</h3><p>${j.text}</p><div class="dios">${[1, 2, 3, 4, 5].map(n => `<button data-act="chip" data-c="${j.name}" data-n="${n}">DIO-${n}</button>`).join('')}</div></div>`;
+    tone(320, .3, .18, 'sine', 760); tone(960, .25, .08, 'sine', 1400, .12);
+    if (!playOf(key).peek.includes(name)) setPlay({ peek: [...playOf(key).peek, name] }); else draw();
+  }
+  stage.addEventListener('click', e => {
+    if (root.dataset.screen !== 'classes') return;
+    const j = e.target.closest('.jar');
+    if (j && !j.classList.contains('gone')) openHolo(j.dataset.c); else if (e.target.closest('.hx') || e.target.classList.contains('holo')) openHolo(null);
+    else if (e.target.closest('.exit')) leaveFor('door2');
+  });
   stage.addEventListener('click', e => {
     if (e.target.closest('button, .hand') || performance.now() - shownAt < 900 || (key !== 's1')) return;
     const s = state(key), scr = s.screen;

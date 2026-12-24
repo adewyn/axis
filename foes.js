@@ -32,6 +32,6 @@ window.AXIS_FOES = (() => {
   ];
   // Classes that hit hard. With one or none of them, every unit has 1 less Health. With four, 1 more.
   const HITTERS = ['Feisty', 'Hidden', 'Charged', 'Shooter', 'Inventor'];
-  const shift = cls => { const c = Object.keys(cls || {}), n = c.filter(x => HITTERS.includes(x)).length; return c.length < 4 ? 0 : n < 2 ? -1 : n === 4 ? 1 : 0; };
+  const shift = cls => { const c = Object.keys(cls || {}).filter(x => cls[x] < 5), n = c.filter(x => HITTERS.includes(x)).length; return c.length < 4 ? 0 : n < 2 ? -1 : n === 4 ? 1 : 0; };
   return { list: list.map(f => ({ ...f, art: svg(f.art) })), shift, health: cls => list.map(f => f.hp + shift(cls)) };
 })();

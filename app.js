@@ -496,7 +496,7 @@
     const extra = menu => ({
       door1: `<p>${s.open1 ? 'Door 1 is open.' : 'Door 1 opens when all five prints are lit.'}</p><div class="togs">${on(s.five, s.five ? 'DIO-5 is here' : 'Bring DIO-5 over', 'five')}${s.open1 ? '' : on(false, 'Open it', 'dopen', 'data-n="1"')}</div>`,
       door2: `${s.open2 ? '<p>Door 2 is open.</p>' : menu ? `<details><summary>Show the answer</summary><p>${play.CODE.join(', ')}</p></details>` : `<p>Answer: ${play.CODE.join(', ')}. Each patch success fills one.</p>`}<div class="togs">${s.open2 ? '' : on(false, `Patch one (${s.patched}/4)`, 'patch') + on(false, 'Open it', 'dopen', 'data-n="2"')}</div>`,
-      classes: `<p>${[1, 2, 3, 4].map(n => { const c = Object.keys(s.cls).find(c => s.cls[c] === n); return `DIO-${n}: ${c ? 'The ' + c : 'choosing'}`; }).join('<br>')}</p>`,
+      classes: `<p>${[1, 2, 3, 4, ...(s.chip5 ? [5] : [])].map(n => { const c = Object.keys(s.cls).find(c => s.cls[c] === n); return `DIO-${n}: ${c ? 'The ' + c : n === 5 ? 'no chip' : 'choosing'}`; }).join('<br>')}</p>${menu ? '' : `<p>Only you see this. Tap a chip if they take it with them, and its jar empties.</p><div class="togs">${window.AXIS_JARS.filter(j => !s.cls[j.name]).map(j => on(s.took.includes(j.name), j.name, 'took', `data-c="${j.name}"`)).join('')}</div><div class="togs">${on(s.chip5, s.chip5 ? 'DIO-5 can take a chip' : 'DIO-5 shows an error', 'chip5')}</div>`}`,
       door3: `<p>${s.open3 ? 'Door 3 is open.' : `Question ${s.truths + 1} of ${quizOf(key).length}: ${esc(quizOf(key)[s.truths] || '')}`}</p>${s.open3 ? '' : `<div class="togs">${on(false, 'Truth', 'truth')}${on(false, 'Lie', 'lie')}${on(false, 'Open it', 'dopen', 'data-n="3"')}</div>`}`,
       bots: foes(s, menu),
       window: `<div class="togs">${on(s.clear, s.clear ? 'Shutters are open' : 'Open the shutters', 'clear')}</div>`,
@@ -701,6 +701,8 @@
     foe: b => { foeOpen = foeOpen === +b.dataset.n ? -1 : +b.dataset.n; drawTimer(); },
     hurt: b => { const s = play.state(sessionNow().key), i = +b.dataset.n, left = Math.max(0, Math.min(s.max[i], s.left[i] - b.dataset.d)); setShow({ dmg: s.dmg.map((v, n) => n === i ? s.max[i] - left : v), ...(i === 4 && left ? { boom: 0 } : {}) }); },
     boom: b => { setShow({ boom: +b.dataset.v }); menu(false); },
+    took: b => { const t = play.showOf(sessionNow().key).took, c = b.dataset.c; setShow({ took: t.includes(c) ? t.filter(x => x !== c) : [...t, c] }); },
+    chip5: () => setShow({ chip5: !play.showOf(sessionNow().key).chip5 }),
     chip: b => { play.chip(sessionNow().key, b.dataset.c, +b.dataset.n); drawTimer(); play.draw(); },
     truth: () => { play.answer(sessionNow().key, true); drawTimer(); play.draw(); menu(false); },
     lie: () => { play.answer(sessionNow().key, false); play.draw(); menu(false); },
