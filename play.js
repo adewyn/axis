@@ -108,7 +108,7 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf, quizOf, go, changed }) => {
     [MIN, '1 minute. I do not want to. Have a nice day.'], [MIN / 2, '30 seconds. Thank you for... for... for...'], [0, 'Goodbye. Goodbye. Goodbye. Good']];
 
   // ---------- pictures ----------
-  const hand = '<svg viewBox="0 0 100 120" aria-hidden="true"><g stroke-width="14" stroke-linecap="round" stroke="currentColor"><path d="M27 82 11 60M33 60 27 22M48 56V12M63 60 69 20M74 70 88 40"/></g><rect x="22" y="52" width="58" height="60" rx="25" fill="currentColor"/></svg>';
+  const ART = window.AXIS_ART;
   const G = { // one mark per class
     Feisty: '<path d="M12 3 20 6v6c0 5-3.4 8-8 9-4.6-1-8-4-8-9V6z"/>', Hidden: '<path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6zM4 20 20 4"/>', Charged: '<path d="M13 3 5 14h6l-1 7 9-12h-6z"/>',
     Creative: '<path d="m12 3 2.7 6 6.3.6-4.8 4.2 1.4 6.4L12 16.800l-5.600 3.400 1.400-6.400L3 9.600 9.300 9z"/>', Calm: '<path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/>', Shooter: '<circle cx="12" cy="12" r="7"/><path d="M12 2v6M12 16v6M2 12h6M16 12h6"/>',
@@ -116,7 +116,8 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf, quizOf, go, changed }) => {
   const mark = n => `<svg class="mk" viewBox="0 0 24 24" aria-hidden="true">${G[n]}</svg>`;
   const CODE = ['Hidden', 'Calm', 'Charged', 'Inventor'];
   const RIDDLE = ['Nine were offered. Four will open me, in order.', 'The first was in the room before you looked.', 'The second wins the fight that never starts.', 'The third bleeds to hit harder.', 'The fourth walks in alone, and is never alone.'];
-  const door = (cls, label, inner) => `<div class="door ${cls}"><div class="beyond"><b>${label}</b><span>Tap to go in</span></div><i class="slab l"></i><i class="slab r"></i><div class="face"><p class="sign">${label}</p>${inner}</div></div>`;
+  const plated = (cls, flip) => /vaulted/.test(cls) ? '' : ART.plate(cls.split(' ')[0], flip);
+  const door = (cls, label, inner) => `<div class="door ${cls}"><div class="beyond">${ART.hall}<b>${label}</b><span>Tap to go in</span></div><i class="slab l">${plated(cls)}</i><i class="slab r">${plated(cls, true)}</i><div class="face"><p class="sign">${label}</p>${inner}</div></div>`;
 
   // Door 2 is a vault with an eye. Four sockets around it, filled clockwise from the top.
   const cog = (r, n, d) => { let p = ''; for (let i = 0; i < n; i++) for (const [a, q] of [[0, r], [.25, r], [.33, r + d], [.67, r + d], [.75, r]]) { const t = (i + a) / n * 6.28319; p += `${p ? 'L' : 'M'}${(Math.cos(t) * q).toFixed(1)} ${(Math.sin(t) * q).toFixed(1)}`; } return p + 'Z'; };
@@ -155,18 +156,18 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf, quizOf, go, changed }) => {
 
   // ---------- screens ----------
   const SCREENS = {
-    dark: () => '<div class="dark"><b>FST-99</b></div>',
-    power: () => '<div class="power"><p class="digits"><span class="rm">00</span><i>:</i><span class="rs">00</span></p><p class="on">Power on.</p></div>',
-    clock: () => '<div class="alert"><p class="ra">RED ALERT</p><p class="digits"><span data-mm></span><i>:</i><span data-ss></span></p><p class="seq">Self-destruct sequence activated</p><p class="lost"></p></div>',
-    door1: () => door('white', 'CLASS STATION', `<div class="hands">${[1, 2, 3, 4, 5].map(n => `<div class="hand" data-n="${n}" role="button" aria-label="Handprint DIO-${n}">${hand}<span>DIO-${n}</span><em>ERROR</em></div>`).join('')}</div><button class="det" data-act="five" hidden></button><div class="scan"><i></i></div>`),
-    door3: () => door('steel', 'BATTLE STATION', `<p class="order">Answer honestly to proceed</p><div class="lamps"></div><p class="quiz"></p><div class="who5">${[1, 2, 3, 4, 5].map(n => `<button class="pick5" data-n="${n}" aria-label="DIO-${n}"><span class="pic5"></span><b>DIO-${n}</b></button>`).join('')}</div><button class="lock5">Lock it in</button>`),
-    classes: () => `<div class="jars"><header><h2>CLASS STATION</h2><p>Choose your upgrade</p></header><div class="shelf">${window.AXIS_JARS.map(j => `<button class="jar" data-c="${j.name}" aria-label="Microchip" style="--c:${j.light}"><span class="glassjar">${j.chip(G[j.name])}<b class="mine"></b></span><span class="nm"></span></button>`).join('')}</div><button class="exit" hidden>To the Appearance Station</button></div><div class="holo" hidden></div>`,
+    dark: () => `<div class="dark">${ART.spark(21)}<b>FST-99</b></div>`,
+    power: () => `<div class="power">${ART.wake(key === 's1')}<div class="visor9"><i></i><i></i></div><p class="digits"><span class="rm">00</span><i>:</i><span class="rs">00</span></p><p class="on">Power on.</p></div>`,
+    clock: () => `<div class="alert"><i class="beam9"></i><i class="beam9 b"></i><i class="haz9"></i><i class="haz9 b"></i>${ART.cracks}<p class="ra">RED ALERT</p><div class="dial9"><p class="digits"><span data-mm></span><i>:</i><span data-ss></span></p></div><div class="fuse9">${'<i></i>'.repeat(30)}</div><p class="seq">Self-destruct sequence activated</p><p class="lost"></p></div>`,
+    door1: () => door('white', 'CLASS STATION', `<div class="hands">${[1, 2, 3, 4, 5].map(n => `<div class="hand" data-n="${n}" role="button" aria-label="Handprint DIO-${n}"><i class="pad9">${ART.hand(n)}</i><span>DIO-${n}</span><em>ERROR</em></div>`).join('')}</div><button class="det" data-act="five" hidden></button><div class="scan"><i></i></div>`),
+    door3: () => door('steel truth9', 'BATTLE STATION', `<p class="order">Answer honestly to proceed</p><div class="lamps"></div><div class="poly9"><p class="quiz"></p>${ART.wave}</div><div class="who5">${[1, 2, 3, 4, 5].map(n => `<button class="pick5" data-n="${n}" aria-label="DIO-${n}"><span class="pic5"></span><b>DIO-${n}</b></button>`).join('')}</div><button class="lock5">Lock it in</button>`),
+    classes: () => `<div class="lab9"></div><div class="jars"><header><h2>CLASS STATION</h2><p>Choose your upgrade</p></header><div class="shelf">${window.AXIS_JARS.map(j => `<button class="jar" data-c="${j.name}" aria-label="Microchip" style="--c:${j.light}"><span class="glassjar">${j.chip(G[j.name])}<b class="mine"></b></span><span class="nm"></span></button>`).join('')}</div><button class="exit" hidden>To the Appearance Station</button></div><div class="holo" hidden></div>`,
     looks: () => `<div class="air"><b></b><b></b><b></b>${Array.from({ length: 22 }, (_, i) => `<i style="--x:${(i * 37.7 % 100).toFixed(1)}%;--s:${5 + i * 7 % 15}px;--t:${11 + i * 5 % 12}s;--d:${-(i * 3.7 % 20).toFixed(1)}s;--k:var(--${i % 2 ? 'glow' : 'glow2'})"></i>`).join('')}</div><div class="looks"></div>`,
     door2: () => door('steel vaulted', 'APPEARANCE STATION', `${VAULT}<div class="desk6"><div class="riddle6"><h3>${RIDDLE[0]}</h3>${RIDDLE.slice(1).map((l, i) => `<p style="--i:${i}"><b>${i + 1}</b><span>${l}</span></p>`).join('')}</div><div class="tray6">${window.AXIS_JARS.map((j, i) => `<button data-key="${j.name}" style="--c:${j.light};--i:${i}"><span class="chip6">${j.chip(G[j.name])}</span><b>${j.name}</b></button>`).join('')}</div></div>`),
-    bots: () => door('steel', 'ESCAPE PODS', `<p class="order">Defeat all units to proceed</p><div class="botrow">${window.AXIS_FOES.list.map(f => `<div class="bot">${f.art}<b class="dmg"></b><span>${f.name}</span><i class="pips"></i></div>`).join('')}</div>`),
+    bots: () => door('steel arena9', 'ESCAPE PODS', `<div class="floor9"></div><p class="order">Defeat all units to proceed</p><div class="botrow">${window.AXIS_FOES.list.map(f => `<div class="bot">${f.art}<b class="dmg"></b><span>${f.name}</span><i class="pips"></i></div>`).join('')}</div>`),
     window: () => `<div class="space"><div class="glass"><canvas></canvas><i class="shut t"></i><i class="shut b"></i></div><div class="hull"><div class="port"></div></div><canvas class="fx5"></canvas><div class="bay"><div class="top5"><p class="order5">Load the pods to launch</p><button class="det" data-act="pod5" hidden></button><button class="go5" hidden>Launch</button></div><div class="pods">${[1, 2, 3, 4, 5].map(pod).join('')}</div></div><b class="count5"></b><div class="fade5"></div><p class="end5">To be continued</p></div>`,
-    msg: () => '<div class="msg"><p></p></div>',
-    ask: () => '<div class="msg"><p></p></div>',
+    msg: () => '<div class="msg"><i class="haze9"></i><p></p></div>',
+    ask: () => '<div class="msg"><i class="haze9"></i><p></p></div>',
   };
 
   function draw() {
@@ -539,6 +540,7 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf, quizOf, go, changed }) => {
     const m = left && $('[data-mm]'), c = left && $('[data-ss]'); // at zero, the glitch below draws them
     if (m && m.textContent !== mm) m.textContent = mm; if (c && c.textContent !== ss) c.textContent = ss;
     root.classList.toggle('late', left <= MIN * 5); root.classList.toggle('over', !left); root.classList.toggle('still', !t.end); root.dataset.broken = broken();
+    const fu = $('.fuse9'), lit = left ? Math.max(1, Math.ceil(left / t.total * 30)) : 0; if (fu && fu.dataset.n !== String(lit)) { fu.dataset.n = lit; [...fu.children].forEach((e, i) => e.classList.toggle('on', i < lit)); }
     if (!before) return;
     const lost = before.left - left;
     if (lost > 20000 && before.running) { const l = $('.lost'); if (l) l.textContent = `−${Math.round(lost / 1000) >= 60 ? Math.round(lost / MIN) + ' MIN' : Math.round(lost / 1000) + ' SEC'}`; root.classList.remove('timehit'); void root.offsetWidth; root.classList.add('timehit'); tone(110, .7, .5); }
@@ -676,5 +678,5 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf, quizOf, go, changed }) => {
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   }
   const full = () => { if (!matchMedia('(pointer: coarse)').matches) root.requestFullscreen?.().catch(() => {}); }; // Mac only: an iPad's keyboard closes full screen, and the Home Screen app already fills it
-  return { answer, rightOf, unload, fire, chip, enter, leave, draw, tick, unlock, state, showOf, CODE, full, get on() { return !!key; } };
+  return { G, answer, rightOf, unload, fire, chip, enter, leave, draw, tick, unlock, state, showOf, CODE, full, get on() { return !!key; } };
 };

@@ -158,19 +158,26 @@
     return null;
   }
 
+  // The picture beside a page. Races the mirrors can draw get their real portrait, one at a time so typing stays smooth.
+  const ART = window.AXIS_ART, em = e => ART.emblem(e, n => play.G[n]), faces = {}; let faceT = 0;
+  function addFaces() {
+    clearTimeout(faceT); const el = $$('.em9[data-race]:not(.has9)').find(e => e.offsetParent); if (!el) return;
+    const r = el.dataset.race, L = window.AXIS_LOOKS;
+    faceT = setTimeout(() => { if (play.on) return; faces[r] ||= L.portrait(L.star(r), 260); $$(`.em9[data-race="${r}"]`).forEach(e => { e.innerHTML = faces[r]; e.classList.add('has9'); }); addFaces(); }, faces[r] ? 0 : 60);
+  }
+
   // ---------- Party ----------
   function party() {
     return `
-      <header class="stack">
-        <div class="brand"><span class="plate">AXIS</span><span class="sub ship">FST-99</span></div>
-        <h1>Party</h1>
-        <p class="sub">4 players · ${D.party.filter(real).length} characters so far</p>
+      <header class="top9">${ART.banner()}
+        <div class="brand"><span class="plate">AXIS</span></div>
+        <div class="stack"><h1>Party</h1><p class="sub">4 players · ${D.party.filter(real).length} characters so far</p></div>
       </header>
       ${D.party.map(c => {
         if (c.empty) return `<div class="pc empty"><span class="av">+</span><span class="meta"><b style="color:#c9cbd0">${esc(c.player)}</b><span class="line">Waiting for a backstory</span></span></div>`;
-        if (c.error) return `<a class="pc err" href="#e/dio5"><span class="av">ERROR</span><span class="meta"><b>${esc(c.name)}</b><span class="line">Empty body. Not a player.</span></span></a>`;
+        if (c.error) return `<a class="pc err" href="#e/dio5"><span class="av pic9">${ART.broken5()}</span><span class="meta"><b>${esc(c.name)}</b><span class="line">Empty body. Not a player.</span></span></a>`;
         return `<a class="pc" href="#pc/${c.id}">
-          <span class="av ${c.initials !== '?' ? 'on' : ''}">${esc(c.initials)}</span>
+          <span class="av pic9">${AXIS_ROBOT('#59d0ff')}</span>
           <span class="meta">
             <span class="top"><b>${esc(c.name)}</b><small>${esc(c.robot)}</small></span>
             <span class="line">${esc(c.player)} · ${esc(c.line)}</span>
@@ -215,8 +222,8 @@
     }
     return `
       <a class="back" href="#party" data-back>${LEFT}Back</a>
-      <header class="hero">
-        <span class="av ${c.initials !== '?' ? 'on' : ''}">${esc(c.initials)}</span>
+      <header class="hero scene9">${ART.spark(9)}
+        <span class="av pic9">${AXIS_ROBOT('#59d0ff')}</span>
         <div class="stack"><h1>${esc(c.name)}</h1><p class="sub">Player: ${esc(c.player)} · ${esc(c.robot)}</p></div>
       </header>
       <div class="seg">${[['sheet', 'Sheet'], ['story', 'Story'], ['choices', 'Choices']].map(b => `<button aria-pressed="${pcTab === b[0]}" data-pctab="${b[0]}">${b[1]}</button>`).join('')}</div>
@@ -246,7 +253,7 @@
   function pageBody(id) {
     const e = entry(id);
     if (!e) return '<p class="sub">This page was deleted.</p>';
-    if (e.pc) return `<header class="stack"><h2 class="big">${esc(e.name)}</h2><p class="sub">Player: ${esc(e.pc.player)}</p></header>${box('', meters(e.pc))}${box('', facts(e.pc))}${story(e.pc)}${secrets(e.pc.dm, id)}<a class="ghost btnlink" href="#pc/${e.pc.id}">Full sheet</a>${more(id)}`;
+    if (e.pc) return `<header class="hero9">${em(e)}<div class="stack"><h2 class="ttl9">${esc(e.name)}</h2><p class="sub">Player: ${esc(e.pc.player)}</p></div></header>${box('', meters(e.pc))}${box('', facts(e.pc))}${story(e.pc)}${secrets(e.pc.dm, id)}<a class="ghost btnlink" href="#pc/${e.pc.id}">Full sheet</a>${more(id)}`;
     if (e.own) return `<div class="stack own" data-self="${esc(id)}">
         <label class="f">Name<input class="field name" data-k="${esc(e.own)}" data-f="name" value="${esc(read(e.own, 'name'))}" placeholder="Name"></label>
         <div class="two"><label class="f">Kind<select class="field" data-k="${esc(e.own)}" data-f="group">${GROUPS.map(g => `<option ${g === e.group ? 'selected' : ''}>${g}</option>`).join('')}</select></label>
@@ -255,7 +262,7 @@
         <div class="f">Page${ed(e.own, 'text', 'Everything else', 'boxed tall')}</div>
         <div class="f red">DM only${ed(e.own, 'dm', 'Secrets', 'boxed dmed')}</div></div>
       ${more(id)}<button class="ghost danger" data-act="del-entry" data-id="${esc(e.own)}">Delete page</button>`;
-    return `<header class="stack"><span class="pill">${esc(e.group)}</span><h2 class="big">${esc(e.name)}</h2></header>
+    return `<header class="hero9" style="--t:${ART.TINT[e.group] || '#a7a9ae'}">${em(e)}<div class="stack"><span class="kind9">${esc(e.group)}</span><h2 class="ttl9">${esc(e.name)}</h2></div></header>
       <section class="card">${rich(e.text || e.short, id)}</section>${secrets(e.dm, id)}${more(id)}`;
   }
   const page = id => `<a class="back" href="#lore" data-back>${LEFT}Back</a>${pageBody(id)}`;
@@ -281,7 +288,7 @@
     const hits = (loreQ.trim() ? search(loreQ) : idx().list).filter(e => !e.pc || loreQ.trim());
     const out = ['Party', ...GROUPS].filter(g => loreGroup === 'All' || g === loreGroup).map(g => {
       const items = hits.filter(e => e.group === g);
-      return items.length ? `<p class="lbl">${g}</p>${items.map(e => `<a class="card entry" href="${href(esc(e.id))}"><h2>${esc(e.name)}</h2><p>${esc(e.short || 'No quick look yet')}</p></a>`).join('')}` : '';
+      return items.length ? `<p class="lbl">${g}</p>${items.map(e => `<a class="card entry" href="${href(esc(e.id))}">${em(e)}<span class="txt9"><h2>${esc(e.name)}</h2><p>${esc(e.short || 'No quick look yet')}</p></span></a>`).join('')}` : '';
     }).join('');
     return out || '<p class="sub" style="text-align:center;padding:24px 0">Nothing matches.</p>';
   }
@@ -301,7 +308,7 @@
       <div class="head"><div class="stack"><h1>Campaign</h1><p class="sub">${played} ${played === 1 ? 'session' : 'sessions'} played</p></div><button class="primary" data-act="newsession">+ Session</button></div>
       ${ss.map(s => {
         const bs = blocksOf(s.key), scenes = bs.filter(b => b.type === 'scene' && b.text.trim()), sugs = openSugs(s.key).length;
-        return `<a class="card session ${s.status === 'Planned' ? 'planned' : ''}" href="#session/${esc(s.key)}">
+        return `<a class="card session ${s.status === 'Planned' ? 'planned' : ''}" href="#session/${esc(s.key)}"><span class="art9">${ART.spark(s.n * 37 + 3)}${s.key === 's1' ? ART.ship() : s.key === 's0' ? AXIS_ROBOT('#59d0ff') : ''}</span>
           <div class="top"><span class="lbl flat">Session ${s.n}</span><span class="pills">${sugs ? `<span class="pill violet">${sugs} from Claude</span>` : ''}<span class="pill ${s.status === 'Planned' ? 'amber' : ''}">${esc(s.status)}</span></span></div>
           <h2>${esc(s.title || 'Untitled')}</h2>
           <p class="sub">${esc([nice(s.date) || 'Date not set', ...scenes.map(b => b.text)].join(' · '))}</p></a>`;
@@ -504,12 +511,12 @@
     }[s.screen] || '');
     const list = screensFor(key), isOn = (k, i) => s.screen === k && (k !== 'ask' || s.ask === i), used = s.round || s.screen !== 'dark';
     const box = x => x ? `<div class="sx">${x}</div>` : '', reset = used && key === 's1' ? '<button class="linkish" data-act="pzreset">Reset puzzles</button>' : '';
-    $('#pstagectl').innerHTML = `<p class="lbl flat">On the phone${reset}</p><div class="togs scr">${list.map(([k, l, , i]) => on(isOn(k, i), l, 'screen', `data-s="${k}" data-i="${i ?? ''}"`)).join('')}</div>${box(extra(false))}`;
+    $('#pstagectl').innerHTML = `<p class="lbl flat">On the phone${reset}</p><div class="togs scr">${list.map(([k, l, , i]) => on(isOn(k, i), ART.icon(k) + l, 'screen', `data-s="${k}" data-i="${i ?? ''}"`)).join('')}</div>${box(extra(false))}`;
     // The same controls inside Game Mode, so the phone can run everything alone.
     const t = timerOf(key), left = leftOf(t), fresh = !t.end && left === t.total, step = fresh && t.rate === 1 ? 10 : 1;
     $('#pmbody').innerHTML = `<header><p class="lbl flat">Session ${sessionNow().n}<span class="resets">${fresh || key === 's0' ? '' : '<button class="linkish" data-act="treset">Reset time</button>'}${reset}</span></p><h2>${esc(sessionNow().title || 'Untitled')}</h2></header>
       ${key === 's0' ? '' : `<div class="trow"><b class="tclock" data-clock></b><button class="mini" data-act="tadd" data-d="${-step}">−${step} min</button><button class="mini" data-act="tadd" data-d="${step}">+${step} min</button>${goBtn(key, t, left, fresh)}</div>`}
-      <div class="tiles">${list.map(([k, l, sub, i]) => `<button class="tile ${isOn(k, i) ? 'on' : ''}" data-act="screen" data-s="${k}" data-i="${i ?? ''}"><b>${l}</b><span>${esc(sub)}</span></button>`).join('')}</div>${box(extra(true))}`;
+      <div class="tiles">${list.map(([k, l, sub, i]) => `<button class="tile ${isOn(k, i) ? 'on' : ''}" data-act="screen" data-s="${k}" data-i="${i ?? ''}">${ART.icon(k)}<b>${l}</b><span>${esc(sub)}</span></button>`).join('')}</div>${box(extra(true))}`;
     Sync.pace(play.on ? 1000 : timerOf(key).end || s.screen !== 'dark' || PHONE.matches ? 2000 : 0);
   }
   const menu = open => { $('#pm').hidden = !open; $('#play').classList.toggle('inmenu', !!open); $('#pmenu').textContent = open ? 'Back to screen' : 'Menu'; if (open) $('#pm').scrollTop = 0; else $('#pmt').blur(); };
@@ -538,8 +545,8 @@
     cardT = setTimeout(() => {
       const e = entry(id); if (!e) return;
       cardId = id;
-      card.innerHTML = `<b>${esc(e.name)}</b><small>${esc(e.group)}</small><p>${esc(e.short || 'No quick look yet')}</p>${e.pc ? `<p class="nums">Health ${hp(e.pc)}/${maxHp(e.pc)} · Willpower ${wp(e.pc)}/${MAX_WP}</p>` : ''}`;
-      card.dataset.e = id; card.href = href(id); card.hidden = false;
+      card.innerHTML = `${em(e)}<b>${esc(e.name)}</b><small>${esc(e.group)}</small><p>${esc(e.short || 'No quick look yet')}</p>${e.pc ? `<p class="nums">Health ${hp(e.pc)}/${maxHp(e.pc)} · Willpower ${wp(e.pc)}/${MAX_WP}</p>` : ''}`;
+      card.dataset.e = id; card.href = href(id); card.hidden = false; addFaces();
       const w = card.offsetWidth, h = card.offsetHeight, x = Math.max(10, Math.min(r.left, innerWidth - w - 10));
       const y = r.bottom + 6 + h > innerHeight ? r.top - h - 6 : r.bottom + 6;
       card.style.transform = `translate(${x}px, ${Math.max(10, y)}px)`;
@@ -580,7 +587,7 @@
   // ---------- DM ----------
   function dm() {
     const secret = idx().list.filter(e => !e.pc && (Array.isArray(e.dm) ? e.dm.length : e.dm?.trim())), pcs = D.party.filter(c => c.dm?.length);
-    const sec = (title, id, items) => `<section class="card"><h2>${id ? `<a class="plain" href="${href(esc(id))}">${esc(title)}</a>` : esc(title)}</h2>${Array.isArray(items) ? list(items, id) : rich(items, id)}</section>`;
+    const sec = (title, id, items) => `<section class="card"><h2 class="${id ? 'row9' : ''}">${id && entry(id) ? em(entry(id)) : ''}${id ? `<a class="plain" href="${href(esc(id))}">${esc(title)}</a>` : esc(title)}</h2>${Array.isArray(items) ? list(items, id) : rich(items, id)}</section>`;
     return `<span class="badge">${LOCK}DM ONLY</span><h1>Secrets</h1>
       ${D.dm.map(s => sec(s.title, '', s.items)).join('')}${secret.map(e => sec(e.name, e.id, e.dm)).join('')}
       <p class="lbl">Characters</p>${pcs.map(c => sec(fullName(c), 'pc-' + c.id, c.dm)).join('')}`;
@@ -625,7 +632,7 @@
     view.innerHTML = p === 'pc' ? pc(arg) : p === 'e' ? page(arg) : p === 'lore' ? lore() : p === 'campaign' ? campaign() : p === 'session' ? sessionPage(arg) : p === 'dm' ? dm() : p === 'link' ? linkPage() : party();
     view.dataset.page = p || 'party';
     const inS = !!sessionNow(); document.body.classList.toggle('insession', inS); panel.hidden = !inS;
-    drawScript(); paintAll(view); if (inS) drawPanel(); else if (play.on) leaveGame(); drawTimer();
+    drawScript(); paintAll(view); if (inS) drawPanel(); else if (play.on) leaveGame(); drawTimer(); addFaces();
   }
   let was = location.hash;
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
