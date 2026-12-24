@@ -6,9 +6,9 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf, quizOf, go }) => {
   let key = null, built = '', seen = {}, stop = null;
 
   // ---------- what's going on ----------
-  const showOf = k => ({ screen: 'dark', five: false, patched: 0, bots: [0, 0, 0, 0, 0], open1: false, open2: false, clear: false, msg: '', said: 0, round: 0, ...get('show:' + k) });
+  const showOf = k => ({ screen: 'dark', five: false, patched: 0, dmg: [0, 0, 0, 0, 0], boom: 0, open1: false, open2: false, clear: false, msg: '', said: 0, round: 0, ...get('show:' + k) });
   const playOf = k => { const p = get('play:' + k), r = showOf(k).round; return { open1: false, open2: false, picks: [], hands: [], asked: false, cls: {}, truths: 0, lie: 0, ...(p && p.round === r ? p : { round: r }) }; };
-  const state = k => { const s = showOf(k), p = playOf(k); return { ...s, picks: p.picks, hands: p.hands, cls: p.cls, asked: p.asked, truths: p.truths, lie: p.lie, open3: !!s.open3 || p.truths >= quizOf(k).length, open1: s.open1 || p.open1, open2: s.open2 || p.open2, open4: s.bots.every(Boolean) }; };
+  const state = k => { const s = showOf(k), p = playOf(k), max = window.AXIS_FOES.health(p.cls), left = max.map((m, i) => Math.max(0, m - (s.dmg[i] || 0))); return { ...s, picks: p.picks, hands: p.hands, cls: p.cls, asked: p.asked, truths: p.truths, lie: p.lie, open3: !!s.open3 || p.truths >= quizOf(k).length, open1: s.open1 || p.open1, open2: s.open2 || p.open2, max, left, armed: !left[4] && !s.boom, open4: !!s.boom && !left.some(Boolean) }; };
   const setPlay = change => { put('play:' + key, { ...playOf(key), ...change }); draw(); };
   const chip = (k, name, n) => { // class station: one chip each, one robot per chip. Tapping it again takes it back.
     const was = playOf(k).cls, cls = Object.fromEntries(Object.entries(was).filter(([c, d]) => c !== name && d !== n));
@@ -93,7 +93,6 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf, quizOf, go }) => {
 
   // ---------- pictures ----------
   const hand = '<svg viewBox="0 0 100 120" aria-hidden="true"><g stroke-width="14" stroke-linecap="round" stroke="currentColor"><path d="M27 82 11 60M33 60 27 22M48 56V12M63 60 69 20M74 70 88 40"/></g><rect x="22" y="52" width="58" height="60" rx="25" fill="currentColor"/></svg>';
-  const bot = '<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 14V4M44 4h12" stroke="#6d7480" stroke-width="4" stroke-linecap="round"/><path d="M20 40Q20 14 50 14T80 40V62Q80 84 50 88 20 84 20 62Z" fill="#c9ced6"/><path d="M27 42Q27 30 50 30T73 42V56Q73 68 50 68T27 56Z" fill="#14161a"/><path d="M12 44v18M88 44v18" stroke="#6d7480" stroke-width="7" stroke-linecap="round"/><g class="eye"><circle cx="50" cy="49" r="11" fill="#ff3b28"/><circle cx="50" cy="49" r="5" fill="#ffd7d0"/></g><g class="dead" stroke="#6d7480" stroke-width="5" stroke-linecap="round"><path d="M42 41 58 57M58 41 42 57"/><path d="M62 16 54 27 63 33" fill="none" stroke="#14161a" stroke-width="3"/></g></svg>';
   const G = { // one mark per class
     Feisty: '<path d="M12 3 20 6v6c0 5-3.4 8-8 9-4.6-1-8-4-8-9V6z"/>', Hidden: '<path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6zM4 20 20 4"/>', Charged: '<path d="M13 3 5 14h6l-1 7 9-12h-6z"/>',
     Creative: '<path d="m12 3 2.7 6 6.3.6-4.8 4.2 1.4 6.4L12 16.800l-5.600 3.400 1.400-6.400L3 9.600 9.300 9z"/>', Calm: '<path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0"/>', Shooter: '<circle cx="12" cy="12" r="7"/><path d="M12 2v6M12 16v6M2 12h6M16 12h6"/>',
@@ -112,7 +111,7 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf, quizOf, go }) => {
     door3: () => door('steel', 'BATTLE STATION', '<p class="order">Tell the truth to proceed</p><div class="lamps"></div><p class="quiz"></p><div class="judge"><button data-act="truth">TRUTH</button><button data-act="lie">LIE</button></div>'),
     classes: () => `<div class="jars"><header><h2>CLASS STATION</h2><p>Choose your upgrade</p><p class="count"></p></header>${window.AXIS_JARS.map(j => `<section class="jar" data-c="${j.name}"><div class="tube">${j.art}<b class="mine"></b></div><h3>The ${j.name}</h3><p>${j.text}</p><div class="dios">${[1, 2, 3, 4].map(n => `<button data-act="chip" data-c="${j.name}" data-n="${n}">DIO-${n}</button>`).join('')}</div></section>`).join('')}</div>`,
     door2: () => door('steel keyed', 'APPEARANCE STATION', `<div class="riddle">${RIDDLE.map(l => `<p>${l}</p>`).join('')}</div><div class="slots">${CODE.map(() => '<span></span>').join('')}</div><div class="keys">${Object.keys(G).map(n => `<button data-key="${n}">${mark(n)}<span>${n}</span></button>`).join('')}</div>`),
-    bots: () => door('steel', 'ESCAPE PODS', `<p class="order">Defeat all units to proceed</p><div class="botrow">${[1, 2, 3, 4, 5].map(n => `<button class="bot" data-act="botdown" data-n="${n - 1}">${bot}<span>UNIT ${n}</span></button>`).join('')}</div>`),
+    bots: () => door('steel', 'ESCAPE PODS', `<p class="order">Defeat all units to proceed</p><div class="botrow">${window.AXIS_FOES.list.map(f => `<div class="bot">${f.art}<b class="dmg"></b><span>${f.name}</span><i class="pips"></i></div>`).join('')}</div>`),
     window: () => '<div class="glass"><canvas></canvas><i class="shut t"></i><i class="shut b"></i></div>',
     msg: () => '<div class="msg"><p></p></div>',
     ask: () => '<div class="msg"><p></p></div>',
@@ -123,7 +122,7 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf, quizOf, go }) => {
     const s = state(key), want = `${key}/${s.screen}/${s.round}/${/window|power/.test(s.screen) ? s.t : ''}`, t = timerOf(key), fresh = !t.end && leftOf(t) === t.total;
     const isNew = built !== want;
     if (isNew) {
-      stop?.(); stop = null; clearTimeout(nextT); shownAt = performance.now(); openAt = 0; root.classList.remove('leaving'); stage.classList.remove('arrive'); void stage.offsetWidth; stage.classList.add('arrive'); built = want; seen = {}; holdT = 0;
+      stop?.(); stop = null; clearTimeout(nextT); clearInterval(beepT); beepT = 0; stage.classList.remove('blast'); shownAt = performance.now(); openAt = 0; root.classList.remove('leaving'); stage.classList.remove('arrive'); void stage.offsetWidth; stage.classList.add('arrive'); built = want; seen = {}; holdT = 0;
       stage.innerHTML = (SCREENS[s.screen] || SCREENS.dark)(); root.dataset.screen = s.screen;
       if (s.screen === 'window') { // the shutters slide open the moment the DM picks it
         const end = planet($('canvas'), () => true, true), slow = s.clear && Date.now() - s.t < 6000, T = slow && setTimeout(() => { $('.glass')?.classList.add('open'); shutters(); }, 900);
@@ -165,13 +164,30 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf, quizOf, go }) => {
       opened(2, 'Patch complete. Welcome to the Appearance Station!');
     }
     if (s.screen === 'bots') {
-      $$('.bot').forEach((e, i) => { const down = !!s.bots[i]; if (down && !e.classList.contains('down') && !isNew) { tone(400, .8, .16, 'sawtooth', 40); if (!s.open4) say(`Unit ${i + 1} offline.`, 4000); } if (!down && e.classList.contains('down')) line = lineEl.textContent = ''; e.classList.toggle('down', down); });
+      const had = was.left || s.left;
+      $$('.bot').forEach((e, i) => {
+        const left = s.left[i], armed = i === 4 && s.armed, lost = had[i] - left;
+        $('.pips', e).innerHTML = s.max.slice(i, i + 1).map(m => Array.from({ length: m }, (_, n) => `<i class="${n < left ? 'on' : ''}"></i>`).join(''))[0];
+        e.classList.toggle('down', !left && !armed); e.classList.toggle('armed', armed); e.classList.toggle('low', left === 1);
+        if (isNew || !lost) return;
+        const n = $('.dmg', e); n.textContent = lost > 0 ? `\u2212${lost}` : `+${-lost}`; n.classList.toggle('up', lost < 0);
+        e.classList.remove('hit', 'heal'); void e.offsetWidth; e.classList.add(lost > 0 ? 'hit' : 'heal');
+        if (lost > 0) { tone(150, .28, .5, 'sawtooth', 45); tone(900, .07, .2, 'square', 200); navigator.vibrate?.(80); } else { tone(420, .16, .25, 'triangle', 640); tone(640, .2, .25, 'triangle', 900, .14); }
+        if (!left && !s.open4) { tone(400, .8, .16, 'sawtooth', 40, .2); say(armed ? 'Warning. Popper is about to pop.' : `${window.AXIS_FOES.list[i].name} is offline.`, 4500); }
+        else if (left && !had[i]) say(`${window.AXIS_FOES.list[i].name} is back online!`, 4500);
+      });
+      if (s.armed && !beepT) beepT = setInterval(() => tone(1500, .09, .22, 'square'), 700); else if (!s.armed) { clearInterval(beepT); beepT = 0; }
+      if (!isNew && s.boom && !was.boom) {
+        if (s.boom === 1) { stage.classList.remove('blast'); void stage.offsetWidth; stage.classList.add('blast'); tone(90, 1.5, .9, 'sawtooth', 24); tone(60, 1.8, .9, 'square', 20); whoosh(); navigator.vibrate?.(400); if (!s.open4) say('Popper popped!', 4500); }
+        else { good(); if (!s.open4) say('Popper is disarmed. How clever!', 4500); }
+      }
+      if (!s.open4) { openAt = 0; $('.door').classList.remove('open', 'now'); }
       opened(4, 'All units defeated. Escape Pods unlocked.');
     }
     if (s.screen === 'window' && !isNew && !s.clear !== !was.clear) { $('.glass').classList.toggle('open', s.clear); shutters(); }
     if (s.screen === 'msg' || s.screen === 'ask') $('.msg p').textContent = s.screen === 'ask' ? s.q : s.msg;
     if (s.said && was.said !== s.said && (!isNew || Date.now() - s.said < 5000)) { say(s.msg, s.screen === 'msg' ? 0 : 9000); if (s.screen === 'msg') lineEl.textContent = line = ''; }
-    seen = { patched: s.patched, clear: s.clear, said: s.said, five: s.five, truths: s.truths, lie: s.lie, cls: s.cls };
+    seen = { patched: s.patched, clear: s.clear, said: s.said, five: s.five, truths: s.truths, lie: s.lie, cls: s.cls, left: s.left, boom: s.boom };
   }
 
   // Door 1: tap a print and it stays lit. DIO-5's only shows ERROR until the DM says the body is there.
@@ -201,7 +217,7 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf, quizOf, go }) => {
 
   // One tap moves the ship along: power on, alarm, door 1, jars, door 2, and so on.
   const NEXT = { door1: 'classes', door2: 'door3', door3: 'bots', bots: 'window' };
-  let nextT = 0, shownAt = 0, openAt = 0;
+  let beepT = 0, nextT = 0, shownAt = 0, openAt = 0;
   const upNext = s => !s.open1 ? 'door1' : Object.keys(s.cls).length < 4 ? 'classes' : !s.open2 ? 'door2' : !s.open3 ? 'door3' : !s.open4 ? 'bots' : 'window';
   function leaveFor(screen) { if (!key || root.classList.contains('leaving')) return; const k = key; root.classList.add('leaving'); setTimeout(() => { root.classList.remove('leaving'); if (key === k) go(screen); }, 480); }
   stage.addEventListener('pointerdown', () => { if (sound && ac?.state !== 'running') unlock(); }); // the first tap also turns the sound on

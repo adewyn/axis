@@ -481,6 +481,16 @@
   const asksIn = key => blocksOf(key).filter(b => b.type === 'story' && /^["“]?\d+[.)]\s/.test(b.text.trim())).map(b => b.text.trim());
   const screensFor = key => [...(key === 's1' ? SHIP : key === 's0' ? [] : [SHIP[0]]), ...(key === 's1' ? [] : asksIn(key)).map((t, i) => ['ask', `Question ${i + 1}`, t.replace(/^["“]?\d+[.)]\s*|["”]$/g, ''), i]), ['dark', 'Dark', 'Blank screen']];
   const setShow = change => { const k = sessionNow().key; put('show:' + k, { ...play.showOf(k), ...change }); drawTimer(); play.draw(); };
+  // Battle Station: Health for each unit. Its numbers and abilities show only here on the Mac, never in the menu on the table.
+  let foeOpen = 0;
+  function foes(s, menu) {
+    const F = window.AXIS_FOES, sh = F.shift(s.cls), btn = (i, d, l) => `<button data-act="hurt" data-n="${i}" data-d="${d}" aria-label="${F.list[i].name} ${d > 0 ? 'takes ' + d : 'heals 1'}">${l}</button>`;
+    return `${s.open4 ? '<p>All five are down. Door 4 is open.</p>' : ''}<div class="foes">${F.list.map((f, i) => {
+      const L = s.left[i], M = s.max[i], open = !menu && foeOpen === i;
+      return `<section class="foe ${L ? '' : 'out'}"><div class="frow">${menu ? `<b>${f.name}</b>` : `<button class="fname" data-act="foe" data-n="${i}" aria-expanded="${open}">${f.name}</button>`}<span class="fhp">${L}/${M}</span><span class="fbtn">${btn(i, 1, '\u22121')}${btn(i, 2, '\u22122')}${btn(i, 3, '\u22123')}${btn(i, -1, '+1')}</span></div>${
+        i === 4 && s.armed ? '<div class="togs"><button class="tog" data-act="boom" data-v="1">It explodes</button><button class="tog" data-act="boom" data-v="2">Disarmed</button></div>' : ''}${
+        open ? `<p>Rolls <b>${f.dice} dice</b> at 6+. Hits for 1, plus 1 per extra success.${f.def ? ` <b>DEF ${f.def}.</b>` : ''} Moves ${f.move}.</p><p><b>Turn:</b> ${f.turn}</p><p><b>${f.power}:</b> ${f.text}</p><p><b>Weak spot:</b> ${f.weak}</p>` : ''}</section>`; }).join('')}</div>${menu ? '' : `<p>${sh < 0 ? 'Health is 1 lower each, since this party hits softly. ' : sh > 0 ? 'Health is 1 higher each, since all four hit hard. ' : ''}Take off Bulwark’s DEF before you tap. The Creative can order one unit to stand down in the ship’s voice (Mimic).</p>`}`;
+  }
   function drawStage(key) {
     const s = play.state(key), on = (v, label, a, x = '') => `<button class="tog ${v ? 'on' : ''}" data-act="${a}" ${x} aria-pressed="${!!v}">${label}</button>`;
     const extra = menu => ({
@@ -488,7 +498,7 @@
       door2: `${s.open2 ? '<p>Door 2 is open.</p>' : menu ? `<details><summary>Show the answer</summary><p>${play.CODE.join(', ')}</p></details>` : `<p>Answer: ${play.CODE.join(', ')}. Each patch success fills one.</p>`}<div class="togs">${s.open2 ? '' : on(false, `Patch one (${s.patched}/4)`, 'patch') + on(false, 'Open it', 'dopen', 'data-n="2"')}</div>`,
       classes: `<p>${[1, 2, 3, 4].map(n => { const c = Object.keys(s.cls).find(c => s.cls[c] === n); return `DIO-${n}: ${c ? 'The ' + c : 'choosing'}`; }).join('<br>')}</p>`,
       door3: `<p>${s.open3 ? 'Door 3 is open.' : `Question ${s.truths + 1} of ${quizOf(key).length}: ${esc(quizOf(key)[s.truths] || '')}`}</p>${s.open3 ? '' : `<div class="togs">${on(false, 'Truth', 'truth')}${on(false, 'Lie', 'lie')}${on(false, 'Open it', 'dopen', 'data-n="3"')}</div>`}`,
-      bots: `<p>${s.open4 ? 'All five are down. Door 4 is open.' : 'Tap a bot when it’s defeated.'}</p><div class="togs five">${s.bots.map((b, i) => on(b, `Bot ${i + 1}`, 'botdown', `data-n="${i}"`)).join('')}</div>`,
+      bots: foes(s, menu),
       window: `<div class="togs">${on(s.clear, s.clear ? 'Shutters are open' : 'Open the shutters', 'clear')}</div>`,
     }[s.screen] || '');
     const list = screensFor(key), isOn = (k, i) => s.screen === k && (k !== 'ask' || s.ask === i), used = s.round || s.screen !== 'dark';
@@ -688,7 +698,9 @@
     five: () => { setShow({ five: !play.showOf(sessionNow().key).five }); menu(false); },
     dopen: b => { setShow({ ['open' + b.dataset.n]: true }); menu(false); },
     patch: () => { const n = Math.min(4, play.showOf(sessionNow().key).patched + 1); setShow({ patched: n, open2: n === 4 }); menu(false); },
-    botdown: b => { setShow({ bots: play.showOf(sessionNow().key).bots.map((v, i) => i === +b.dataset.n ? (v ? 0 : 1) : v) }); menu(false); },
+    foe: b => { foeOpen = foeOpen === +b.dataset.n ? -1 : +b.dataset.n; drawTimer(); },
+    hurt: b => { const s = play.state(sessionNow().key), i = +b.dataset.n, left = Math.max(0, Math.min(s.max[i], s.left[i] - b.dataset.d)); setShow({ dmg: s.dmg.map((v, n) => n === i ? s.max[i] - left : v), ...(i === 4 && left ? { boom: 0 } : {}) }); },
+    boom: b => { setShow({ boom: +b.dataset.v }); menu(false); },
     chip: b => { play.chip(sessionNow().key, b.dataset.c, +b.dataset.n); drawTimer(); play.draw(); },
     truth: () => { play.answer(sessionNow().key, true); drawTimer(); play.draw(); menu(false); },
     lie: () => { play.answer(sessionNow().key, false); play.draw(); menu(false); },

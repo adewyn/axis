@@ -269,7 +269,7 @@ window.AXIS.suggest = [
   "s": "s1",
   "after": "s1-12",
   "as": "dm",
-  "text": "Door 4 is on the players' screen. Tap a unit right on the picture when it's defeated. Tap it again to undo. The door opens on the fifth. Five bots, because there were meant to be five of them. With four players, 2 Health per bot keeps it quick."
+  "text": "Five bots, because there were meant to be five of them. Pick Door 4, then tap −1, −2, or −3 beside a bot when it's hit. The players see the damage right away. Tap a bot's name for its dice, ability, and weak spot, which only show on this screen. Bulwark blocks for the others, Skitter jumps on people, Echo copies their powers, Fixer repairs, and Popper explodes after it goes down. Tap “It explodes” or “Disarmed” to finish Popper, and the door opens once all five are done."
  },
  {
   "id": "s1-battle3",
