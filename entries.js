@@ -26,6 +26,7 @@ window.AXIS.entries = [
       'He doesn\'t use wormholes. He\'s a master of Balance patching, and patches the space around him to move through time and space.',
       'He physically went to Earth, to each specific location, and moved back in time from there.',
       'The bigger the time you patch, the more likely the God of Time "audits" you. He knew, and did it anyway.',
+      'He\'s already been audited, and he\'s living with it. Undecided: what it did to him.',
       'Killed Robert Peck\'s parents to forge him, then killed Robert years later in his barn. Never found, because they weren\'t from 1885.',
       'The voice Robert heard was the hunter checking they had the right man.',
       'Plucking the party from different timelines summoned the God of Time.',
@@ -54,7 +55,7 @@ window.AXIS.entries = [
       'It "audits" people who patch too much time. Rahol knows about it.',
       '**An audit is weird.** It can cause karmic balancing, and it can hit you in your past or future, not only now.',
       'Audit examples: sudden memories of things that never really happened to you, or being on your deathbed and unable to die, no matter how much you want to.',
-      'Undecided: name, look, what it wants, whether Dio knows, and whether Rahol or the party gets audited.'] },
+      'Undecided: name, look, what it wants, whether Dio knows, and whether the party can get audited.'] },
   { id: 'dio5', name: 'DIO-5', alias: ['DIO 5', 'fifth robot'], group: 'NPCs',
     short: 'The fifth robot. Slouched in its chair, with a red X and ERROR on its face.',
     text: `Lies in the room where the party wakes together.
