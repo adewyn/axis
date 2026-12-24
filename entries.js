@@ -8,22 +8,27 @@ window.AXIS.entries = [
     text: `Built the PCs' bodies and plucked their minds at death.
 - Surprised, and a bit upset, that they kept their memories.
 - The ends justify the means: evil methods, and a goal he believes is good for everyone.
-- Talks to them over the FST-99's speakers.`,
-    dm: ['Wants an army to take the White Hole Base. The PCs are meant as his generals: five heads better than one.',
+- Talks to them over the FST-99's speakers.
+- **Look:** mad scientist. Crazy hair, sunken skin, and whited-out eyes.`,
+    dm: ['He\'s a Host that has taken over a human. Undecided: who the human was.',
+      'Wants an army to take the White Hole Base. The PCs are meant as his generals: five heads better than one.',
       'Wanted them as extensions of himself, with no memories. Sees their kept memories as a failure.',
       'His goal: unlimited power, free the portals for all, and a truly free Universe.',
       'Put a small piece of his own life force in each robot. It makes their telepathic link. He can\'t listen in, at first. Later he may start sending small thoughts.',
       'Life force trackers (leaning yes): he knows they\'re alive, not where.',
       'When a PC dies, that life force returns to him. He grows stronger, can build a new robot, and a new enemy is born, just as strong.',
       'He isn\'t on the ship.'] },
-  { id: 'hunter', name: 'Dio\'s hunter', alias: ['Dios hunter', 'the hunter'], group: 'NPCs',
-    short: 'Undecided name, body, and race.',
+  { id: 'hunter', name: 'Rahol', alias: ['Dio\'s hunter', 'Dios hunter', 'the hunter'], group: 'NPCs',
+    short: 'Not met yet.',
     text: 'Not met yet.',
-    dm: ['Works for Dio. Travels back through the wormholes and kills the people Dio wants.',
+    dm: ['Dio\'s hunter. A DeKatti who shapeshifts. Goes back in time and kills the people Dio wants.',
+      'He\'s actively tracking down the escaped party.',
+      'He doesn\'t use wormholes. He\'s a master of Balance patching, and patches himself back and forth.',
+      'The bigger the time you patch, the more likely the God of Time "audits" you. He knew, and did it anyway.',
       'Killed Robert Peck\'s parents to forge him, then killed Robert years later in his barn. Never found, because they weren\'t from 1885.',
       'The voice Robert heard was the hunter checking they had the right man.',
       'Plucking the party from different timelines summoned the God of Time.',
-      'Undecided: name, body, and race. Did they kill every PC, or only some?'] },
+      'Undecided: did he kill every PC, or only some? How does he patch himself, if Balance can\'t move the living?'] },
   { id: 'elder-froomie', name: 'The Elder Froomie', alias: ['Elder Froomie', 'Elder Froomies'], group: 'NPCs',
     short: 'Ancient Froomie, kept underground.',
     text: 'Not met yet.',
@@ -33,20 +38,20 @@ window.AXIS.entries = [
       'After about 300, they fuse with their surroundings. They\'re part of the Great Library.',
       'They hold almost infinite knowledge but don\'t act on it. They believe the Froomie\'s place in the cogs of the universe should stay as it is.',
       'They allow the slavery, and were likely the ones who set it in motion. Every Froomie knows.'] },
-  { id: 'first-friend', name: 'The first friend', alias: [], group: 'NPCs',
+  { id: 'first-friend', name: 'Kushim', alias: ['The first friend'], group: 'NPCs',
     short: 'A 49-year-old Froomie, about to leave on their first Contract.',
-    text: 'Not met yet.',
+    text: 'Not met yet.\n- **Look:** purple and green, with a big cap. Tendrils hang down the sides like beads or decorations.',
     dm: ['A Froomie on Nak\'shi, and the party\'s first friend.',
       'Their first Contract is very dangerous: hunting illegal AI with the Drakon. They\'re excited about it.',
-      'They don\'t know the party counts as illegal AI.',
-      'Undecided: name.'] },
+      'They don\'t know the party counts as illegal AI.'] },
   { id: 'god-of-time', name: 'God of Time', alias: ['The God of Time'], group: 'NPCs',
     short: 'Undecided name and look.',
     text: 'Not met yet.',
     dm: ['Never revealed to the players.',
       'Summoned when Dio\'s hunter plucked the party from different timelines. Thinks they\'re interesting.',
       'On the FST-99, it slows the countdown, sticks it at zero, and loops them back to "Power on." if they don\'t get out.',
-      'Undecided: name, look, what it wants, and whether Dio or the hunter knows.'] },
+      'It "audits" people who patch too much time. Rahol knows about it.',
+      'Undecided: name, look, what it wants, what an audit does, and whether Dio knows.'] },
   { id: 'dio5', name: 'DIO-5', alias: ['DIO 5', 'fifth robot'], group: 'NPCs',
     short: 'The fifth robot. Slouched in its chair, with a red X and ERROR on its face.',
     text: `Lies in the room where the party wakes together.
@@ -100,6 +105,8 @@ window.AXIS.entries = [
   { id: 'humans', name: 'Humans', alias: ['Human'], group: 'Races', cs: 1,
     short: 'Everywhere. Adaptable, curious, and seen as charming or as pests.',
     text: `Everywhere. Adaptable, curious, and seen as charming or as pests.
+- All of them descend from Earth, from a long time ago.
+- Very nostalgic. They try to make wherever they are feel more like Earth, but many only know it from old movies.
 - On the Council of Seven: the most political pull.
 - **Language:** Earthen, which covers every Earth language.` },
   { id: 'hosts', name: 'Hosts', alias: ['Host'], group: 'Races', cs: 1,
@@ -183,7 +190,10 @@ window.AXIS.entries = [
   { id: 'grummlort', name: 'Grummlort', alias: ['Parasitic Galaxy', 'Sympath System'], group: 'Places',
     short: 'The Hosts\' home world.', text: 'The Hosts\' home world, in the Sympath System of the Parasitic Galaxy.' },
   { id: 'earth', name: 'Earth', alias: [], group: 'Places', cs: 1,
-    short: 'Still exists. The Greys made first contact many cycles ago.', text: 'Still exists. The Greys made first contact many cycles ago. How far in Earth\'s future the game takes place is undecided.' },
+    short: 'The human home world. Now a hollowed-out shell.', text: `The human home world, now a hollowed-out shell. It was mined to death for the resources humans needed to escape.
+- Many humans only know it from old movies.
+- The Greys made first contact many cycles ago.
+- Undecided: how far in Earth's future the game takes place.` },
 
   // ---- Factions ----
   { id: 'shine', name: 'SHINE', alias: [], group: 'Factions', cs: 1,

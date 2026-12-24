@@ -1,7 +1,7 @@
 // Axis campaign content. Claude updates this file from scifi-dnd/BRAIN.md.
 // Live table state (Health, Willpower, notes) is saved on the phone, not here.
 window.AXIS = {
-  updated: 'Dec 23, 2026',
+  updated: 'Dec 24, 2026',
 
   party: [
     {
@@ -28,9 +28,9 @@ window.AXIS = {
       specs: [], perk: null, quirk: null,
       answers: [null, null, null, null, null],
       dm: [
-        "The killer was Dio's hunter, and the same one killed his parents.",
+        "The killer was Rahol, Dio's hunter, and the same one killed his parents.",
         'Why the parents: Dio wanted a general, not a farmer. Their deaths forged him with grief and a revenge vow.',
-        'The voice he heard was the hunter checking they had the right man. His revenge leads to Dio.',
+        'The voice he heard was Rahol checking they had the right man. His revenge leads to Dio.',
       ],
       todo: 'Alignment, 2 Specializations, Perk, Quirk, and stat dots.',
     },
@@ -70,7 +70,7 @@ window.AXIS = {
       stats: {}, specs: [], perk: null, quirk: null,
       answers: [null, null, null, null, null],
       dm: [
-        "Undecided: did Dio's hunter stage her overdose?",
+        "Undecided: did Rahol, Dio's hunter, stage her overdose?",
         'Undecided: is demon mode a personality, a Quirk, or a future power?',
       ],
       todo: 'Her name, Alignment, Specializations, Perk, Quirk, and stat dots.',
