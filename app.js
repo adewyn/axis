@@ -159,11 +159,19 @@
   }
 
   // The picture beside a page. Races the mirrors can draw get their real portrait, one at a time so typing stays smooth.
-  const ART = window.AXIS_ART, em = e => ART.emblem(e, n => play.G[n]), faces = {}; let faceT = 0;
+  const ART = window.AXIS_ART, em = e => ART.emblem(e, n => play.G[n], e.pc && worn(e.pc)), faces = {}; let faceT = 0;
+  // Which robot a player is, and the look that robot chose at the mirrors. Until then they're a plain robot.
+  // Kept as one item, play:dio, like { robert: 1 }. The server already accepts that name.
+  const dioOf = c => store.get('play:dio')?.[c.id] || 0, robotOf = c => dioOf(c) ? 'DIO-' + dioOf(c) : c.robot;
+  const lookOf = c => { const n = dioOf(c); return n ? (store.get('look:' + n)?.list || []).find(l => l.id === play.state('s1').worn[n]) : null; };
+  const worn = c => { const l = lookOf(c); return l ? faces[l.id] || '' : ''; };
+  const avatar = c => `<span class="av pic9 ${worn(c) ? 'has9' : ''}" data-dio="${c.id}">${worn(c) || AXIS_ROBOT('#59d0ff')}</span>`;
   function addFaces() {
-    clearTimeout(faceT); const el = $$('.em9[data-race]:not(.has9)').find(e => e.offsetParent); if (!el) return;
-    const r = el.dataset.race, L = window.AXIS_LOOKS;
-    faceT = setTimeout(() => { if (play.on) return; faces[r] ||= L.portrait(L.star(r), 260); $$(`.em9[data-race="${r}"]`).forEach(e => { e.innerHTML = faces[r]; e.classList.add('has9'); }); addFaces(); }, faces[r] ? 0 : 60);
+    clearTimeout(faceT); const L = window.AXIS_LOOKS, ST = window.AXIS_SCULPT, pcOf = e => D.party.find(c => c.id === e.dataset.dio);
+    const el = $$('[data-dio]:not(.has9), .em9[data-race]:not(.has9)').find(e => e.offsetParent && (e.dataset.race || lookOf(pcOf(e)))); if (!el) return;
+    const r = el.dataset.race, l = r ? L.star(r) : lookOf(pcOf(el)), k = r || l.id, same = r ? `.em9[data-race="${r}"]` : `[data-dio="${el.dataset.dio}"]`;
+    const show = () => { if (play.on) return; faces[k] ||= L.portrait(l, 260); $$(same).forEach(e => { e.innerHTML = faces[k]; e.classList.add('has9'); }); addFaces(); };
+    if (faces[k]) show(); else ST.whenReady(l.race, () => { clearTimeout(faceT); faceT = setTimeout(show, 30); });
   }
 
   // ---------- Party ----------
@@ -177,9 +185,9 @@
         if (c.empty) return `<div class="pc empty"><span class="av">+</span><span class="meta"><b style="color:#c9cbd0">${esc(c.player)}</b><span class="line">Waiting for a backstory</span></span></div>`;
         if (c.error) return `<a class="pc err" href="#e/dio5"><span class="av pic9">${ART.broken5()}</span><span class="meta"><b>${esc(c.name)}</b><span class="line">Empty body. Not a player.</span></span></a>`;
         return `<a class="pc" href="#pc/${c.id}">
-          <span class="av pic9">${AXIS_ROBOT('#59d0ff')}</span>
+          ${avatar(c)}
           <span class="meta">
-            <span class="top"><b>${esc(c.name)}</b><small>${esc(c.robot)}</small></span>
+            <span class="top"><b>${esc(c.name)}</b><small>${esc(robotOf(c))}</small></span>
             <span class="line">${esc(c.player)} · ${esc(c.line)}</span>
             <span class="bar" aria-label="Health ${hp(c)} of ${maxHp(c)}, Willpower ${wp(c)} of ${MAX_WP}">${cells(hp(c), maxHp(c), 'h')}</span>
           </span></a>`;
@@ -223,9 +231,10 @@
     return `
       <a class="back" href="#party" data-back>${LEFT}Back</a>
       <header class="hero scene9">${ART.spark(9)}
-        <span class="av pic9">${AXIS_ROBOT('#59d0ff')}</span>
-        <div class="stack"><h1>${esc(c.name)}</h1><p class="sub">Player: ${esc(c.player)} · ${esc(c.robot)}</p></div>
+        ${avatar(c)}
+        <div class="stack"><h1>${esc(c.name)}</h1><p class="sub">Player: ${esc(c.player)} · ${esc(robotOf(c))}</p></div>
       </header>
+      <div class="dio9" role="group" aria-label="Robot">${[1, 2, 3, 4].map(n => `<button data-act="dio" data-id="${c.id}" data-n="${n}" aria-pressed="${dioOf(c) === n}">DIO-${n}</button>`).join('')}</div>
       <div class="seg">${[['sheet', 'Sheet'], ['story', 'Story'], ['choices', 'Choices']].map(b => `<button aria-pressed="${pcTab === b[0]}" data-pctab="${b[0]}">${b[1]}</button>`).join('')}</div>
       ${body}${secrets(c.dm, 'pc-' + c.id)}${more('pc-' + c.id)}`;
   }
@@ -718,6 +727,9 @@
     right5: b => { const k = sessionNow().key, i = play.state(k).truths, n = +b.dataset.n, had = play.rightOf(k, i) || []; setShow({ key3: { ...play.showOf(k).key3, [i]: had.includes(n) ? had.filter(x => x !== n) : [...had, n] } }); },
     pod5: () => { setShow({ pod5: !play.showOf(sessionNow().key).pod5 }); menu(false); },
     fire: () => { play.fire(sessionNow().key); drawTimer(); play.draw(); menu(false); },
+    dio: b => { // tap again to clear. Two players can't be the same robot.
+      const n = +b.dataset.n, c = D.party.find(x => x.id === b.dataset.id), y = window.scrollY, m = { ...store.get('play:dio') }, had = m[c.id] === n; for (const k in m) if (m[k] === n) delete m[k]; if (had) delete m[c.id]; else m[c.id] = n; put('play:dio', m); render(); window.scrollTo(0, y);
+    },
     clearlooks: () => { const ks = [1, 2, 3, 4].map(n => 'look:' + n), was = ks.map(k => store.get(k)); ks.forEach(k => put(k, { list: [] })); drawTimer(); play.draw(); toast('All looks cleared', () => { ks.forEach((k, i) => was[i] && put(k, was[i])); drawTimer(); play.draw(); }); },
     unload: () => { play.unload(sessionNow().key); drawTimer(); play.draw(); menu(false); },
     clear: () => { setShow({ clear: !play.showOf(sessionNow().key).clear }); menu(false); },

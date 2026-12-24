@@ -53,10 +53,10 @@ window.AXIS_ART = (() => {
   const RACE = { froomie: 'Froomie', octrax: 'Octrax', drakon: 'Drakon', humans: 'Human', greys: 'Grey' };
   const line = d => svg('0 0 24 24', `<path d="${d}"/>`, 'class="ln9"');
   // The square picture beside a lore page. Races the mirrors can draw get a real portrait, added once it's ready.
-  function emblem(e, mark) {
+  function emblem(e, mark, face) {
     const id = e.id, jar = e.group === 'Classes' && (window.AXIS_JARS || []).find(j => e.name.includes(j.name)), tint = jar ? jar.light : TINT[e.group] || TINT.Rules;
-    const pic = jar && mark ? jar.chip(mark(jar.name)) : id === 'dio5' ? broken5() : id === 'robots' || e.pc ? window.AXIS_ROBOT('#59d0ff') : id === 'fst99' ? svg('0 0 100 100', stars(34, 100, 100, 5)) + ship() : WORLDS[id] ? svg('0 0 100 100', stars(26, 100, 100, WORLDS[id].seed) + world(id, 50, 50, 33)) : line(I[id] || I[e.group] || I.Rules);
-    return `<span class="em9 ${jar ? 'chip9' : id === 'fst99' ? 'sp9 sh9' : WORLDS[id] ? 'sp9' : id === 'robots' || id === 'dio5' || e.pc ? 'bot9' : ''}" style="--t:${id === 'dio5' ? '#ff7a6b' : tint}" ${RACE[id] ? `data-race="${RACE[id]}"` : ''}>${pic}</span>`;
+    const pic = jar && mark ? jar.chip(mark(jar.name)) : id === 'dio5' ? broken5() : id === 'robots' || e.pc ? face || window.AXIS_ROBOT('#59d0ff') : id === 'fst99' ? svg('0 0 100 100', stars(34, 100, 100, 5)) + ship() : WORLDS[id] ? svg('0 0 100 100', stars(26, 100, 100, WORLDS[id].seed) + world(id, 50, 50, 33)) : line(I[id] || I[e.group] || I.Rules);
+    return `<span class="em9 ${jar ? 'chip9' : id === 'fst99' ? 'sp9 sh9' : WORLDS[id] ? 'sp9' : id === 'robots' || id === 'dio5' || e.pc ? 'bot9' : ''} ${face ? 'has9' : ''}" style="--t:${id === 'dio5' ? '#ff7a6b' : tint}" ${RACE[id] ? `data-race="${RACE[id]}"` : e.pc ? `data-dio="${e.pc.id}"` : ''}>${pic}</span>`;
   }
   const broken5 = () => `<span class="dead9">${window.AXIS_ROBOT('#4b5561').replace('</svg>', '<path class="x9" d="M-8-33 8-18M8-33-8-18"/></svg>')}</span>`;
 

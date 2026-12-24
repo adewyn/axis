@@ -168,20 +168,26 @@ void main() {
 
   let gl, cv, out, tiny, dead = false; const programs = {}, seen = new Map();
   function start() {
-    cv = document.createElement('canvas'); gl = cv.getContext('webgl2', { antialias: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' }); if (!gl) { dead = true; return; }
-    cv.addEventListener('webglcontextlost', e => { e.preventDefault(); gl = null; Object.keys(programs).forEach(k => delete programs[k]); });
+    cv = document.createElement('canvas'); gl = cv.getContext('webgl2', { antialias: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' }); if (!gl) { dead = true; return; } side = gl.getExtension('KHR_parallel_shader_compile');
+    cv.addEventListener('webglcontextlost', e => { e.preventDefault(); gl = null; [programs, building].forEach(o => Object.keys(o).forEach(k => delete o[k])); });
     const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     out = out || document.createElement('canvas'); tiny = tiny || document.createElement('canvas');
   }
+  // Building a race's sculpture takes a moment, so it starts early and finishes in the background where the device allows.
+  const building = {}; let side;
+  function build(race) {
+    if (race in programs || building[race]) return; const make = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; }, r = window.AXIS_RACES3D[race];
+    const v = make(gl.VERTEX_SHADER, '#version 300 es\nlayout(location=0) in vec2 a; void main() { gl_Position = vec4(a, 0., 1.); }'), f = make(gl.FRAGMENT_SHADER, HEAD.replace('#version 300 es', m => m + '\n' + r.sizes) + BODY + r.code + LIGHT), p = gl.createProgram(); gl.attachShader(p, v); gl.attachShader(p, f); gl.linkProgram(p); building[race] = { p, f };
+  }
   function program(race) {
-    if (race in programs) return programs[race]; const make = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; }, r = window.AXIS_RACES3D[race];
-    const v = make(gl.VERTEX_SHADER, '#version 300 es\nlayout(location=0) in vec2 a; void main() { gl_Position = vec4(a, 0., 1.); }'), f = make(gl.FRAGMENT_SHADER, HEAD.replace('#version 300 es', m => m + '\n' + r.sizes) + BODY + r.code + LIGHT), p = gl.createProgram(); gl.attachShader(p, v); gl.attachShader(p, f); gl.linkProgram(p);
+    if (race in programs) return programs[race]; build(race); const { p, f } = building[race]; delete building[race];
     if (!gl.getProgramParameter(p, gl.LINK_STATUS)) { console.error('Portrait for ' + race + ':', gl.getShaderInfoLog(f) || gl.getProgramInfoLog(p)); return programs[race] = null; }
     const at = {}; return programs[race] = { p, u: n => at[n] === undefined ? at[n] = gl.getUniformLocation(p, n) : at[n] };
   }
   const rgb = h => { const n = parseInt((h || '#888888').slice(1), 16); return [(n >> 16) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
   // Where the camera points for the small pictures on the buttons: how far up, and how much closer.
   const FRAME = { face: [.34, .6], head: [.3, .78], body: [-1.02, .62], all: [0, 1] };
+  const fit = (c, w, h) => { if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } };
   // Draws the portrait into `out`. A pose can turn or tilt the head, shut the eyes, or move the camera.
   function sculpt(l, size, pose = {}) {
     if (dead || !window.AXIS_RACES3D || !window.AXIS_RACES3D[l.race]) return false; if (!gl) start(); if (dead) return false; const g = program(l.race); if (!g) return false;
@@ -192,8 +198,8 @@ void main() {
     col('uSkin', l.skin); col('uHair', l.hairc); col('uEye', l.eyes); col('uCloth', l.wearc); col('uCap', l.capc); ['sA', 'sB', 'sC', 'sD'].forEach((n, k) => col(n, sc[k]));
     gl.enable(gl.SCISSOR_TEST); const rows = size > 400 ? 8 : 1; for (let y = 0; y < rows; y++) { const a = Math.floor(H * y / rows), b = Math.floor(H * (y + 1) / rows); gl.scissor(0, a, W, b - a); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.flush(); } gl.disable(gl.SCISSOR_TEST);
     // Shrink it for smooth edges, then add a soft glow from the bright parts.
-    out.width = size; out.height = Math.round(size * 1.25); const c = out.getContext('2d'); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(cv, 0, cv.height - H, W, H, 0, 0, out.width, out.height);
-    tiny.width = Math.max(4, Math.round(size / 14)); tiny.height = Math.max(5, Math.round(size * 1.25 / 14)); const t = tiny.getContext('2d'); t.imageSmoothingQuality = 'high'; t.drawImage(out, 0, 0, tiny.width, tiny.height); t.globalCompositeOperation = 'multiply'; t.drawImage(tiny, 0, 0); t.drawImage(tiny, 0, 0); c.globalCompositeOperation = 'screen'; c.globalAlpha = .55; c.drawImage(tiny, 0, 0, out.width, out.height); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+    fit(out, size, Math.round(size * 1.25)); const c = out.getContext('2d'); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(cv, 0, cv.height - H, W, H, 0, 0, out.width, out.height);
+    fit(tiny, Math.max(4, Math.round(size / 14)), Math.max(5, Math.round(size * 1.25 / 14))); const t = tiny.getContext('2d'); t.imageSmoothingQuality = 'high'; t.globalCompositeOperation = 'source-over'; t.drawImage(out, 0, 0, tiny.width, tiny.height); t.globalCompositeOperation = 'multiply'; t.drawImage(tiny, 0, 0); t.drawImage(tiny, 0, 0); c.globalCompositeOperation = 'screen'; c.globalAlpha = .55; c.drawImage(tiny, 0, 0, out.width, out.height); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
     return true;
   }
   // Returns the portrait as an image address, or '' if this device can't make it.
@@ -205,8 +211,11 @@ void main() {
   const px = new Uint8Array(4);
   function paint(l, size, pose, to) {
     const t0 = performance.now(); if (!sculpt(l, size, pose)) return 0; if (gl) gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); // waits for the chip, so the time is honest
-    if (to.width !== out.width || to.height !== out.height) { to.width = out.width; to.height = out.height; } to.getContext('2d').drawImage(out, 0, 0); return Math.max(.1, performance.now() - t0);
+    fit(to, out.width, out.height); to.getContext('2d').drawImage(out, 0, 0); return Math.max(.1, performance.now() - t0);
   }
-  const ready = race => race in programs && !!programs[race];
-  return { render, paint, ready, scene: n => SCENES[n] || SCENES.Nebula, warm: race => { try { if (!dead && window.AXIS_RACES3D) { if (!gl) start(); if (!dead) program(race); } } catch {} } };
+  const ready = race => { if (building[race] && (!side || gl.getProgramParameter(building[race].p, side.COMPLETION_STATUS_KHR))) program(race); return race in programs; };
+  const warm = race => { try { if (!dead && window.AXIS_RACES3D) { if (!gl) start(); if (!dead) build(race); } } catch {} };
+  // Calls back once a race can be drawn without a pause, or after 4 seconds either way.
+  const whenReady = (race, then) => { warm(race); const t0 = performance.now(), look = () => dead || !gl || ready(race) || performance.now() - t0 > 4000 ? then() : setTimeout(look, 40); setTimeout(look, 0); };
+  return { render, paint, ready, warm, whenReady, scene: n => SCENES[n] || SCENES.Nebula };
 })();

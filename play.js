@@ -94,8 +94,7 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf, quizOf, go, changed }) => {
     if (hold) lineT = setTimeout(() => { line = lineEl.textContent = ''; }, hold);
   }
   setInterval(() => { // glitching letters on screen
-    root.classList.toggle('talking', !!line);
-    if (!key || !line) return;
+    if (!key) return; root.classList.toggle('talking', !!line); if (!line) return;
     const b = broken(); lineEl.textContent = b ? [...line].map(c => c !== ' ' && Math.random() < [0, .015, .05, .12][b] ? '#%&/=?*+'[Math.random() * 8 | 0] : c).join('') : line;
   }, 140);
   const TIMES = [
@@ -164,7 +163,7 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf, quizOf, go, changed }) => {
     classes: () => `<div class="lab9"></div><div class="jars"><header><h2>CLASS STATION</h2><p>Choose your upgrade</p></header><div class="shelf">${window.AXIS_JARS.map(j => `<button class="jar" data-c="${j.name}" aria-label="Microchip" style="--c:${j.light}"><span class="glassjar">${j.chip(G[j.name])}<b class="mine"></b></span><span class="nm"></span></button>`).join('')}</div><button class="exit" hidden>To the Appearance Station</button></div><div class="holo" hidden></div>`,
     looks: () => `<div class="air"><b></b><b></b><b></b>${Array.from({ length: 22 }, (_, i) => `<i style="--x:${(i * 37.7 % 100).toFixed(1)}%;--s:${5 + i * 7 % 15}px;--t:${11 + i * 5 % 12}s;--d:${-(i * 3.7 % 20).toFixed(1)}s;--k:var(--${i % 2 ? 'glow' : 'glow2'})"></i>`).join('')}</div><div class="looks"></div>`,
     door2: () => door('steel vaulted', 'APPEARANCE STATION', `${VAULT}<div class="desk6"><div class="riddle6"><h3>${RIDDLE[0]}</h3>${RIDDLE.slice(1).map((l, i) => `<p style="--i:${i}"><b>${i + 1}</b><span>${l}</span></p>`).join('')}</div><div class="tray6">${window.AXIS_JARS.map((j, i) => `<button data-key="${j.name}" style="--c:${j.light};--i:${i}"><span class="chip6">${j.chip(G[j.name])}</span><b>${j.name}</b></button>`).join('')}</div></div>`),
-    bots: () => door('steel arena9', 'ESCAPE PODS', `<div class="floor9"></div><p class="order">Defeat all units to proceed</p><div class="botrow">${window.AXIS_FOES.list.map(f => `<div class="bot">${f.art}<b class="dmg"></b><span>${f.name}</span><i class="pips"></i></div>`).join('')}</div>`),
+    bots: () => door('steel arena9', 'ESCAPE PODS', `<div class="floor9"></div><p class="order">Defeat all units to proceed</p><div class="botrow">${window.AXIS_FOES.list.map(f => `<div class="bot">${f.art}<b class="dmg"></b><span>${f.name}</span><i class="pips"></i></div>`).join('')}</div><div class="team9">${[1, 2, 3, 4].map(n => `<span data-n="${n}"><i></i><b>DIO-${n}</b></span>`).join('')}</div>`),
     window: () => `<div class="space"><div class="glass"><canvas></canvas><i class="shut t"></i><i class="shut b"></i></div><div class="hull"><div class="port"></div></div><canvas class="fx5"></canvas><div class="bay"><div class="top5"><p class="order5">Load the pods to launch</p><button class="det" data-act="pod5" hidden></button><button class="go5" hidden>Launch</button></div><div class="pods">${[1, 2, 3, 4, 5].map(pod).join('')}</div></div><b class="count5"></b><div class="fade5"></div><p class="end5">To be continued</p></div>`,
     msg: () => '<div class="msg"><i class="haze9"></i><p></p></div>',
     ask: () => '<div class="msg"><i class="haze9"></i><p></p></div>',
@@ -237,6 +236,7 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf, quizOf, go, changed }) => {
       opened(2, `${s.patched === 4 ? 'Patch complete' : 'Correct'}. Welcome to the Appearance Station!`);
     }
     if (s.screen === 'bots') {
+      $$('.team9 span').forEach(e => { const n = +e.dataset.n, id = wornLook(s, n)?.id || 'x'; if (e.dataset.id !== id) { e.dataset.id = id; $('i', e).innerHTML = faceOf(s, n, 260); } });
       const had = was.left || s.left;
       $$('.bot').forEach((e, i) => {
         const left = s.left[i], armed = i === 4 && s.armed, lost = had[i] - left;
@@ -336,34 +336,39 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf, quizOf, go, changed }) => {
   }
 
   // The face in the big mirror is alive: it blinks, turns when dragged, and swings around when something changes.
-  // It's drawn small while it moves, at whatever size this device can keep up with, then sharp when it stops.
-  let face = null, quick = 260; const REEL = 17;
-  function stopFace() { if (!face) return; cancelAnimationFrame(face.raf); cancelAnimationFrame(face.loop); face.reel = null; clearTimeout(face.rest); clearTimeout(face.blink); face = null; }
+  // Changes are always drawn full size, then faded in over the old picture, so it never goes blurry. Only a drag draws smaller, to keep up with the finger.
+  let face = null, quick = 480; const REEL = 31, FULL = 640, SWAY = .22;
+  function stopFace() { if (!face) return; cancelAnimationFrame(face.raf); cancelAnimationFrame(face.loop); cancelAnimationFrame(face.due); face.reel = null; clearTimeout(face.rest); clearTimeout(face.blink); face = null; }
   function newFace() {
     stopFace(); const g = $('.big .glass3'), c = document.createElement('canvas'); c.className = 'face3'; c.setAttribute('role', 'img');
     if (!ST || !ST.paint(mir.draft, 120, {}, c)) { g.innerHTML = LK.portrait(mir.draft); return; }
-    g.replaceChildren(c); face = { c, open: document.createElement('canvas'), shut: document.createElement('canvas'), turn: 0, tilt: 0, to: [0, 0], held: null, raf: 0, rest: 0, blink: 0, loop: 0, reel: null }; sharp();
+    g.replaceChildren(c); face = { c, open: document.createElement('canvas'), shut: document.createElement('canvas'), turn: 0, tilt: 0, to: [0, 0], held: null, raf: 0, rest: 0, blink: 0, loop: 0, due: 0, pool: [], old: document.createElement('canvas'), reel: null }; sharp();
   }
   function sharp() {
-    const f = face; if (!f || !mir?.draft) return; clearTimeout(f.rest); clearTimeout(f.blink); f.reel = null; f.c.setAttribute('aria-label', LK.describe(mir.draft));
-    ST.paint(mir.draft, 640, { turn: f.turn, tilt: f.tilt }, f.open); f.c.width = f.open.width; f.c.height = f.open.height; f.c.getContext('2d').drawImage(f.open, 0, 0); thumbs();
-    f.rest = setTimeout(() => { if (face === f && !f.raf && !f.held) alive(f); }, 250);
+    const f = face; if (!f || !mir?.draft) return; clearTimeout(f.rest); clearTimeout(f.blink); cancelAnimationFrame(f.loop); f.reel = null; f.c.setAttribute('aria-label', LK.describe(mir.draft));
+    const g = f.c.getContext('2d'), had = f.shown && !still; if (had) { f.old.width = f.c.width; f.old.height = f.c.height; f.old.getContext('2d').drawImage(f.c, 0, 0); }
+    ST.paint(mir.draft, FULL, { turn: f.turn, tilt: f.tilt }, f.open); const w = f.open.width, h = f.open.height; if (f.c.width !== w || f.c.height !== h) { f.c.width = w; f.c.height = h; } f.shown = true; thumbs(had ? 420 : 0);
+    if (!had) g.drawImage(f.open, 0, 0); else {
+      let t0 = 0; const fade = now => { if (face !== f || f.raf) return; t0 ||= now; const k = Math.min(1, (now - t0) / 170); g.drawImage(f.old, 0, 0, w, h); g.globalAlpha = k; g.drawImage(f.open, 0, 0); g.globalAlpha = 1; if (k < 1) f.loop = requestAnimationFrame(fade); };
+      g.drawImage(f.old, 0, 0, w, h); f.loop = requestAnimationFrame(fade);
+    }
+    f.rest = setTimeout(() => { if (face === f && !f.raf && !f.held) alive(f); }, 900);
   }
   // At rest the head keeps looking around. The poses are drawn once, then blended, so it stays smooth and light on the battery.
   function alive(f) {
-    if (still) return; const reel = f.reel = [], me = mir.draft, ok = () => face === f && f.reel === reel && !f.raf && !f.held && !busy && mir?.draft === me, pose = p => ({ turn: p * .3, tilt: -.07 * p * p });
-    const plain = () => { ST.paint(me, 640, { turn: f.turn, tilt: f.tilt, shut: 1 }, f.shut); blinkSoon(f, 700); }; // a slow device just blinks
+    if (still) return; const reel = f.reel = [], me = mir.draft, ok = () => face === f && f.reel === reel && !f.raf && !f.held && !busy && mir?.draft === me, pose = p => ({ turn: p * SWAY, tilt: -.05 * p * p });
+    const plain = () => { ST.paint(me, FULL, { turn: f.turn, tilt: f.tilt, shut: 1 }, f.shut); blinkSoon(f, 700); }; // a slow device just blinks
     const make = () => {
-      if (!ok()) return; if (jobs.length) { f.rest = setTimeout(make, 50); return; }
-      const c = document.createElement('canvas'), ms = ST.paint(me, 560, pose(reel.length / (REEL - 1) * 2 - 1), c); if (!ms || ms > 130) { plain(); return; }
-      reel.push(c); if (reel.length < REEL) f.rest = setTimeout(make, 6); else go();
+      if (!ok()) return; if (jobs.length) { f.rest = setTimeout(make, 80); return; }
+      const c = f.pool[reel.length] ||= document.createElement('canvas'), ms = ST.paint(me, FULL, pose(reel.length / (REEL - 1) * 2 - 1), c); if (!ms || ms > 130) { plain(); return; }
+      reel.push(c); if (reel.length < REEL) f.rest = setTimeout(make, Math.max(16, ms)); else go();
     };
     const go = () => {
-      const t0 = performance.now(), g = f.c.getContext('2d'); let last = 0, blink = t0 + 900, shut = 0; f.c.width = reel[0].width; f.c.height = reel[0].height;
+      const t0 = performance.now(), g = f.c.getContext('2d'); let last = 0, blink = t0 + 900, shut = 0; const p0 = Math.max(-1, Math.min(1, f.turn / SWAY)); // starts from where the head already is
       const loop = now => {
         if (!ok()) return; f.loop = requestAnimationFrame(loop); if (now - last < 30 || now < shut) return; last = now;
-        const t = Math.max(0, now - t0) / 1000, p = .74 * Math.sin(t * .75) + .26 * Math.sin(t * 1.9), x = (p + 1) / 2 * (REEL - 1), i = Math.min(REEL - 2, Math.floor(x)), at = pose(p); f.turn = at.turn; f.tilt = at.tilt;
-        if (now > blink && ST.paint(me, 560, { ...at, shut: 1 }, f.shut)) { g.drawImage(f.shut, 0, 0); shut = now + 110; blink = now + (Math.random() < .2 ? 320 : 2200 + Math.random() * 3000); return; }
+        const t = Math.max(0, now - t0) / 1000, away = Math.exp(-t * 1.2), p = p0 * away + (1 - away) * (.74 * Math.sin(t * .75) + .26 * Math.sin(t * 1.9)), x = (p + 1) / 2 * (REEL - 1), i = Math.min(REEL - 2, Math.floor(x)), at = pose(p); f.turn = at.turn; f.tilt = at.tilt;
+        if (now > blink && ST.paint(me, FULL, { ...at, shut: 1 }, f.shut)) { g.drawImage(f.shut, 0, 0); shut = now + 110; blink = now + (Math.random() < .2 ? 320 : 2200 + Math.random() * 3000); return; }
         g.globalAlpha = 1; g.drawImage(reel[i], 0, 0); g.globalAlpha = x - i; g.drawImage(reel[i + 1], 0, 0); g.globalAlpha = 1;
       };
       loop(t0);
@@ -377,20 +382,22 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf, quizOf, go, changed }) => {
     }, wait);
   }
   function move() {
-    const f = face; if (!f || f.raf) return; f.reel = null; clearTimeout(f.rest); clearTimeout(f.blink);
+    const f = face; if (!f || f.raf) return; f.reel = null; cancelAnimationFrame(f.loop); cancelAnimationFrame(f.due); clearTimeout(f.rest); clearTimeout(f.blink);
     const tick = () => {
       f.raf = 0; if (face !== f || !mir?.draft) return; const a = f.to[0] - f.turn, b = f.to[1] - f.tilt, k = f.held ? .45 : .2; f.turn += a * k; f.tilt += b * k;
       if (!f.held && Math.abs(a) + Math.abs(b) < .012) { [f.turn, f.tilt] = f.to; sharp(); return; }
-      if (!(f.held && Math.abs(a) + Math.abs(b) < .004 && !f.dirty)) { f.dirty = false; const ms = ST.paint(mir.draft, quick, { turn: f.turn, tilt: f.tilt }, f.c); if (ms > 24) quick = Math.max(140, Math.round(quick * .86)); else if (ms < 11) quick = Math.min(460, Math.round(quick * 1.06)); }
+      if (!(f.held && Math.abs(a) + Math.abs(b) < .004 && !f.dirty)) { f.dirty = false; const ms = ST.paint(mir.draft, quick, { turn: f.turn, tilt: f.tilt }, f.c); if (ms > 34) quick = Math.max(300, Math.round(quick * .86)); else if (ms < 14) quick = Math.min(FULL, Math.round(quick * 1.08)); }
       f.raf = requestAnimationFrame(tick);
     };
     f.raf = requestAnimationFrame(tick);
   }
   let side = 1;
+  // The whole picture sways, instead of redrawing it at every angle.
+  const nod = k => { if (!still && face?.c.animate) face.c.animate([{ transform: 'none' }, { transform: `perspective(900px) scale(1.07) rotateY(${k * 9}deg)`, offset: .3 }, { transform: `perspective(900px) scale(1.03) rotateY(${k * -3}deg)`, offset: .68 }, { transform: 'none' }], { duration: 560, easing: 'ease-in-out' }); };
   function react(big) { // a little swing, so every tap feels like it did something
     room(); if (!face) { $('.big .glass3').innerHTML = LK.portrait(mir.draft); return; }
-    if (still) { clearTimeout(face.rest); sharp(); return; } side = -side; face.turn += side * (big ? .95 : .3); face.dirty = true; move();
-    const g = $('.big .refl'); g.classList.remove('pop'); void g.offsetWidth; if (big) g.classList.add('pop'); burst(g, big ? 22 : 9);
+    const f = face; clearTimeout(f.rest); if (f.held) f.dirty = true; else { if (f.raf) { cancelAnimationFrame(f.raf); f.raf = 0; f.to = [0, 0]; f.turn = f.tilt = 0; } cancelAnimationFrame(f.due); f.due = requestAnimationFrame(sharp); }
+    if (still) return; side = -side; nod(side * (big ? 1.8 : 1)); const g = $('.big .refl'); g.classList.remove('pop'); void g.offsetWidth; if (big) g.classList.add('pop'); burst(g, big ? 22 : 9);
   }
   const light = (a, b) => ['--glow', '--glow2'].forEach((k, i) => { const v = [a, b][i]; $$('.looks, .air').forEach(e => v ? e.style.setProperty(k, v) : e.style.removeProperty(k)); });
   const room = () => { if (ST && mir?.draft) light(...ST.scene(mir.draft.scene).slice(2)); };
@@ -404,7 +411,7 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf, quizOf, go, changed }) => {
     clearInterval(paradeT); if (still) return; paradeT = setInterval(() => {
       const cs = $$('.stars button:not(.on) canvas.in'); if (!mir || !$('.stars')) return clearInterval(paradeT); if (!cs.length || busy || jobs.length || face?.raf) return;
       const c = cs[turnOf++ % cs.length], v = c.dataset.tv; let l = null; for (let i = 0; i < 40 && l?.race !== v; i++) l = LK.fill({}, true); if (l?.race !== v || !ST.ready(v)) return;
-      c.classList.add('flip5'); setTimeout(() => { if (c.isConnected && ST.paint(l, 220, { frame: 'head' }, c)) { c.look = l; c.sig = ''; } c.classList.remove('flip5'); }, 230);
+      c.classList.add('flip5'); setTimeout(() => { if (c.isConnected && ST.paint(l, 300, { frame: 'head' }, c)) { c.look = l; c.sig = ''; } c.classList.remove('flip5'); }, 230);
     }, 1100);
   }
   stage.addEventListener('pointerdown', e => { const r = e.target.closest('.big .refl'); if (!r || !face) return; face.held = { x: e.clientX, y: e.clientY, w: r.clientWidth, id: e.pointerId, t: face.turn }; r.setPointerCapture?.(e.pointerId); $('.hint3')?.classList.add('gone'); move(); });
@@ -412,17 +419,19 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf, quizOf, go, changed }) => {
   ['pointerup', 'pointercancel'].forEach(t => stage.addEventListener(t, e => { if (!face?.held || face.held.id !== e.pointerId) return; face.held = null; face.to = [0, 0]; move(); }));
 
   // Every choice is a small picture of your own character wearing it. They fill in a few at a time.
-  let jobs = [], jobF = 0;
-  function thumbs() {
-    if (!ST) return; jobs = [...document.querySelectorAll('.looks [data-th]')]; cancelAnimationFrame(jobF);
+  // The ones on screen go first.
+  let jobs = [], jobF = 0, jobT = 0;
+  function thumbs(wait) {
+    if (!ST) return; cancelAnimationFrame(jobF); clearTimeout(jobT); jobs = [...document.querySelectorAll('.looks [data-th]')]; if (!jobs.length) return;
+    const box = $('.panel3').getBoundingClientRect(), off = new Set(jobs.filter(c => { const r = c.getBoundingClientRect(); return r.top > box.bottom || r.left > box.right; })); jobs = [...jobs.filter(c => !off.has(c)), ...off];
     const work = () => {
       if (!mir?.draft || !jobs.length) return; if (!face?.raf && !busy) { const t0 = performance.now(); do {
-        const c = jobs.shift(); if (!c.isConnected || (c.look && !c.parentElement.classList.contains('on'))) continue; const k = c.dataset.th, v = c.dataset.tv, l = k === 'race' ? (v === mir.draft.race ? mir.draft : LK.star(v)) : LK.fill({ ...mir.draft, [k]: v, ...(LK.SHOW[k] === 'body' && { beard: 'None', hair: /Long|Braids|Wavy|Bob/.test(mir.draft.hair) ? 'Bun' : mir.draft.hair }) }), sig = JSON.stringify(l); if (c.sig === sig) continue;
-        if (ST.paint(l, k === 'race' || k === 'stage' ? 220 : 128, { frame: k === 'race' ? 'head' : LK.SHOW[k] }, c)) { c.sig = sig; if (k === 'race' && v === mir.draft.race) c.look = { ...l }; c.classList.add('in'); }
-      } while (jobs.length && performance.now() - t0 < 10); }
+        const c = jobs.shift(); if (!c.isConnected || (c.look && !c.parentElement.classList.contains('on'))) continue; const k = c.dataset.th, v = c.dataset.tv, l = k === 'race' ? (v === mir.draft.race ? mir.draft : LK.star(v)) : LK.fill({ ...mir.draft, [k]: v, ...(LK.SHOW[k] === 'body' && { beard: 'None', hair: /Long|Braids|Wavy|Bob/.test(mir.draft.hair) ? 'Bun' : mir.draft.hair }) }), sig = JSON.stringify(l); if (c.sig === sig) continue; if (!ST.ready(l.race)) { ST.warm(l.race); jobs.push(c); break; }
+        if (ST.paint(l, k === 'race' || k === 'stage' ? 300 : 192, { frame: k === 'race' ? 'head' : LK.SHOW[k] }, c)) { c.sig = sig; if (k === 'race' && v === mir.draft.race) c.look = { ...l }; c.classList.add('in'); }
+      } while (jobs.length && performance.now() - t0 < 7); }
       jobF = requestAnimationFrame(work);
     };
-    jobF = requestAnimationFrame(work);
+    if (wait) jobT = setTimeout(work, wait); else jobF = requestAnimationFrame(work);
   }
   const canDraw = () => ST && ST.paint(mir.draft, 40, {}, document.createElement('canvas')) > 0;
 
@@ -437,7 +446,7 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf, quizOf, go, changed }) => {
       : q.groups.map(group).join('');
     $('.panel3').innerHTML = `<div class="prog">${st.map((_, i) => `<i class="${i <= mir.step ? 'on' : ''} ${i === mir.step ? 'now' : ''}"></i>`).join('')}</div><h3>${q.title}</h3><div class="qbody ${way < 0 ? 'bwd' : 'fwd'}">${body}</div><div class="acts"><button data-lk="back">${mir.step ? 'Back' : 'Close'}</button>${q.text ? '' : '<button class="dice" data-lk="random">Surprise me</button>'}<button class="go" data-lk="next">${last ? 'This is me' : 'Next'}</button></div>`;
     $$('.qbody button').forEach((b, i) => b.style.setProperty('--i', Math.min(i, 24))); $('.panel3').scrollTop = 0;
-    if (way && face && !still) { face.turn += way * .42; face.tilt += .1; face.dirty = true; move(); }
+    if (way) nod(way);
     thumbs(); if (q.race && pics) parade(); else clearInterval(paradeT);
   }
   const marks = () => document.querySelectorAll('.panel3 [data-lk=set]').forEach(b => { const y = mir.draft[b.dataset.k] === b.dataset.v; b.classList.toggle('on', y); b.setAttribute('aria-pressed', y); const p = $('.line3'); if (p) p.textContent = LK.RACES[mir.draft.race].line; });
@@ -478,9 +487,9 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf, quizOf, go, changed }) => {
     random: () => {
       const { name, gender, race } = mir.draft, roll = () => { let l = LK.fill({ name, gender }, true); if (mir.step) for (let i = 0; i < 60 && l.race !== race; i++) l = LK.fill({ name, gender }, true); return l; };
       const end = roll(), me = mir; me.draft = end; me.touched = true; marks(); if (!face || still) { react(true); whirr(); return; }
-      busy = true; face.reel = null; clearTimeout(face.rest); clearTimeout(face.blink); let i = 0; const f = face, spin = () => {
+      busy = true; face.reel = null; cancelAnimationFrame(face.loop); cancelAnimationFrame(face.due); clearTimeout(face.rest); clearTimeout(face.blink); let i = 0; const f = face, spin = () => {
         if (face !== f || mir !== me) { busy = false; return; } if (i >= 9) { busy = false; react(true); tone(784, .3, .2, 'triangle', 1568); return; }
-        const l = roll(); if (ST.ready(l.race)) ST.paint(l, Math.min(quick, 300), { turn: Math.sin(i * 1.7) * .3 }, f.c); tone(420 + i * 40, .05, .09, 'square'); i++; setTimeout(spin, 45 + i * i * 2.6);
+        const l = roll(); if (ST.ready(l.race)) ST.paint(l, FULL, { turn: Math.sin(i * 1.7) * .3 }, f.c); tone(420 + i * 40, .05, .09, 'square'); i++; setTimeout(spin, 45 + i * i * 2.6);
       }; spin();
     },
     back: () => { if (mir.step) { mir.step--; ask(false, -1); } else LOOK.close(); },
