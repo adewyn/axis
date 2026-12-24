@@ -14,7 +14,6 @@ window.AXIS_LOOKS = (() => {
     Grey: { line: 'Tall, beautiful, and hypnotic.', ask: [c('skin', 'Skin', ['#cfd8df', '#a9b7c4', '#7f8fa0', '#b3a3cf', '#98b8b2', '#5d6878', '#d9b8c4']), o('head', 'Head', ['Tall', 'Wide', 'Heart']), c('eyes', 'Eyes', ['#141a30', '#1f3f9a', '#6a2aa0', '#0f6f6a', '#9a1f3c', '#a86a12'])], ask2: [o('mark', 'Markings', ['None', 'Silver lines', 'Star dots', 'Crown', 'Third eye'])] },
     Drakon: { line: 'Reptile warriors.', ask: [c('skin', 'Scales', ['#4f8a45', '#2a7a74', '#a83c2c', '#b8862f', '#3f5590', '#34363d', '#c9bfa6', '#7a3f8a']), c('eyes', 'Eyes', ['#ffc62e', '#ff6a2a', '#9be84a', '#5cd0ff', '#ff3f3f'])], ask2: [o('horns', 'Horns', ['Swept', 'Short', 'Tall', 'Ram', 'None']), o('mark', 'Markings', ['None', 'Stripes', 'Scar', 'War paint'])] },
     Froomie: { line: 'Fungal folk of all shapes.', ask: [o('cap', 'Cap', ['Round', 'Wide', 'Bell', 'Shaggy', 'Tall']), c('capc', 'Cap color', ['#c23a2a', '#d9772f', '#e0b040', '#7d52b0', '#2f8296', '#8a5f42', '#e0d2ba', '#4a9152', '#d9628f'])], ask2: [c('skin', 'Stalk', ['#efe0c4', '#d6b88f', '#c3d1a6', '#cbb0d1', '#a3815f', '#b9d3dc']), o('mark', 'Markings', ['Spots', 'Glowing', 'Rings', 'Moss', 'None'])] },
-    DeKatti: { line: 'Living clay shapeshifters.', ask: [c('skin', 'Clay', ['#b8623a', '#8d8478', '#d3c2a4', '#70493a', '#5f7888', '#a8484a', '#5d7a58']), o('shape', 'Shape', ['Smooth', 'Sculpted', 'Cracked', 'Melting']), c('eyes', 'Eyes', ['#ffb347', '#8ff0de', '#f4ecff', '#ff6a4a', '#9fd0ff'])], ask2: [o('mark', 'Markings', ['None', 'Spirals', 'Thumbprints', 'Gold seams', 'Beads'])] },
     Octrax: { line: 'Amphibious and many-armed.', ask: [c('skin', 'Skin', ['#2a8a9c', '#3f62bd', '#8450b0', '#c4553f', '#3f9670', '#d09a4a', '#c75a8f']), o('fins', 'Fins', ['Fanned', 'Small', 'Torn', 'None']), c('eyes', 'Eyes', ['#ffc62e', '#ff8a3a', '#d9f6ff', '#9be84a', '#ff5a6a'])], ask2: [o('mark', 'Markings', ['None', 'Rings', 'Glow spots', 'Battle scars'])] },
   };
   const CLOTHES = ['Traveler', 'Formal', 'Work jacket', 'Hoodie', 'Robes', 'Armor'], BUILD = ['Slim', 'Average', 'Broad', 'Heavy'], MOOD = ['Calm', 'Smile', 'Smirk', 'Stern'], EXTRA = ['None', 'Glasses', 'Visor', 'Earrings', 'Eye patch', 'Scar'], SCENE = ['Nebula', 'Ocean', 'Jungle', 'Ember', 'Rose', 'Steel'];
@@ -39,6 +38,7 @@ window.AXIS_LOOKS = (() => {
     return out;
   }
   const describe = l => [l.gender && l.gender !== 'None' ? `${l.race} ${l.gender.toLowerCase()}` : l.race, `looks ${l.age}`].join(', ');
-  const portrait = l => window.AXIS_FACE(fill(l), esc(describe(l)));
+  // A 3D picture where the device can make one, else the flat drawing.
+  const portrait = (l, size = 640) => { const f = fill(l), url = window.AXIS_SCULPT ? window.AXIS_SCULPT.render(f, size) : ''; return url ? `<img class="face3" src="${url}" alt="${esc(describe(l))}">` : window.AXIS_FACE(f, esc(describe(l))); };
   return { RACES, steps, fill, portrait, describe, esc };
 })();

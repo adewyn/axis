@@ -67,7 +67,8 @@ window.AXIS.entries = [
 - Live about 300 years.
 - They share a kind of understanding, like a hive mind.
 - Every Froomie owes SHINE three **Contracts** in their life.
-- They live on Nak'shi, the closest planet to the FST-99.`,
+- They live on Nak'shi, the closest planet to the FST-99.
+- **Language:** Froom.`,
     dm: ['Secret lovers of history and knowledge. They keep massive underground libraries, and consulting them is taboo.',
       'The libraries break SHINE\'s first Tenet: Knowledge is Regulated.',
       'The Elder Froomie live in the Great Library. They likely started the Contracts, and every Froomie knows.',
@@ -78,7 +79,8 @@ window.AXIS.entries = [
 - From the ocean planet Hyla in the Helix System, now destroyed.
 - They drained Hyla hunting the Center of the Universe.
 - Now run Outlier, a tourist stop for the cosmic core.
-- On the Council of Seven: war and tradition.` },
+- On the Council of Seven: war and tradition.
+- **Language:** Octren.` },
   { id: 'slugula', name: 'Slugula', alias: ['Slugulas'], group: 'Races',
     short: 'Small psychic slug sages. Telekinetic, blunt, and prized as advisors.',
     text: `Small psychic slug sages. Telekinetic, blunt, and prized as advisors.
@@ -87,16 +89,19 @@ window.AXIS.entries = [
   { id: 'dekatti', name: 'DeKatti', alias: ['De Katti'], group: 'Races',
     short: 'Living clay shapeshifters. Builders and spies.',
     text: `Living clay shapeshifters. Builders and spies. Often mistrusted.
-- On the Council of Seven: infrastructure.` },
+- On the Council of Seven: infrastructure.
+- **Language:** Katto.` },
   { id: 'drakon', name: 'Drakon', alias: ['Drakons'], group: 'Races',
     short: 'Reptile warriors. SHINE\'s hunters and enforcers.',
     text: `Reptile warriors, uplifted from a hunter-gatherer stage. Loyal.
 - SHINE's hunters and enforcers.
-- They track **illegal AI**, which includes the PCs.` },
+- They track **illegal AI**, which includes the PCs.
+- **Language:** Drakonian.` },
   { id: 'humans', name: 'Humans', alias: ['Human'], group: 'Races', cs: 1,
     short: 'Everywhere. Adaptable, curious, and seen as charming or as pests.',
     text: `Everywhere. Adaptable, curious, and seen as charming or as pests.
-- On the Council of Seven: the most political pull.` },
+- On the Council of Seven: the most political pull.
+- **Language:** Earthen, which covers every Earth language.` },
   { id: 'hosts', name: 'Hosts', alias: ['Host'], group: 'Races', cs: 1,
     short: 'Rice-sized body-snatching parasites.',
     text: `Rice-sized body-snatching parasites. Immortal while they keep finding bodies.
@@ -111,7 +116,8 @@ window.AXIS.entries = [
     short: 'Tall, beautiful, and hypnotic. They speak in riddles.',
     text: `Tall, beautiful, and hypnotic. Artists and orators who speak in riddles.
 - First to contact Earth, many cycles ago.
-- On the Council of Seven: diplomacy.` },
+- On the Council of Seven: diplomacy.
+- **Language:** Greyish.` },
 
   // ---- Places ----
   { id: 'fst99', name: 'FST-99', alias: ['FST 99', 'FST99'], group: 'Places',
@@ -272,6 +278,8 @@ window.AXIS.entries = [
 - Restore and Fracture work on them. Balance and hacking don't.
 - **Faces:** a screen that shows expressions, each in its own unique color.
 - They heal, breathe, get sick, and die, just like human bodies.
+- They adapt to any planet. They have to breathe, but can breathe almost anything, even water.
+- They speak and understand every language. It's part of their code.
 - **Telepathic link:** they can talk mind to mind over great distances.
 - **Illegal AI** to SHINE, since they blend with real life force.
 - Death is final.`,

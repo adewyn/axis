@@ -154,6 +154,7 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf, quizOf, go }) => {
       if (!isNew && s.lie !== was.lie) { bad(); navigator.vibrate?.([80, 60, 80]); const f = $('.lamps'); f.classList.remove('wrong'); void f.offsetWidth; f.classList.add('wrong'); say('Lie detected. Please try being yourself!', 5000); }
       opened(3, 'All truths accepted. Welcome to the Battle Station!');
     }
+    if (s.screen === 'classes' || s.screen === 'looks') warmUp();
     if (s.screen === 'classes') {
       const had = was.cls || s.cls, all = four(s.cls), used = Object.values(s.cls);
       if (isNew) holo = null;
@@ -235,7 +236,11 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf, quizOf, go }) => {
   // Appearance Station: four mirrors. Each asks a few questions and shows the answers as a face.
   // Finished looks are saved under look:<DIO number>, apart from the puzzles, so a loop resets the bodies but the mirrors remember.
   const LK = window.AXIS_LOOKS, savedLooks = n => get('look:' + n)?.list || [], wornLook = (s, n) => savedLooks(n).find(l => l.id === s.worn[n]);
-  let mir = null, mirSig = '';
+  let mir = null, mirSig = '', warmed = false, faceF = 0;
+  // Gets the portrait studio ready, one race at a time, so the first face appears quickly.
+  const warmUp = () => { if (warmed || !window.AXIS_SCULPT) return; warmed = true; Object.keys(LK.RACES).forEach((r, i) => setTimeout(() => window.AXIS_SCULPT.warm(r), 1500 + i * 900)); };
+  // While a slider moves, draw a small face at most once a frame; draw the full one when it stops.
+  const quickFace = size => { cancelAnimationFrame(faceF); faceF = requestAnimationFrame(() => { const b = $('.big .refl'); if (b && mir?.draft) b.innerHTML = LK.portrait(mir.draft, size); }); };
   function mirrors(s, force) {
     const sig = JSON.stringify([s.worn, [1, 2, 3, 4].map(n => savedLooks(n).map(l => l.id))]); if (!force && (sig === mirSig || mir?.step >= 0)) return; mirSig = sig;
     const box = $('.looks'), all = [1, 2, 3, 4].every(n => wornLook(s, n));
@@ -277,13 +282,14 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf, quizOf, go }) => {
     },
     leave: () => leaveFor('door3'),
   };
+  let ageT = 0;
   const whirr = () => tone(500, .18, .12, 'triangle', 900);
   stage.addEventListener('click', e => { const b = e.target.closest('[data-lk]'); if (!b || root.dataset.screen !== 'looks') return; if (!/leave|wear/.test(b.dataset.lk)) tone(700, .06, .1, 'triangle'); LOOK[b.dataset.lk](b.dataset.v, b); });
   stage.addEventListener('input', e => {
     const k = e.target.dataset.in; if (!k || !mir) return;
-    mir.draft[k] = k === 'age' ? +e.target.value : e.target.value;
+    clearTimeout(ageT); mir.draft[k] = k === 'age' ? +e.target.value : e.target.value;
     if (k === 'age') $('.agen').textContent = e.target.value;
-    if (k === 'name') $('.tag3').textContent = e.target.value || `DIO-${mir.n}`; else $('.big .refl').innerHTML = LK.portrait(mir.draft);
+    if (k === 'name') $('.tag3').textContent = e.target.value || `DIO-${mir.n}`; else { quickFace(260); ageT = setTimeout(() => quickFace(), 220); }
   });
   stage.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset.in) e.target.blur(); });
 

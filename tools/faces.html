@@ -2,7 +2,10 @@
 <!-- Sample faces, for checking faces.js by eye: tools/faces.html?r=Human,Grey&n=6&c=6 (add &x=1 for extras) -->
 <body style="background:#dfe6ee;margin:0">
 <div id="a" style="display:grid;gap:5px"></div>
+<style>.face3 { width: 100%; height: 100%; object-fit: cover; display: block; }</style>
 <script src="../faces.js"></script>
+<script src="../races3d.js"></script>
+<script src="../sculpt.js"></script>
 <script src="../looks.js"></script>
 <script>
   const L = AXIS_LOOKS, q = new URLSearchParams(location.search), races = (q.get('r') || Object.keys(L.RACES).join()).split(','), n = +q.get('n') || 5, out = [];
@@ -13,5 +16,8 @@
     [...L.RACES[r].ask, ...L.RACES[r].ask2].forEach((g, z) => { const o = g.colors || g.list; l[g.key] = o[(i + (g.key === 'hairc' ? z * 2 : g.key === 'eyes' ? 1 : 0)) % o.length]; });
     out.push(l);
   } });
-  a.innerHTML = out.map(l => `<div style="aspect-ratio:4/5;overflow:hidden;border-radius:10px">${L.portrait(l)}</div>`).join('');
+  const t0 = performance.now();
+  if (q.get('set')) out.forEach(l => Object.assign(l, JSON.parse(q.get('set'))));
+  a.innerHTML = out.map(l => `<div style="aspect-ratio:4/5;overflow:hidden;border-radius:10px">${L.portrait(l, +q.get('s') || 480)}</div>`).join('');
+  document.title = Math.round(performance.now() - t0) + ' ms'; console.log(document.title);
 </script>
