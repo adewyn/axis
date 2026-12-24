@@ -3,12 +3,13 @@
 window.AxisPlay = ({ get, put, esc, timerOf, leftOf, quizOf, go, changed }) => {
   const root = document.querySelector('#play'), $ = (s, el = root) => el.querySelector(s), $$ = s => [...root.querySelectorAll(s)];
   const MIN = 60000, stage = $('#pstage'), lineEl = $('#pline');
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let key = null, built = '', seen = {}, stop = null;
 
   // ---------- what's going on ----------
-  const showOf = k => ({ screen: 'dark', five: false, patched: 0, dmg: [0, 0, 0, 0, 0], boom: 0, chip5: false, took: [], open1: false, open2: false, clear: false, msg: '', said: 0, key3: {}, round: 0, ...get('show:' + k) });
-  const playOf = k => { const p = get('play:' + k), r = showOf(k).round; return { open1: false, open2: false, picks: [], hands: [], asked: false, cls: {}, peek: [], worn: {}, truths: 0, lie: 0, ans: [], lock: 0, pods: [], launch: 0, ...(p && p.round === r ? p : { round: r }) }; };
-  const state = k => { const s = showOf(k), p = playOf(k), max = window.AXIS_FOES.health(p.cls), left = max.map((m, i) => Math.max(0, m - (s.dmg[i] || 0))); return { ...s, picks: p.picks, hands: p.hands, cls: p.cls, peek: p.peek, worn: p.worn, asked: p.asked, truths: p.truths, lie: p.lie, ans: p.ans, lock: p.lock, pods: p.pods, launch: p.launch, open3: !!s.open3 || p.truths >= quizOf(k).length, open1: s.open1 || p.open1, open2: s.open2 || p.open2, max, left, armed: !left[4] && !s.boom, open4: !!s.boom && !left.some(Boolean) }; };
+  const showOf = k => ({ screen: 'dark', five: false, patched: 0, dmg: [0, 0, 0, 0, 0], boom: 0, chip5: false, took: [], open1: false, open2: false, clear: false, pod5: false, msg: '', said: 0, key3: {}, round: 0, ...get('show:' + k) });
+  const playOf = k => { const p = get('play:' + k), r = showOf(k).round; return { open1: false, open2: false, picks: [], hands: [], asked: false, cls: {}, peek: [], worn: {}, truths: 0, lie: 0, ans: [], lock: 0, pods: [], launch: 0, ask5: false, ...(p && p.round === r ? p : { round: r }) }; };
+  const state = k => { const s = showOf(k), p = playOf(k), max = window.AXIS_FOES.health(p.cls), left = max.map((m, i) => Math.max(0, m - (s.dmg[i] || 0))); return { ...s, picks: p.picks, hands: p.hands, cls: p.cls, peek: p.peek, worn: p.worn, asked: p.asked, truths: p.truths, lie: p.lie, ans: p.ans, lock: p.lock, pods: p.pods.filter(n => n < 5 || s.pod5 || p.launch), launch: p.launch, ask5: p.ask5, open3: !!s.open3 || p.truths >= quizOf(k).length, open1: s.open1 || p.open1, open2: s.open2 || p.open2, max, left, armed: !left[4] && !s.boom, open4: !!s.boom && !left.some(Boolean) }; };
   const setPlay = change => { put('play:' + key, { ...playOf(key), ...change }); draw(); changed?.(); };
   let errT = 0, holo = null;
   const four = cls => Object.values(cls).filter(d => d < 5).length === 4;
@@ -29,6 +30,7 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf, quizOf, go, changed }) => {
   }
   let missing = false;
   const unload = k => put('play:' + k, { ...playOf(k), pods: [], launch: 0 });
+  const fire = (k, wait = 700) => { const s = state(k), t = timerOf(k); if (s.launch || s.pods.length < 4) return; if (t.end) put('timer:' + k, { ...t, end: null, left: leftOf(t) }); put('play:' + k, { ...playOf(k), pods: s.pods, launch: Date.now() + wait }); }; // the launch stops the ship's clock
 
   // ---------- sound ----------
   let sound = localStorage.getItem('axis-sound') !== '0', ac = null, bus = null, ringing = 0;
@@ -116,11 +118,38 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf, quizOf, go, changed }) => {
   const RIDDLE = ['Nine were offered. Four will open me, in order.', 'The first was in the room before you looked.', 'The second wins the fight that never starts.', 'The third bleeds to hit harder.', 'The fourth walks in alone, and is never alone.'];
   const door = (cls, label, inner) => `<div class="door ${cls}"><div class="beyond"><b>${label}</b><span>Tap to go in</span></div><i class="slab l"></i><i class="slab r"></i><div class="face"><p class="sign">${label}</p>${inner}</div></div>`;
 
+  // Door 2 is a vault with an eye. Four sockets around it, filled clockwise from the top.
+  const cog = (r, n, d) => { let p = ''; for (let i = 0; i < n; i++) for (const [a, q] of [[0, r], [.25, r], [.33, r + d], [.67, r + d], [.75, r]]) { const t = (i + a) / n * 6.28319; p += `${p ? 'L' : 'M'}${(Math.cos(t) * q).toFixed(1)} ${(Math.sin(t) * q).toFixed(1)}`; } return p + 'Z'; };
+  const ringOf = (n, r, f) => Array.from({ length: n }, (_, i) => f(i, Math.cos((i + .5) / n * 6.28319) * r, Math.sin((i + .5) / n * 6.28319) * r)).join('');
+  const VAULT = `<svg class="gear6 a" viewBox="-110 -110 220 220" aria-hidden="true"><path d="${cog(88, 16, 16)}"/><circle r="58"/><circle r="22"/></svg><svg class="gear6 b" viewBox="-110 -110 220 220" aria-hidden="true"><path d="${cog(88, 12, 18)}"/><circle r="54"/><circle r="20"/></svg>
+    <div class="hold6"><div class="vault6"><svg viewBox="-200 -200 400 400" aria-hidden="true"><defs><linearGradient id="v6a" x2=".7" y2="1"><stop offset="0" stop-color="#c9d3de"/><stop offset=".3" stop-color="#77838f"/><stop offset=".52" stop-color="#aeb9c5"/><stop offset="1" stop-color="#3b444f"/></linearGradient><linearGradient id="v6b" x2=".4" y2="1"><stop offset="0" stop-color="#f0c878"/><stop offset=".45" stop-color="#a87432"/><stop offset=".7" stop-color="#e0b060"/><stop offset="1" stop-color="#6b431a"/></linearGradient><radialGradient id="v6c"><stop offset=".5" stop-color="#1b222b"/><stop offset="1" stop-color="#0b0f14"/></radialGradient><radialGradient id="v6d"><stop offset="0" stop-color="#fff"/><stop offset=".3" stop-color="var(--eye)"/><stop offset="1" stop-color="#1a0d02"/></radialGradient><clipPath id="v6e"><circle r="56"/></clipPath></defs>
+    ${ringOf(8, 0, i => `<g transform="rotate(${i * 45 + 22.5})"><g class="bolt6"><rect x="-15" y="-199" width="30" height="42" rx="6" fill="url(#v6a)" stroke="#20262d" stroke-width="2"/><path d="M-9-190H9" stroke="#eef3f7" stroke-width="2"/></g></g>`)}
+    <circle r="180" fill="url(#v6a)" stroke="#20262d" stroke-width="3"/><circle r="168" fill="none" stroke="#20262d" stroke-opacity=".5" stroke-width="2"/>${ringOf(24, 174, (i, x, y) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.6" fill="#2b333c"/>`)}
+    <g class="ring6"><path d="${cog(148, 32, 12)}" fill="url(#v6b)" stroke="#3a240c" stroke-width="2"/>${ringOf(32, 142, (i, x, y) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${i % 4 ? 1.8 : 4}" fill="#4a2e10"/>`)}</g><circle r="133" fill="url(#v6c)" stroke="#07090c" stroke-width="4"/><g class="rune6">${ringOf(60, 126, (i, x, y) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${i % 5 ? 1 : 2.4}"/>`)}</g>
+    ${[0, 90, 180, 270].map(a => `<g transform="rotate(${a})"><path d="M0-76V-58M-9-73V-57M9-73V-57" stroke="#2c3743" stroke-width="5" stroke-linecap="round"/><path class="wire6" d="M0-76V-58M-9-73V-57M9-73V-57"/></g>`).join('')}
+    <circle r="65" fill="url(#v6a)" stroke="#0a0d11" stroke-width="3"/><circle r="56" fill="#05070a"/><g clip-path="url(#v6e)"><g class="look6"><circle class="iris6" r="33" fill="url(#v6d)"/>${ringOf(18, 0, i => `<path transform="rotate(${i * 20})" d="M0-15V-30" stroke="#120802" stroke-opacity=".5" stroke-width="2"/>`)}<circle class="pupil6" r="13" fill="#030406"/><circle cx="-11" cy="-13" r="6" fill="#fff" opacity=".9"/></g><path class="lid6 t" d="M-60-62H60V-4Q0-22-60-4Z"/><path class="lid6 b" d="M-60 62H60V4Q0 22-60 4Z"/></g></svg>${CODE.map((_, i) => `<button class="sock6" style="--a:${i}" aria-label="Socket ${i + 1}"><i>${i + 1}</i><span></span></button>`).join('')}</div></div>`;
+  let vaultT = 0;
+  const gotOf = s => [...CODE.slice(0, s.patched), ...s.picks.slice(s.patched)].slice(0, 4);
+  function vaultEye() { // it looks around, and at whatever gets touched
+    let t = 0; const v = $('.vault6'), aim = (x, y) => { v.style.setProperty('--ex', x + 'px'); v.style.setProperty('--ey', y + 'px'); }, idle = () => { aim((Math.random() * 28 - 14).toFixed(1), (Math.random() * 20 - 8).toFixed(1)); t = setTimeout(idle, 900 + Math.random() * 2400); };
+    const see = e => { const r = v.getBoundingClientRect(), x = e.clientX - r.x - r.width / 2, y = e.clientY - r.y - r.height / 2, l = Math.hypot(x, y) || 1, k = Math.min(18, l / 8); aim((x / l * k).toFixed(1), (y / l * k).toFixed(1)); clearTimeout(t); t = setTimeout(idle, 1600); };
+    stage.addEventListener('pointerdown', see); if (!still) idle(); return () => { clearTimeout(t); stage.removeEventListener('pointerdown', see); clearTimeout(vaultT); vaultT = 0; };
+  }
+  function vaultJudge() { // four chips are in: it thinks, then opens or spits them out
+    tone(110, 1.5, .3, 'sine', 880); tone(55, 1.5, .4, 'sawtooth', 110);
+    vaultT = setTimeout(() => {
+      const s = key && state(key), got = s && gotOf(s), v = $('.vault6'); if (!s || !v || s.open2 || got.length < 4) { vaultT = 0; return; }
+      if (got.every((n, i) => n === CODE[i])) { vaultT = 0; setPlay({ picks: got, open2: true }); return; }
+      bad(); tone(70, .7, .6, 'sawtooth', 40); navigator.vibrate?.([80, 60, 80]); v.classList.add('wrong'); say('Incorrect. But what a creative guess!', 5000);
+      vaultT = setTimeout(() => { vaultT = 0; $('.vault6')?.classList.remove('wrong'); if (key && !state(key).open2) setPlay({ picks: [] }); }, 1300);
+    }, 1500);
+  }
+
   // One escape pod: an open hatch until someone's inside.
   const POD = ['#ff9d3c', '#59d0ff', '#ff6fb5', '#8fe36b', '#b79bff'];
   const pod = n => `<button class="pod" data-n="${n}" style="--c:${POD[n - 1]};--w:${n * -.7}s" aria-label="Pod DIO-${n}"><svg viewBox="0 0 120 214" aria-hidden="true"><defs><linearGradient id="pb${n}"><stop offset="0" stop-color="#8996a5"/><stop offset=".22" stop-color="#f4f8fb"/><stop offset=".55" stop-color="#d3dce5"/><stop offset="1" stop-color="#6b7887"/></linearGradient><radialGradient id="pf${n}" cy=".1" r=".9"><stop offset="0" stop-color="#fff"/><stop offset=".25" stop-color="#ffe28a"/><stop offset=".6" stop-color="#ff7a2a"/><stop offset="1" stop-color="#ff3a1a" stop-opacity="0"/></radialGradient></defs>
     <path class="flame" d="M42 172Q34 200 60 214Q86 200 78 172Z" fill="url(#pf${n})"/><path d="M22 118 4 158Q3 168 12 166L30 158ZM98 118l18 40q1 10-8 8l-18-8Z" fill="var(--c)" stroke="#39434f" stroke-width="2"/><path d="M40 160h40l6 14H34Z" fill="#39434f"/>
-    <path d="M60 4C92 8 104 44 104 82V130C104 152 90 164 60 164S16 152 16 130V82C16 44 28 8 60 4Z" fill="url(#pb${n})" stroke="#4a5563" stroke-width="2"/><path d="M60 4C74 6 84 14 91 26Q60 38 29 26C36 14 46 6 60 4Z" fill="var(--c)"/><path d="M17 122Q60 136 103 122V130Q60 145 17 131Z" fill="var(--c)" opacity=".9"/><circle cx="60" cy="78" r="37" fill="#39434f"/><circle cx="60" cy="78" r="33" fill="#0b1017"/><g fill="#aeb9c5"><circle cx="60" cy="43" r="1.8"/><circle cx="60" cy="113" r="1.8"/><circle cx="25" cy="78" r="1.8"/><circle cx="95" cy="78" r="1.8"/></g><circle class="lamp5" cx="60" cy="19" r="5"/></svg><span class="hole5"><i></i></span><b>DIO-${n}</b></button>`;
+    <path d="M60 4C92 8 104 44 104 82V130C104 152 90 164 60 164S16 152 16 130V82C16 44 28 8 60 4Z" fill="url(#pb${n})" stroke="#4a5563" stroke-width="2"/><path d="M60 4C74 6 84 14 91 26Q60 38 29 26C36 14 46 6 60 4Z" fill="var(--c)"/><path d="M17 122Q60 136 103 122V130Q60 145 17 131Z" fill="var(--c)" opacity=".9"/><circle cx="60" cy="78" r="37" fill="#39434f"/><circle cx="60" cy="78" r="33" fill="#0b1017"/><g fill="#aeb9c5"><circle cx="60" cy="43" r="1.8"/><circle cx="60" cy="113" r="1.8"/><circle cx="25" cy="78" r="1.8"/><circle cx="95" cy="78" r="1.8"/></g><circle class="lamp5" cx="60" cy="19" r="5"/></svg><span class="hole5"><i></i></span><b>DIO-${n}</b><em>ERROR</em></button>`;
   // Who a DIO looks like: their face from the Appearance Station, else a blank robot.
   const faceOf = (s, n, px) => { const l = n < 5 && wornLook(s, n); return l ? LK.portrait(l, px) : window.AXIS_ROBOT(n === 5 ? '#7e8b99' : '#59d0ff'); };
 
@@ -133,9 +162,9 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf, quizOf, go, changed }) => {
     door3: () => door('steel', 'BATTLE STATION', `<p class="order">Answer honestly to proceed</p><div class="lamps"></div><p class="quiz"></p><div class="who5">${[1, 2, 3, 4, 5].map(n => `<button class="pick5" data-n="${n}" aria-label="DIO-${n}"><span class="pic5"></span><b>DIO-${n}</b></button>`).join('')}</div><button class="lock5">Lock it in</button>`),
     classes: () => `<div class="jars"><header><h2>CLASS STATION</h2><p>Choose your upgrade</p></header><div class="shelf">${window.AXIS_JARS.map(j => `<button class="jar" data-c="${j.name}" aria-label="Microchip" style="--c:${j.light}"><span class="glassjar">${j.chip(G[j.name])}<b class="mine"></b></span><span class="nm"></span></button>`).join('')}</div><button class="exit" hidden>To the Appearance Station</button></div><div class="holo" hidden></div>`,
     looks: () => `<div class="air"><b></b><b></b><b></b>${Array.from({ length: 22 }, (_, i) => `<i style="--x:${(i * 37.7 % 100).toFixed(1)}%;--s:${5 + i * 7 % 15}px;--t:${11 + i * 5 % 12}s;--d:${-(i * 3.7 % 20).toFixed(1)}s;--k:var(--${i % 2 ? 'glow' : 'glow2'})"></i>`).join('')}</div><div class="looks"></div>`,
-    door2: () => door('steel keyed', 'APPEARANCE STATION', `<div class="riddle">${RIDDLE.map(l => `<p>${l}</p>`).join('')}</div><div class="slots">${CODE.map(() => '<span></span>').join('')}</div><div class="keys">${Object.keys(G).map(n => `<button data-key="${n}">${mark(n)}<span>${n}</span></button>`).join('')}</div>`),
+    door2: () => door('steel vaulted', 'APPEARANCE STATION', `${VAULT}<div class="desk6"><div class="riddle6"><h3>${RIDDLE[0]}</h3>${RIDDLE.slice(1).map((l, i) => `<p style="--i:${i}"><b>${i + 1}</b><span>${l}</span></p>`).join('')}</div><div class="tray6">${window.AXIS_JARS.map((j, i) => `<button data-key="${j.name}" style="--c:${j.light};--i:${i}"><span class="chip6">${j.chip(G[j.name])}</span><b>${j.name}</b></button>`).join('')}</div></div>`),
     bots: () => door('steel', 'ESCAPE PODS', `<p class="order">Defeat all units to proceed</p><div class="botrow">${window.AXIS_FOES.list.map(f => `<div class="bot">${f.art}<b class="dmg"></b><span>${f.name}</span><i class="pips"></i></div>`).join('')}</div>`),
-    window: () => `<div class="space"><div class="glass"><canvas></canvas><i class="shut t"></i><i class="shut b"></i></div><div class="hull"><div class="port"></div></div><canvas class="fx5"></canvas><div class="bay"><p class="order5">Load all five pods to launch</p><div class="pods">${[1, 2, 3, 4, 5].map(pod).join('')}</div></div><b class="count5"></b><div class="fade5"></div><p class="end5">To be continued</p></div>`,
+    window: () => `<div class="space"><div class="glass"><canvas></canvas><i class="shut t"></i><i class="shut b"></i></div><div class="hull"><div class="port"></div></div><canvas class="fx5"></canvas><div class="bay"><div class="top5"><p class="order5">Load the pods to launch</p><button class="det" data-act="pod5" hidden></button><button class="go5" hidden>Launch</button></div><div class="pods">${[1, 2, 3, 4, 5].map(pod).join('')}</div></div><b class="count5"></b><div class="fade5"></div><p class="end5">To be continued</p></div>`,
     msg: () => '<div class="msg"><p></p></div>',
     ask: () => '<div class="msg"><p></p></div>',
   };
@@ -152,6 +181,7 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf, quizOf, go, changed }) => {
         $('.glass').classList.toggle('open', s.clear && !slow); stop = () => { clearTimeout(T); end(); };
       }
       line = lineEl.textContent = '';
+      if (s.screen === 'door2') stop = vaultEye();
       if (s.screen === 'power') stop = boot(Date.now() - s.rewind < 8000, t.total, Date.now() - s.t < 8000);
       if (s.screen === 'clock' && !leftOf(t)) say(TIMES[TIMES.length - 1][1], 0);
       if (s.screen === 'clock' && t.end) alarm(3); else if (s.screen !== 'clock') hush();
@@ -190,11 +220,20 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf, quizOf, go, changed }) => {
     if (isNew) document.querySelectorAll('.reveal, .photo').forEach(d => d.remove());
     if (s.screen === 'looks') { if (isNew) mir = null; mirrors(s, isNew); } else if (face) stopFace();
     if (s.screen === 'door2') {
-      const got = [...CODE.slice(0, s.patched), ...s.picks.slice(s.patched)].slice(0, 4);
-      $$('.slots span').forEach((e, i) => { const n = s.open2 ? CODE[i] : got[i]; e.innerHTML = n ? mark(n) : ''; e.className = !n ? '' : s.open2 || i < s.patched ? 'fixed' : 'on'; });
-      $$('.keys button').forEach(b => { b.disabled = s.open2 || got.includes(b.dataset.key); });
+      const got = s.open2 ? CODE : gotOf(s), n = got.length, v = $('.vault6');
+      v.style.setProperty('--turn', n * 90 + (s.open2 ? 720 : 0) + 'deg'); $('.door').style.setProperty('--turn', n * 90 + (s.open2 ? 360 : 0) + 'deg'); v.classList.toggle('full', n === 4 && !s.open2); v.classList.toggle('won', s.open2);
+      $$('.sock6').forEach((e, i) => {
+        const c = got[i] || '', h = $('span', e), had = e.dataset.c || ''; e.classList.toggle('on', !!c); e.classList.toggle('fixed', !!c && i < s.patched); e.classList.toggle('next', i === n); if (c === had) return;
+        e.dataset.c = c; const j = window.AXIS_JARS.find(x => x.name === c); h.innerHTML = j ? j.chip(G[c]) : ''; e.style.setProperty('--c', j ? j.light : '#59616c'); $$('.wire6')[i].style.setProperty('--c', j ? j.light : 'transparent');
+        const from = c && !isNew && !s.open2 && $(`[data-key="${c}"] .chip6`); if (!from || still || !h.animate) return; // the chip flies from the tray into its socket
+        const a = from.getBoundingClientRect(), b = h.getBoundingClientRect(), x = a.x + a.width / 2 - b.x - b.width / 2, y = a.y + a.height / 2 - b.y - b.height / 2, z = a.width / b.width;
+        h.animate([{ transform: `translate(${x}px, ${y}px) scale(${z})` }, { transform: `translate(${x * .35}px, ${y * .35 - 40}px) scale(1.5) rotate(200deg)`, offset: .6 }, { transform: 'rotate(360deg)' }], { duration: 560, easing: 'ease-in' }); setTimeout(() => { if (key) { tone(95, .22, .6, 'square', 45); tone(1300, .06, .15, 'square', 500); } }, 540);
+      });
+      $$('.riddle6 p').forEach((e, i) => { e.classList.toggle('done', i < n); e.classList.toggle('next', i === n); });
+      $$('.tray6 button').forEach(b => { const used = got.includes(b.dataset.key); b.classList.toggle('used', used); b.disabled = used || n === 4; });
+      if (n === 4 && !s.open2 && !vaultT) vaultJudge();
       if (!isNew && s.patched > (was.patched || 0) && !s.open2) { good(); say(s.patched < 4 ? 'One part patched. How clever!' : 'Patched!'); }
-      opened(2, 'Patch complete. Welcome to the Appearance Station!');
+      opened(2, `${s.patched === 4 ? 'Patch complete' : 'Correct'}. Welcome to the Appearance Station!`);
     }
     if (s.screen === 'bots') {
       const had = was.left || s.left;
@@ -219,13 +258,16 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf, quizOf, go, changed }) => {
     }
     if (s.screen === 'window') {
       const had = was.pods || s.pods; $$('.pod').forEach(b => { const n = +b.dataset.n, y = s.pods.includes(n), h = $('.hole5 i', b); if (y && !h.firstChild) h.innerHTML = faceOf(s, n, 260); b.classList.toggle('on', y); b.setAttribute('aria-pressed', y); if (!isNew && y && !had.includes(n)) { b.classList.remove('puff'); void b.offsetWidth; b.classList.add('puff'); } });
-      const add = s.pods.find(n => !had.includes(n)); if (add && !isNew) { tone(120, .3, .4, 'sawtooth', 60); tone(660, .14, .2, 'triangle', 0, .28); tone(990, .2, .2, 'triangle', 0, .4); navigator.vibrate?.(80); say(s.launch ? 'All pods loaded. Thank you for flying the FST-99!' : `DIO\u2011${add} is aboard.`, 4000); }
+      const add = s.pods.find(n => !had.includes(n)); if (add && !isNew) { tone(120, .3, .4, 'sawtooth', 60); tone(660, .14, .2, 'triangle', 0, .28); tone(990, .2, .2, 'triangle', 0, .4); navigator.vibrate?.(80); if (!s.launch) say(`DIO\u2011${add} is aboard.`, 4000); }
+      if (!isNew && s.launch && !was.launch) say(`${s.pods.length === 5 ? 'All' : 'Four'} pods loaded. Thank you for flying the FST-99!`, 4000);
+      const d5 = $('.det'); d5.hidden = !!s.launch || !(s.pod5 || s.ask5); d5.textContent = s.pod5 ? 'DIO-5 detected' : 'DIO-5 not detected'; d5.classList.toggle('yes', s.pod5); if (!isNew && s.pod5 && was.pod5 === false) { good(); say('DIO-5 detected! Please find your seat.', 4000); }
+      $('.go5').hidden = !!s.launch || s.pods.length < 4; $('.order5').hidden = s.pods.length > 3;
       if (!s.launch && was.launch) { built = ''; draw(); return; }
     }
     if (s.screen === 'window' && !isNew && !s.clear !== !was.clear) { $('.glass').classList.toggle('open', s.clear); shutters(); }
     if (s.screen === 'msg' || s.screen === 'ask') $('.msg p').textContent = s.screen === 'ask' ? s.q : s.msg;
     if (s.said && was.said !== s.said && (!isNew || Date.now() - s.said < 5000)) { say(s.msg, s.screen === 'msg' ? 0 : 9000); if (s.screen === 'msg') lineEl.textContent = line = ''; }
-    seen = { patched: s.patched, clear: s.clear, said: s.said, five: s.five, truths: s.truths, lie: s.lie, cls: s.cls, left: s.left, boom: s.boom, pods: s.pods, launch: s.launch };
+    seen = { patched: s.patched, clear: s.clear, said: s.said, five: s.five, truths: s.truths, lie: s.lie, cls: s.cls, left: s.left, boom: s.boom, pods: s.pods, launch: s.launch, pod5: s.pod5 };
   }
 
   // Door 1: tap a print and it stays lit. DIO-5's only shows ERROR until the DM says the body is there.
@@ -255,12 +297,14 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf, quizOf, go, changed }) => {
 
   // Door 3 and the pods.
   stage.addEventListener('click', e => {
-    const p = e.target.closest('.pick5'), l = e.target.closest('.lock5'), d = e.target.closest('.pod'); if (!p && !l && !d) return; const s = state(key), n = +(p || d)?.dataset?.n;
+    const p = e.target.closest('.pick5'), l = e.target.closest('.lock5'), d = e.target.closest('.pod'), g = e.target.closest('.go5'); if (!p && !l && !d && !g) return; const s = state(key), n = +(p || d)?.dataset?.n;
     if (p && !s.lock && !s.open3) { const had = s.ans.includes(n); tone(330 + 60 * n, .12, .25, 'triangle', had ? 220 : 0); setPlay({ ans: had ? s.ans.filter(x => x !== n) : [...s.ans, n] }); }
     if (l && s.ans.length && !s.lock && !s.open3) setPlay({ lock: Date.now() });
-    if (d && !s.launch) { // the fifth pod sets them all off, and stops the ship's clock
-      const pods = s.pods.includes(n) ? s.pods.filter(x => x !== n) : [...s.pods, n], go5 = pods.length === 5, t = timerOf(key); if (!go5 && pods.length < s.pods.length) tone(300, .2, .2, 'triangle', 150);
-      if (go5 && t.end) put('timer:' + key, { ...t, end: null, left: leftOf(t) }); setPlay({ pods, launch: go5 ? Date.now() + 1600 : 0 });
+    if (g) { fire(key); draw(); changed?.(); }
+    if (d && !s.launch) { // DIO-5's pod only works once someone says they carried the body here. Five loaded pods set themselves off; four wait for Launch.
+      if (n === 5 && !s.pod5) { d.classList.remove('no'); void d.offsetWidth; d.classList.add('no'); bad(); navigator.vibrate?.(200); if (!s.ask5) setPlay({ ask5: true }); return; }
+      const pods = s.pods.includes(n) ? s.pods.filter(x => x !== n) : [...s.pods, n]; if (pods.length < s.pods.length) tone(300, .2, .2, 'triangle', 150);
+      setPlay({ pods }); if (pods.length === 5) { fire(key, 1600); draw(); changed?.(); }
     }
   });
 
@@ -274,8 +318,7 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf, quizOf, go, changed }) => {
   // Finished looks are saved under look:<DIO number>, apart from the puzzles, so a loop resets the bodies but the mirrors remember.
   const LK = window.AXIS_LOOKS, ST = window.AXIS_SCULPT, savedLooks = n => get('look:' + n)?.list || [], wornLook = (s, n) => savedLooks(n).find(l => l.id === s.worn[n]);
   let mir = null, mirSig = '', warmed = false;
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  // Gets the portrait studio ready, one race at a time, so the first face appears quickly.
+    // Gets the portrait studio ready, one race at a time, so the first face appears quickly.
   const warmUp = () => { if (warmed || !ST) return; warmed = true; Object.keys(LK.RACES).forEach((r, i) => setTimeout(() => ST.warm(r), 1500 + i * 900)); };
   // A mirror: glass in an arch of light bulbs.
   const mirror = inside => `<span class="refl"><span class="glass3">${inside}</span><svg class="bulbs" viewBox="0 0 400 500" preserveAspectRatio="none" aria-hidden="true"><path d="M11 488V200A189 189 0 0 1 389 200V488Z"/><path d="M11 488V200A189 189 0 0 1 389 200V488Z"/></svg></span>`;
@@ -480,13 +523,11 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf, quizOf, go, changed }) => {
   // Door 2: four classes, in order.
   stage.addEventListener('click', e => {
     const b = e.target.closest('[data-key]'); if (!b || b.disabled) return;
-    const s = state(key), got = [...CODE.slice(0, s.patched), ...s.picks.slice(s.patched), b.dataset.key];
-    tone(440 + got.length * 80, .12, .1, 'triangle');
-    if (got.length < 4) return setPlay({ picks: got });
-    if (got.every((n, i) => n === CODE[i])) return setPlay({ picks: got, open2: true });
-    setPlay({ picks: got });
-    setTimeout(() => { bad(); navigator.vibrate?.([80, 60, 80]); const f = $('.slots'); if (f) { f.classList.remove('wrong'); void f.offsetWidth; f.classList.add('wrong'); } say('Incorrect. But what a creative guess!', 5000); }, 250);
-    setTimeout(() => { $('.slots')?.classList.remove('wrong'); if (key && !state(key).open2) setPlay({ picks: [] }); }, 900);
+    const s = state(key), got = gotOf(s); if (s.open2 || got.length > 3) return; tone(440 + got.length * 80, .12, .1, 'triangle'); setPlay({ picks: [...got, b.dataset.key] });
+  });
+  stage.addEventListener('click', e => { // tap a filled socket to take that chip back, and any after it
+    const b = e.target.closest('.sock6'); if (!b) return; const s = state(key), i = $$('.sock6').indexOf(b), got = gotOf(s); if (s.open2 || vaultT || i >= got.length || i < s.patched) return;
+    tone(500, .15, .15, 'triangle', 240); setPlay({ picks: got.slice(0, i) });
   });
 
   const shutters = () => { tone(58, 3.2, .5, 'sawtooth', 74); tone(180, .2, .4, 'square', 90); tone(110, 6, .3, 'sine', 330, 1); tone(165, 6, .2, 'sine', 495, 1.4); };
@@ -547,7 +588,7 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf, quizOf, go, changed }) => {
       const late = T > 17; if (late) beat = 9;
       if (T < 3) { const n = 3 - Math.floor(T); once(4 - n, () => { count.textContent = n; count.classList.remove('hit5'); void count.offsetWidth; count.classList.add('hit5'); tone(n === 1 ? 880 : 587, .3, .3, 'square'); tone(50, 1, .35, 'sawtooth', 60); }); box.classList.add('ready5'); box.style.setProperty('--sh', (T * 1.6).toFixed(1) + 'px'); }
       if (T >= 3) once(4, () => { count.textContent = ''; box.classList.add('fire5'); tone(46, 5, .9, 'sawtooth', 120); tone(200, 3, .4, 'sawtooth', 40); navigator.vibrate?.([300, 80, 500]); });
-      pods.forEach((p, i) => { const d = T - 3 - [2, 0, 1, 3, 4][i] * .2; p.style.transform = d > 0 ? `translateY(${(-d * d * H * .9).toFixed(1)}px)` : ''; });
+      pods.forEach((p, i) => { if (!s.pods.includes(i + 1)) return; const d = T - 3 - [2, 0, 1, 3, 4][i] * .2; p.style.transform = d > 0 ? `translateY(${(-d * d * H * .9).toFixed(1)}px)` : ''; });
       const out = ease(3.9, 5.4, T); box.style.setProperty('--out', out.toFixed(3)); box.classList.toggle('gone5', out >= 1);
       const p0 = flight.p || { x: W * .5, y: H * .35, R: Math.min(W, H) * .4 }, m = Math.min(W, H), dive = ease(9.4, 12.8, T), x = p0.x + (W * .5 - p0.x) * ease(3.9, 6.5, T), y = p0.y + (H * .42 - p0.y) * ease(3.9, 6.5, T), R = (p0.R + (m * .36 - p0.R) * ease(3.9, 6, T)) * (1 + .3 * ease(6, 10, T)) * Math.pow(9, dive * dive);
       // Five sparks arcing toward the planet, each with a tail.
@@ -555,7 +596,7 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf, quizOf, go, changed }) => {
         const k = Math.min(1.5, devicePixelRatio || 1); if (fx.width !== Math.round(W * k)) { fx.width = Math.round(W * k); fx.height = Math.round(H * k); } cx.setTransform(k, 0, 0, k, 0, 0); cx.clearRect(0, 0, W, H); cx.globalCompositeOperation = 'lighter';
         const at = (i, u) => { const v = 1 - Math.pow(1 - Math.max(0, Math.min(1, u)), 2.1), sx = W * (.1 + .2 * i), sy = H * 1.12, w = Math.sin(v * Math.PI * 1.15 + i * 1.3) * m * .13 * (1 - v), tx = x + (i - 2) * R * .05, ty = y + R * .12; return [sx + (tx - sx) * v + w * .45, sy + (ty - sy) * v, 1 - v]; };
         for (let i = 0; i < 5; i++) {
-          const u = (T - 4.4 - i * .22) / 5.4; if (u <= 0 || u >= 1) continue; const c = POD[i], [px, py, z] = at(i, u), size = m * .05 * Math.pow(z, 1.1) + 3; let q = [px, py];
+          if (!s.pods.includes(i + 1)) continue; const u = (T - 4.4 - i * .22) / 5.4; if (u <= 0 || u >= 1) continue; const c = POD[i], [px, py, z] = at(i, u), size = m * .05 * Math.pow(z, 1.1) + 3; let q = [px, py];
           cx.lineCap = 'butt'; for (let n = 1; n < 34; n++) { const g = at(i, u - n * .009), a = 1 - n / 34; cx.strokeStyle = c; cx.globalAlpha = a * a * .42; cx.lineWidth = size * (.7 + n * .055); cx.beginPath(); cx.moveTo(q[0], q[1]); cx.lineTo(g[0], g[1]); cx.stroke(); q = g; }
           const G = cx.createRadialGradient(px, py, 0, px, py, size * 3.4); G.addColorStop(0, '#fff'); G.addColorStop(.18, c); G.addColorStop(1, 'transparent'); cx.globalAlpha = .9; cx.fillStyle = G; cx.fillRect(px - size * 4, py - size * 4, size * 8, size * 8);
           if (Math.random() < .5) sparks.push([px, py, (Math.random() - .5) * 26, 18 + Math.random() * 30, 1, c]);
@@ -635,5 +676,5 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf, quizOf, go, changed }) => {
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   }
   const full = () => { if (!matchMedia('(pointer: coarse)').matches) root.requestFullscreen?.().catch(() => {}); }; // Mac only: an iPad's keyboard closes full screen, and the Home Screen app already fills it
-  return { answer, rightOf, unload, chip, enter, leave, draw, tick, unlock, state, showOf, CODE, full, get on() { return !!key; } };
+  return { answer, rightOf, unload, fire, chip, enter, leave, draw, tick, unlock, state, showOf, CODE, full, get on() { return !!key; } };
 };
