@@ -152,7 +152,7 @@ window.AXIS.entries = [
     short: 'Mirrors that bring back who they were, and give them one more form.',
     text: `Four stools, each in front of a specialized mirror.
 - Stepping in turns each PC into **who they most often were**, likely in the clothes they died in.
-- Then each mirror makes **one second form**. They can shift between the two.
+- Then each mirror makes **one second form**. They can shift between the two. **Shifting costs an Action.**
 - After this, they pass as normal people.`,
     dm: ['Anyone without a past self yet is asked who they were, and makes it at the mirror. Any past self can be changed there too.', 'They can shift by tapping Shift at the mirrors, or their face at Door 4. You can shift them from the session panel or their character page.', 'Second forms are saved outside the loop. If time resets, everyone wakes up as a robot, turns back into their past self, and the mirror offers their old form or a fresh start. The ship says, "Welcome back! Have we met?"'] },
   { id: 'battle-station', name: 'Battle Station', alias: [], group: 'Places',
