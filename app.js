@@ -162,7 +162,9 @@
   const ART = window.AXIS_ART, em = e => ART.emblem(e, n => play.G[n], e.pc && worn(e.pc)), faces = {}; let faceT = 0;
   // Which robot a player is, and the look that robot chose at the mirrors. Until then they're a plain robot.
   // Kept as one item, play:dio, like { robert: 1 }. The server already accepts that name.
-  const dioOf = c => store.get('play:dio')?.[c.id] || 0, robotOf = c => dioOf(c) ? 'DIO-' + dioOf(c) : c.robot;
+  // data.js can give a character their number (dio). Whatever is tapped here wins, and 0 means cleared.
+  const dios = () => { const m = { ...store.get('play:dio') }, used = Object.values(m); for (const c of D.party) if (c.dio && !(c.id in m) && !used.includes(c.dio)) m[c.id] = c.dio; return m; };
+  const dioOf = c => dios()[c.id] || 0, robotOf = c => dioOf(c) ? 'DIO-' + dioOf(c) : 'DIO-?';
   const lookOf = c => { const n = dioOf(c); return n ? (store.get('look:' + n)?.list || []).find(l => l.id === play.state('s1').worn[n]) : null; };
   const worn = c => { const l = lookOf(c); return l ? faces[l.id] || '' : ''; };
   const avatar = c => `<span class="av pic9 ${worn(c) ? 'has9' : ''}" data-dio="${c.id}">${worn(c) || AXIS_ROBOT('#59d0ff')}</span>`;
@@ -728,7 +730,7 @@
     pod5: () => { setShow({ pod5: !play.showOf(sessionNow().key).pod5 }); menu(false); },
     fire: () => { play.fire(sessionNow().key); drawTimer(); play.draw(); menu(false); },
     dio: b => { // tap again to clear. Two players can't be the same robot.
-      const n = +b.dataset.n, c = D.party.find(x => x.id === b.dataset.id), y = window.scrollY, m = { ...store.get('play:dio') }, had = m[c.id] === n; for (const k in m) if (m[k] === n) delete m[k]; if (had) delete m[c.id]; else m[c.id] = n; put('play:dio', m); render(); window.scrollTo(0, y);
+      const n = +b.dataset.n, c = D.party.find(x => x.id === b.dataset.id), y = window.scrollY, m = dios(), had = m[c.id] === n; for (const k in m) if (m[k] === n) m[k] = 0; if (!had) m[c.id] = n; put('play:dio', m); render(); window.scrollTo(0, y);
     },
     clearlooks: () => { const ks = [1, 2, 3, 4].map(n => 'look:' + n), was = ks.map(k => store.get(k)); ks.forEach(k => put(k, { list: [] })); drawTimer(); play.draw(); toast('All looks cleared', () => { ks.forEach((k, i) => was[i] && put(k, was[i])); drawTimer(); play.draw(); }); },
     unload: () => { play.unload(sessionNow().key); drawTimer(); play.draw(); menu(false); },
