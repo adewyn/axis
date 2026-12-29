@@ -7,9 +7,9 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf, quizOf, go, changed, whoIs 
   let key = null, built = '', seen = {}, stop = null;
 
   // ---------- what's going on ----------
-  const showOf = k => ({ screen: 'dark', five: false, patched: 0, dmg: [0, 0, 0, 0, 0], boom: 0, chip5: false, took: [], open1: false, open2: false, clear: false, pod5: false, msg: '', said: 0, key3: {}, round: 0, ...get('show:' + k) });
-  const playOf = k => { const p = get('play:' + k), r = showOf(k).round; return { open1: false, open2: false, picks: [], hands: [], asked: false, cls: {}, peek: [], worn: {}, turned: 0, shift: {}, truths: 0, lie: 0, ans: [], lock: 0, pods: [], launch: 0, ask5: false, ...(p && p.round === r ? p : { round: r }) }; };
-  const state = k => { const s = showOf(k), p = playOf(k), max = window.AXIS_FOES.health(p.cls), left = max.map((m, i) => Math.max(0, m - (s.dmg[i] || 0))); return { ...s, picks: p.picks, hands: p.hands, cls: p.cls, peek: p.peek, worn: p.worn, turned: p.turned, shift: p.shift, asked: p.asked, truths: p.truths, lie: p.lie, ans: p.ans, lock: p.lock, pods: p.pods.filter(n => n < 5 || s.pod5 || p.launch), launch: p.launch, ask5: p.ask5, open3: !!s.open3 || p.truths >= quizOf(k).length, open1: s.open1 || p.open1, open2: s.open2 || p.open2, max, left, armed: !left[4] && !s.boom, open4: !!s.boom && !left.some(Boolean) }; };
+  const showOf = k => ({ screen: 'dark', five: false, patched: 0, dmg: [0, 0, 0, 0, 0], boom: 0, chip5: false, took: [], open1: false, open2: false, clear: false, pod5: false, msg: '', said: 0, right3: {}, round: 0, ...get('show:' + k) });
+  const playOf = k => { const p = get('play:' + k), r = showOf(k).round; return { open1: false, open2: false, picks: [], hands: [], asked: false, cls: {}, peek: [], worn: {}, turned: 0, shift: {}, truths: 0, lie: 0, miss: false, ans: [], lock: 0, pods: [], launch: 0, ask5: false, ...(p && p.round === r ? p : { round: r }) }; };
+  const state = k => { const s = showOf(k), p = playOf(k), max = window.AXIS_FOES.health(p.cls), left = max.map((m, i) => Math.max(0, m - (s.dmg[i] || 0))); return { ...s, picks: p.picks, hands: p.hands, cls: p.cls, peek: p.peek, worn: p.worn, turned: p.turned, shift: p.shift, asked: p.asked, truths: p.truths, lie: p.lie, miss: p.miss, ans: p.ans, lock: p.lock, pods: p.pods.filter(n => n < 5 || s.pod5 || p.launch), launch: p.launch, ask5: p.ask5, open3: !!s.open3 || p.truths >= quizOf(k).length, open1: s.open1 || p.open1, open2: s.open2 || p.open2, max, left, armed: !left[4] && !s.boom, open4: !!s.boom && !left.some(Boolean) }; };
   const setPlay = change => { put('play:' + key, { ...playOf(key), ...change }); draw(); changed?.(); };
   let errT = 0, holo = null;
   const four = cls => Object.values(cls).filter(d => d < 5).length === 4;
@@ -20,15 +20,16 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf, quizOf, go, changed, whoIs 
     const was = playOf(k).cls, cls = Object.fromEntries(Object.entries(was).filter(([c, d]) => c !== name && d !== n));
     if (was[name] !== n) cls[name] = n; put('play:' + k, { ...playOf(k), cls });
   };
-  // Door 3: the players pick DIOs. The DM can mark right answers ahead of time, or judge each one live.
-  const TEAM = 'Who belongs on this team?', rightOf = (k, i) => { const r = showOf(k).key3[i]; return r?.length ? r : quizOf(k)[i] === TEAM ? [1, 2, 3, 4, 5] : null; };
-  const answer = (k, yes, q = playOf(k).truths) => put('play:' + k, { ...playOf(k), ans: [], lock: 0, ...(yes ? { truths: q + 1 } : { lie: Date.now() }) });
+  // Door 3: the players pick one or more DIOs. Some questions have a real answer, the personal ones take any answer, and the DM can change either.
+  const REAL = [[/died first/i, [1]], [/taken a life/i, [1, 2, 5]], [/belongs?\b/i, [1, 2, 3, 4, 5]]], OWN = /afraid|stay behind/i;
+  const rightOf = (k, i) => { const r = showOf(k).right3[i], q = quizOf(k)[i] || ''; return r ? (r.length ? r : null) : (REAL.find(([x]) => x.test(q)) || [])[1] || null; };
+  const ownPick = (k, i) => !rightOf(k, i) && (!!showOf(k).right3[i] || OWN.test(quizOf(k)[i] || '')); // any answer is true
+  const answer = (k, yes, q = playOf(k).truths, miss = false) => put('play:' + k, { ...playOf(k), lock: 0, ...(yes ? { ans: [], truths: q + 1 } : { lie: Date.now(), miss }) }); // a lie keeps their picks, so they can fix them
   let judgeT = 0, judging = 0;
   function judge(k) { // runs once an answer is locked in
     const s = state(k), q = s.truths, right = rightOf(k, q); clearTimeout(judgeT); judging = s.lock;
-    judgeT = setTimeout(() => { const n = playOf(k); if (n.lock !== s.lock || n.truths !== q || key !== k) return; const yes = !right || (right.length === n.ans.length && right.every(x => n.ans.includes(x))); missing = !yes && right.includes(5) && !n.ans.includes(5); answer(k, yes, q); draw(); changed?.(); }, Math.max(0, (right ? 2600 : 4500) - (Date.now() - s.lock)));
+    judgeT = setTimeout(() => { const n = playOf(k); if (n.lock !== s.lock || n.truths !== q || key !== k) return; const yes = !right || (right.length === n.ans.length && right.every(x => n.ans.includes(x))); answer(k, yes, q, !yes && n.ans.every(x => right.includes(x))); draw(); changed?.(); }, Math.max(0, (right || ownPick(k, q) ? 2600 : 4500) - (Date.now() - s.lock)));
   }
-  let missing = false;
   const unload = k => put('play:' + k, { ...playOf(k), pods: [], launch: 0 });
   const fire = (k, wait = 700) => { const s = state(k), t = timerOf(k); if (s.launch || s.pods.length < 4) return; if (t.end) put('timer:' + k, { ...t, end: null, left: leftOf(t) }); put('play:' + k, { ...playOf(k), pods: s.pods, launch: Date.now() + wait }); }; // the launch stops the ship's clock
 
@@ -160,7 +161,7 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf, quizOf, go, changed, whoIs 
     power: () => `<div class="power">${ART.wake(key === 's1')}<div class="visor9"><i></i><i></i></div><p class="digits"><span class="rm">00</span><i>:</i><span class="rs">00</span></p><p class="on">Power on.</p></div>`,
     clock: () => `<div class="alert"><i class="beam9"></i><i class="beam9 b"></i><i class="haz9"></i><i class="haz9 b"></i>${ART.cracks}<p class="ra">RED ALERT</p><div class="dial9"><p class="digits"><span data-mm></span><i>:</i><span data-ss></span></p></div><div class="fuse9">${'<i></i>'.repeat(30)}</div><p class="seq">Self-destruct sequence activated</p><p class="lost"></p></div>`,
     door1: () => door('white', 'CLASS STATION', `<div class="hands">${[1, 2, 3, 4, 5].map(n => `<div class="hand" data-n="${n}" role="button" aria-label="Handprint DIO-${n}"><i class="pad9">${ART.hand(n)}</i><span>DIO-${n}</span><em>ERROR</em></div>`).join('')}</div><button class="det" data-act="five" hidden></button><div class="scan"><i></i></div>`),
-    door3: () => door('steel truth9', 'BATTLE STATION', `<p class="order">Answer honestly to proceed</p><div class="lamps"></div><div class="poly9"><p class="quiz"></p>${ART.wave}</div><div class="who5">${[1, 2, 3, 4, 5].map(n => `<button class="pick5" data-n="${n}" aria-label="DIO-${n}"><span class="pic5"></span><b>DIO-${n}</b></button>`).join('')}</div><button class="lock5">Lock it in</button>`),
+    door3: () => door('steel truth9', 'BATTLE STATION', `<p class="order">Answer honestly. Pick one or more.</p><div class="lamps"></div><div class="poly9"><p class="quiz"></p>${ART.wave}</div><div class="who5">${[1, 2, 3, 4, 5].map(n => `<button class="pick5" data-n="${n}" aria-label="DIO-${n}"><span class="pic5"></span><i class="tick5"></i><b>DIO-${n}</b></button>`).join('')}</div><button class="lock5">Lock it in</button>`),
     classes: () => `<div class="lab9"></div><div class="jars"><header><h2>CLASS STATION</h2><p>Choose your upgrade</p></header><div class="shelf">${window.AXIS_JARS.map(j => `<button class="jar" data-c="${j.name}" aria-label="Microchip" style="--c:${j.light}"><span class="glassjar">${j.chip(G[j.name])}<b class="mine"></b></span><span class="nm"></span></button>`).join('')}</div><button class="exit" hidden>To the Appearance Station</button></div><div class="holo" hidden></div>`,
     looks: () => `<div class="air"><b></b><b></b><b></b>${Array.from({ length: 22 }, (_, i) => `<i style="--x:${(i * 37.7 % 100).toFixed(1)}%;--s:${5 + i * 7 % 15}px;--t:${11 + i * 5 % 12}s;--d:${-(i * 3.7 % 20).toFixed(1)}s;--k:var(--${i % 2 ? 'glow' : 'glow2'})"></i>`).join('')}</div><div class="looks"></div>`,
     door2: () => door('steel vaulted', 'APPEARANCE STATION', `${VAULT}<div class="desk6"><div class="riddle6"><h3>${RIDDLE[0]}</h3>${RIDDLE.slice(1).map((l, i) => `<p style="--i:${i}"><b>${i + 1}</b><span>${l}</span></p>`).join('')}</div><div class="tray6">${window.AXIS_JARS.map((j, i) => `<button data-key="${j.name}" style="--c:${j.light};--i:${i}"><span class="chip6">${j.chip(G[j.name])}</span><b>${j.name}</b></button>`).join('')}</div></div>`),
@@ -199,9 +200,9 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf, quizOf, go, changed, whoIs 
       $('.lamps').innerHTML = all.map((_, i) => `<i class="${i < s.truths || s.open3 ? 'on' : ''}"></i>`).join('');
       if (e.textContent !== q) { e.textContent = q; e.classList.remove('in'); void e.offsetWidth; e.classList.add('in'); }
       if (!isNew && s.truths > was.truths && !s.open3) { good(); say(['Truth detected. Thank you for sharing!', 'Truth detected. That was very brave!', 'Truth detected. I feel closer to you already!'][s.truths % 3], 5000); }
-      if (!isNew && s.lie !== was.lie) { bad(); navigator.vibrate?.([80, 60, 80]); const f = $('.lamps'); f.classList.remove('wrong'); void f.offsetWidth; f.classList.add('wrong'); say(missing ? 'Lie detected. Is someone missing?' : 'Lie detected. Please try being yourself!', 5000); missing = false; }
+      if (!isNew && s.lie !== was.lie) { bad(); navigator.vibrate?.([80, 60, 80]); const f = $('.lamps'); f.classList.remove('wrong'); void f.offsetWidth; f.classList.add('wrong'); say(s.miss ? 'Lie detected. Is someone missing?' : 'Lie detected. Please try being yourself!', 5000); }
       $$('.pick5').forEach(b => { const i = +b.dataset.n, p = $('.pic5', b), id = faceId(s, i); if (p.dataset.id !== id) { p.dataset.id = id; p.innerHTML = faceOf(s, i, 260); } const y = s.ans.includes(i); b.classList.toggle('on', y); b.setAttribute('aria-pressed', y); });
-      const L = $('.lock5'), f = $('.face'), was5 = f.classList.contains('judging'); L.disabled = !s.ans.length || !!s.lock; L.textContent = s.lock ? 'Reading you…' : 'Lock it in'; f.classList.toggle('judging', !!s.lock && !s.open3);
+      const L = $('.lock5'), f = $('.face'), was5 = f.classList.contains('judging'); L.disabled = !s.ans.length || !!s.lock; L.textContent = s.lock ? 'Reading you…' : s.ans.length > 1 ? `Lock in all ${s.ans.length}` : 'Lock it in'; f.classList.toggle('judging', !!s.lock && !s.open3);
       if (s.lock && !s.open3) { if (judging !== s.lock) judge(key); if (!was5) tone(180, 2.4, .22, 'sine', 900); }
       opened(3, 'All truths accepted. Welcome to the Battle Station!');
     }
@@ -717,5 +718,5 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf, quizOf, go, changed, whoIs 
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   }
   const full = () => { if (!matchMedia('(pointer: coarse)').matches) root.requestFullscreen?.().catch(() => {}); }; // Mac only: an iPad's keyboard closes full screen, and the Home Screen app already fills it
-  return { G, pastSelf, wornLook, answer, rightOf, unload, fire, chip, enter, leave, draw, tick, unlock, state, playOf, showOf, CODE, full, get on() { return !!key; } };
+  return { G, pastSelf, wornLook, answer, rightOf, ownPick, unload, fire, chip, enter, leave, draw, tick, unlock, state, playOf, showOf, CODE, full, get on() { return !!key; } };
 };

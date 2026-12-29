@@ -248,14 +248,14 @@ window.AXIS.suggest = [
   "s": "s1",
   "after": "s1-10",
   "as": "story",
-  "text": "The door has no handle, only a row of five dark lights. \"Welcome to the Battle Station! A good team has no secrets. Please answer honestly!\"\n1. Which one of you died first?\n2. Who here has taken a life?\n3. Which one of you is the most afraid?\n4. If someone had to stay behind, who would you choose?\n5. Who belongs on this team?"
+  "text": "The door has no handle, only a row of five dark lights. \"Welcome to the Battle Station! A good team has no secrets. Please answer honestly!\"\n1. Who died first?\n2. Who here has taken a life?\n3. Who is the most afraid?\n4. If someone had to stay behind, who would you choose?\n5. Who belongs on this team?"
  },
  {
   "id": "s1-door3dm",
   "s": "s1",
   "after": "s1-10",
   "as": "dm",
-  "text": "Door 3: they answer each question by tapping one or more of the five DIOs, then Lock it in. On your side panel you can mark the right answer ahead of time, and the door will judge it. With nothing marked, it accepts their answer after a few seconds unless you tap Lie. The last question only accepts all five, DIO-5 included. To change the questions, add the section above to your script and edit the numbered lines."
+  "text": "Door 3: they answer each question by tapping one or more of the five DIOs, then Lock it in. Three have real answers. Who died first is DIO-1. Who has taken a life is DIO-1, DIO-2, and DIO-5. Who belongs is all five. The other two are personal choices, so any answer opens them. If they're only missing someone, the door says so and keeps their picks. You can change any answer on your side panel. To change the questions, add the section above to your script and edit the numbered lines."
  },
  {
   "id": "s1-battle1",
