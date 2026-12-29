@@ -160,12 +160,12 @@
 
   // The picture beside a page. Races the mirrors can draw get their real portrait, one at a time so typing stays smooth.
   const ART = window.AXIS_ART, em = e => ART.emblem(e, n => play.G[n], e.pc && worn(e.pc)), faces = {}; let faceT = 0;
-  // Which robot a player is, and the look that robot chose at the mirrors. Until then they're a plain robot.
+  // Which robot a player is, and how they look: their past self, or their second form while they're shifted into it. Until there's a face, a plain robot.
   // Kept as one item, play:dio, like { robert: 1 }. The server already accepts that name.
   // data.js can give a character their number (dio). Whatever is tapped here wins, and 0 means cleared.
   const dios = () => { const m = { ...store.get('play:dio') }, used = Object.values(m); for (const c of D.party) if (c.dio && !(c.id in m) && !used.includes(c.dio)) m[c.id] = c.dio; return m; };
   const dioOf = c => dios()[c.id] || 0, robotOf = c => dioOf(c) ? 'DIO-' + dioOf(c) : 'DIO-?';
-  const lookOf = c => { const n = dioOf(c); return n ? (store.get('look:' + n)?.list || []).find(l => l.id === play.state('s1').worn[n]) : null; };
+  const formOf = c => { const n = dioOf(c); return n ? play.wornLook(play.state('s1'), n) : null; }, shifted = c => !!formOf(c) && !!play.state('s1').shift[dioOf(c)], lookOf = c => c.error ? null : shifted(c) ? formOf(c) : play.pastSelf(c, dioOf(c));
   const worn = c => { const l = lookOf(c); return l ? faces[l.id] || '' : ''; };
   const avatar = c => `<span class="av pic9 ${worn(c) ? 'has9' : ''}" data-dio="${c.id}">${worn(c) || AXIS_ROBOT('#59d0ff')}</span>`;
   function addFaces() {
@@ -241,7 +241,7 @@
         ${avatar(c)}
         <div class="stack"><h1>${esc(c.name)}</h1><p class="sub">Player: ${esc(c.player)} · ${esc(robotOf(c))}</p></div>
       </header>
-      <div class="dio9" role="group" aria-label="Robot">${[1, 2, 3, 4].map(n => `<button data-act="dio" data-id="${c.id}" data-n="${n}" aria-pressed="${dioOf(c) === n}">DIO-${n}</button>`).join('')}</div>
+      <div class="dio9" role="group" aria-label="Robot">${[1, 2, 3, 4].map(n => `<button data-act="dio" data-id="${c.id}" data-n="${n}" aria-pressed="${dioOf(c) === n}">DIO-${n}</button>`).join('')}</div>${formOf(c) ? `<div class="dio9 two9" role="group" aria-label="Form">${[[0, 'Past self'], [1, formOf(c).name || 'Second form']].map(([v, t]) => `<button data-act="shift" data-n="${dioOf(c)}" data-v="${v || ''}" aria-pressed="${shifted(c) === !!v}">${esc(t)}</button>`).join('')}</div>` : ''}
       <div class="seg">${[['sheet', 'Sheet'], ['story', 'Story'], ['choices', 'Choices']].map(b => `<button aria-pressed="${pcTab === b[0]}" data-pctab="${b[0]}">${b[1]}</button>`).join('')}</div>
       ${body}${secrets(c.dm, 'pc-' + c.id)}${more('pc-' + c.id)}`;
   }
@@ -493,7 +493,7 @@
   // Door 3 asks the numbered questions in the ship's script. Until there are some, it asks the ones Claude suggested.
   const numbered = t => t.split('\n').filter(l => /^\s*["“]?\d+[.)]\s/.test(l)).map(l => l.replace(/^\s*["“]?\d+[.)]\s*|["”]\s*$/g, ''));
   const quizOf = key => { const q = blocksOf(key).filter(b => b.type === 'story').flatMap(b => numbered(b.text || '')); return q.length ? q : numbered(D.suggest.find(g => g.id === 's1-door3').text); };
-  const play = AxisPlay({ get: store.get, put, esc, timerOf, leftOf, quizOf, go: s => goTo(s), changed: () => drawTimer() });
+  const play = AxisPlay({ get: store.get, put, esc, timerOf, leftOf, quizOf, go: s => goTo(s), changed: () => drawTimer(), whoIs: n => D.party.find(c => dioOf(c) === n) });
   // Shows a screen. Leaving "Power on." for the alarm is what starts the countdown.
   function goTo(k) {
     setShow({ screen: k, t: Date.now(), ...(k === 'window' ? { clear: true } : {}) });
@@ -520,7 +520,7 @@
       door1: `<p>${s.open1 ? 'Door 1 is open.' : 'Door 1 opens when all five prints are lit.'}</p><div class="togs">${on(s.five, s.five ? 'DIO-5 is here' : 'Bring DIO-5 over', 'five')}${s.open1 ? '' : on(false, 'Open it', 'dopen', 'data-n="1"')}</div>`,
       door2: `${s.open2 ? '<p>Door 2 is open.</p>' : menu ? `<details><summary>Show the answer</summary><p>${play.CODE.join(', ')}</p></details>` : `<p>Answer: ${play.CODE.join(', ')}. Each patch success fills one.</p>`}<div class="togs">${s.open2 ? '' : on(false, `Patch one (${s.patched}/4)`, 'patch') + on(false, 'Open it', 'dopen', 'data-n="2"')}</div>`,
       classes: `<p>${[1, 2, 3, 4, ...(s.chip5 ? [5] : [])].map(n => { const c = Object.keys(s.cls).find(c => s.cls[c] === n); return `DIO-${n}: ${c ? 'The ' + c : n === 5 ? 'no chip' : 'choosing'}`; }).join('<br>')}</p>${menu ? '' : `<p>Only you see this. Tap a chip if they take it with them, and its jar empties.</p><div class="togs">${window.AXIS_JARS.filter(j => !s.cls[j.name]).map(j => on(s.took.includes(j.name), j.name, 'took', `data-c="${j.name}"`)).join('')}</div><div class="togs">${on(s.chip5, s.chip5 ? 'DIO-5 can take a chip' : 'DIO-5 shows an error', 'chip5')}</div>`}`,
-      looks: `<p>${[1, 2, 3, 4].map(n => { const l = (store.get('look:' + n)?.list || []).find(x => x.id === s.worn[n]), L = window.AXIS_LOOKS; return `<b>DIO-${n}:</b> ${l ? esc([l.name, L.describe(l)].filter(Boolean).join('. ')) : 'not done'}`; }).join('<br>')}</p>${[1, 2, 3, 4].some(n => store.get('look:' + n)?.list?.length) ? '<div class="togs">' + on(false, 'Clear all saved looks', 'clearlooks') + '</div>' : ''}`,
+      looks: `<p>${[1, 2, 3, 4].map(n => { const L = window.AXIS_LOOKS, c = D.party.find(x => dioOf(x) === n), p = play.pastSelf(c, n), f = play.wornLook(s, n), say = l => esc([l.name, L.describe(l)].filter(Boolean).join('. ')); return `<b>DIO-${n}:</b> ${p ? esc(p.name || c?.player || 'Past self made') : 'no past self yet'}<br><b>Second form:</b> ${f ? say(f) : 'not done'}`; }).join('<br>')}</p>${menu ? '' : '<p>Walking in turns each of them into their past self. Then each mirror makes one second form they can shift into.</p>'}<div class="togs">${[1, 2, 3, 4].filter(n => play.wornLook(s, n)).map(n => on(s.shift[n], `DIO-${n} ${s.shift[n] ? 'is shifted' : 'shifts'}`, 'shift', `data-n="${n}"`)).join('')}${[1, 2, 3, 4].some(n => store.get('look:' + n)?.list?.length) ? on(false, 'Clear all second forms', 'clearlooks') : ''}</div>`,
       door3: `<p>${s.open3 ? 'Door 3 is open.' : `Question ${s.truths + 1} of ${quizOf(key).length}: ${esc(quizOf(key)[s.truths] || '')}`}</p>${s.open3 ? '' : `<p>${s.ans.length ? `<b>${s.lock ? 'Locked in' : 'Picking'}:</b> ${[...s.ans].sort().map(n => 'DIO-' + n).join(', ')}` : 'No answer yet.'}</p>${menu ? '' : `<p>Right answer. Only you see this. Leave it empty to judge it yourself.</p><div class="togs">${[1, 2, 3, 4, 5].map(n => on((play.rightOf(key, s.truths) || []).includes(n), 'DIO-' + n, 'right5', `data-n="${n}"`)).join('')}</div>`}<div class="togs">${on(false, 'Truth', 'truth')}${on(false, 'Lie', 'lie')}${on(false, 'Open it', 'dopen', 'data-n="3"')}</div>`}`,
       bots: foes(s, menu),
       window: `<div class="togs">${on(s.clear, s.clear ? 'Shutters are open' : 'Open the shutters', 'clear')}${s.pods.length ? on(false, s.launch ? 'Reset the pods' : 'Empty the pods', 'unload') : ''}${s.launch ? '' : on(s.pod5, s.pod5 ? 'DIO-5 is here' : 'Bring DIO-5 over', 'pod5')}${!s.launch && s.pods.length > 3 ? on(false, 'Launch', 'fire') : ''}</div><p>${s.launch ? 'Launched. The countdown is stopped.' : `${s.pods.length} of 5 pods loaded. Four can launch without DIO-5. All five launch on their own.`}</p>`,
@@ -761,7 +761,8 @@
     dio: b => { // tap again to clear. Two players can't be the same robot.
       const n = +b.dataset.n, c = D.party.find(x => x.id === b.dataset.id), y = window.scrollY, m = dios(), had = m[c.id] === n; for (const k in m) if (m[k] === n) m[k] = 0; if (!had) m[c.id] = n; put('play:dio', m); render(); window.scrollTo(0, y);
     },
-    clearlooks: () => { const ks = [1, 2, 3, 4].map(n => 'look:' + n), was = ks.map(k => store.get(k)); ks.forEach(k => put(k, { list: [] })); drawTimer(); play.draw(); toast('All looks cleared', () => { ks.forEach((k, i) => was[i] && put(k, was[i])); drawTimer(); play.draw(); }); },
+    shift: b => { const y = window.scrollY, p = play.playOf('s1'), n = b.dataset.n; put('play:s1', { ...p, shift: { ...p.shift, [n]: b.dataset.v === undefined ? !p.shift[n] : !!b.dataset.v } }); drawTimer(); play.draw(); if (!play.on) { render(); window.scrollTo(0, y); } },
+    clearlooks: () => { const ks = [1, 2, 3, 4].map(n => 'look:' + n), was = ks.map(k => store.get(k)); ks.forEach(k => put(k, { list: [] })); drawTimer(); play.draw(); toast('All second forms cleared', () => { ks.forEach((k, i) => was[i] && put(k, was[i])); drawTimer(); play.draw(); }); },
     unload: () => { play.unload(sessionNow().key); drawTimer(); play.draw(); menu(false); },
     clear: () => { setShow({ clear: !play.showOf(sessionNow().key).clear }); menu(false); },
     pzreset: () => { const k = 'show:' + sessionNow().key, old = store.get(k), s = play.showOf(sessionNow().key); put(k, { screen: s.screen, round: s.round + 1 }); drawTimer(); play.draw(); toast('Puzzles reset', () => { put(k, old); drawTimer(); play.draw(); }); },

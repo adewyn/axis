@@ -15,6 +15,8 @@ window.AXIS = {
         ['Alignment', null],
         ['Class', null],
       ],
+      // self = who they were: what the mirror turns them back into at the Appearance Station.
+      self: { gender: 'Man', skin: '#a86d45', jaw: 'Angular', eyes: '#4a2c17', hair: 'Bun', hairc: '#17130f', mood: 'Smile', build: 'Broad', wear: 'Hemp tunic', wearc: '#8f3b34', scene: 'Ember' },
       looks: 'Well-built, deeply tanned, agile, and strong. Long dark hair tied back with hemp cord and bone pins. Deerskin leggings, a dyed hemp tunic, and necklaces of river shells and boar tusks. In rituals, he often wore a hooded bull mask, both frightening and entrancing.',
       personality: 'Charismatic, observant, and quick-witted, with a booming laugh. Balances on narrow beams and rolls river stones between his knuckles while he holds court by the fire.',
       past: [
@@ -29,7 +31,6 @@ window.AXIS = {
       answers: [null, null, null, null, null],
       dm: [
         'Undecided: did Rahol cause the bull to break loose?',
-        'His document also calls him Zhen. Undecided: which name is right, or are both?',
       ],
       todo: 'Alignment, 2 Specializations, Perk, Quirk, and stat dots.',
     },
@@ -44,6 +45,7 @@ window.AXIS = {
         ['Alignment', null],
         ['Class', null],
       ],
+      self: { gender: 'Man', skin: '#dfa983', jaw: 'Angular', eyes: '#7f8b96', hair: 'Short', hairc: '#6d4326', beard: 'Beard', mood: 'Stern', extra: 'Hat', build: 'Broad', wear: 'Suspenders', wearc: '#e8e6e0', scene: 'Steel' },
       looks: 'Tall, broad-shouldered, and rugged.',
       personality: 'Opinionated and quick-tempered. A wise man who can be a fool. Goes his own way, come hell or high water.',
       past: [
@@ -89,6 +91,7 @@ window.AXIS = {
         ['Alignment', null],
         ['Class', null],
       ],
+      self: { gender: 'Woman', skin: '#f0c9a8', jaw: 'Soft', eyes: '#3f7fc4', hair: 'Wavy', hairc: '#efe0b4', mark: 'Full glam', mood: 'Smile', extra: 'Earrings', build: 'Slim', wear: 'Evening gown', wearc: '#8f3b34', scene: 'Rose' },
       personality: 'Deeply narcissistic. Charming and sweet at first, with a dark side that takes over her body: demon mode.',
       past: [
         "She won't think about her death long enough to know if it was suicide. When the memories surface, she chases them away.",

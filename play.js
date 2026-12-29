@@ -1,6 +1,6 @@
 // Game Mode: what the players see on the phone. The DM runs it from the side panel on the Mac.
 //   "show" items are written by the DM's controls, "play" items by the phone the players touch.
-window.AxisPlay = ({ get, put, esc, timerOf, leftOf, quizOf, go, changed }) => {
+window.AxisPlay = ({ get, put, esc, timerOf, leftOf, quizOf, go, changed, whoIs }) => {
   const root = document.querySelector('#play'), $ = (s, el = root) => el.querySelector(s), $$ = s => [...root.querySelectorAll(s)];
   const MIN = 60000, stage = $('#pstage'), lineEl = $('#pline');
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -8,8 +8,8 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf, quizOf, go, changed }) => {
 
   // ---------- what's going on ----------
   const showOf = k => ({ screen: 'dark', five: false, patched: 0, dmg: [0, 0, 0, 0, 0], boom: 0, chip5: false, took: [], open1: false, open2: false, clear: false, pod5: false, msg: '', said: 0, key3: {}, round: 0, ...get('show:' + k) });
-  const playOf = k => { const p = get('play:' + k), r = showOf(k).round; return { open1: false, open2: false, picks: [], hands: [], asked: false, cls: {}, peek: [], worn: {}, truths: 0, lie: 0, ans: [], lock: 0, pods: [], launch: 0, ask5: false, ...(p && p.round === r ? p : { round: r }) }; };
-  const state = k => { const s = showOf(k), p = playOf(k), max = window.AXIS_FOES.health(p.cls), left = max.map((m, i) => Math.max(0, m - (s.dmg[i] || 0))); return { ...s, picks: p.picks, hands: p.hands, cls: p.cls, peek: p.peek, worn: p.worn, asked: p.asked, truths: p.truths, lie: p.lie, ans: p.ans, lock: p.lock, pods: p.pods.filter(n => n < 5 || s.pod5 || p.launch), launch: p.launch, ask5: p.ask5, open3: !!s.open3 || p.truths >= quizOf(k).length, open1: s.open1 || p.open1, open2: s.open2 || p.open2, max, left, armed: !left[4] && !s.boom, open4: !!s.boom && !left.some(Boolean) }; };
+  const playOf = k => { const p = get('play:' + k), r = showOf(k).round; return { open1: false, open2: false, picks: [], hands: [], asked: false, cls: {}, peek: [], worn: {}, turned: 0, shift: {}, truths: 0, lie: 0, ans: [], lock: 0, pods: [], launch: 0, ask5: false, ...(p && p.round === r ? p : { round: r }) }; };
+  const state = k => { const s = showOf(k), p = playOf(k), max = window.AXIS_FOES.health(p.cls), left = max.map((m, i) => Math.max(0, m - (s.dmg[i] || 0))); return { ...s, picks: p.picks, hands: p.hands, cls: p.cls, peek: p.peek, worn: p.worn, turned: p.turned, shift: p.shift, asked: p.asked, truths: p.truths, lie: p.lie, ans: p.ans, lock: p.lock, pods: p.pods.filter(n => n < 5 || s.pod5 || p.launch), launch: p.launch, ask5: p.ask5, open3: !!s.open3 || p.truths >= quizOf(k).length, open1: s.open1 || p.open1, open2: s.open2 || p.open2, max, left, armed: !left[4] && !s.boom, open4: !!s.boom && !left.some(Boolean) }; };
   const setPlay = change => { put('play:' + key, { ...playOf(key), ...change }); draw(); changed?.(); };
   let errT = 0, holo = null;
   const four = cls => Object.values(cls).filter(d => d < 5).length === 4;
@@ -150,8 +150,9 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf, quizOf, go, changed }) => {
   const pod = n => `<button class="pod" data-n="${n}" style="--c:${POD[n - 1]};--w:${n * -.7}s" aria-label="Pod DIO-${n}"><svg viewBox="0 0 120 214" aria-hidden="true"><defs><linearGradient id="pb${n}"><stop offset="0" stop-color="#8996a5"/><stop offset=".22" stop-color="#f4f8fb"/><stop offset=".55" stop-color="#d3dce5"/><stop offset="1" stop-color="#6b7887"/></linearGradient><radialGradient id="pf${n}" cy=".1" r=".9"><stop offset="0" stop-color="#fff"/><stop offset=".25" stop-color="#ffe28a"/><stop offset=".6" stop-color="#ff7a2a"/><stop offset="1" stop-color="#ff3a1a" stop-opacity="0"/></radialGradient></defs>
     <path class="flame" d="M42 172Q34 200 60 214Q86 200 78 172Z" fill="url(#pf${n})"/><path d="M22 118 4 158Q3 168 12 166L30 158ZM98 118l18 40q1 10-8 8l-18-8Z" fill="var(--c)" stroke="#39434f" stroke-width="2"/><path d="M40 160h40l6 14H34Z" fill="#39434f"/>
     <path d="M60 4C92 8 104 44 104 82V130C104 152 90 164 60 164S16 152 16 130V82C16 44 28 8 60 4Z" fill="url(#pb${n})" stroke="#4a5563" stroke-width="2"/><path d="M60 4C74 6 84 14 91 26Q60 38 29 26C36 14 46 6 60 4Z" fill="var(--c)"/><path d="M17 122Q60 136 103 122V130Q60 145 17 131Z" fill="var(--c)" opacity=".9"/><circle cx="60" cy="78" r="37" fill="#39434f"/><circle cx="60" cy="78" r="33" fill="#0b1017"/><g fill="#aeb9c5"><circle cx="60" cy="43" r="1.8"/><circle cx="60" cy="113" r="1.8"/><circle cx="25" cy="78" r="1.8"/><circle cx="95" cy="78" r="1.8"/></g><circle class="lamp5" cx="60" cy="19" r="5"/></svg><span class="hole5"><i></i></span><b>DIO-${n}</b><em>ERROR</em></button>`;
-  // Who a DIO looks like: their face from the Appearance Station, else a blank robot.
-  const faceOf = (s, n, px) => { const l = n < 5 && wornLook(s, n); return l ? LK.portrait(l, px) : window.AXIS_ROBOT(n === 5 ? '#7e8b99' : '#59d0ff'); };
+  // Who a DIO looks like right now: their second form if they've shifted, their past self once the mirrors have turned them, else a blank robot.
+  const formNow = (s, n) => n < 5 && ((s.shift[n] && wornLook(s, n)) || (s.turned && pastOf(n))) || null, faceId = (s, n) => formNow(s, n)?.id || 'x';
+  const faceOf = (s, n, px) => { const l = formNow(s, n); return l ? LK.portrait(l, px) : window.AXIS_ROBOT(n === 5 ? '#7e8b99' : '#59d0ff'); };
 
   // ---------- screens ----------
   const SCREENS = {
@@ -199,7 +200,7 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf, quizOf, go, changed }) => {
       if (e.textContent !== q) { e.textContent = q; e.classList.remove('in'); void e.offsetWidth; e.classList.add('in'); }
       if (!isNew && s.truths > was.truths && !s.open3) { good(); say(['Truth detected. Thank you for sharing!', 'Truth detected. That was very brave!', 'Truth detected. I feel closer to you already!'][s.truths % 3], 5000); }
       if (!isNew && s.lie !== was.lie) { bad(); navigator.vibrate?.([80, 60, 80]); const f = $('.lamps'); f.classList.remove('wrong'); void f.offsetWidth; f.classList.add('wrong'); say(missing ? 'Lie detected. Is someone missing?' : 'Lie detected. Please try being yourself!', 5000); missing = false; }
-      $$('.pick5').forEach(b => { const i = +b.dataset.n, p = $('.pic5', b), l = i < 5 && wornLook(s, i), id = l ? l.id : 'x'; if (p.dataset.id !== id) { p.dataset.id = id; p.innerHTML = faceOf(s, i, 260); } const y = s.ans.includes(i); b.classList.toggle('on', y); b.setAttribute('aria-pressed', y); });
+      $$('.pick5').forEach(b => { const i = +b.dataset.n, p = $('.pic5', b), id = faceId(s, i); if (p.dataset.id !== id) { p.dataset.id = id; p.innerHTML = faceOf(s, i, 260); } const y = s.ans.includes(i); b.classList.toggle('on', y); b.setAttribute('aria-pressed', y); });
       const L = $('.lock5'), f = $('.face'), was5 = f.classList.contains('judging'); L.disabled = !s.ans.length || !!s.lock; L.textContent = s.lock ? 'Reading you…' : 'Lock it in'; f.classList.toggle('judging', !!s.lock && !s.open3);
       if (s.lock && !s.open3) { if (judging !== s.lock) judge(key); if (!was5) tone(180, 2.4, .22, 'sine', 900); }
       opened(3, 'All truths accepted. Welcome to the Battle Station!');
@@ -218,7 +219,7 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf, quizOf, go, changed }) => {
       }
     }
     if (isNew) document.querySelectorAll('.reveal, .photo').forEach(d => d.remove());
-    if (s.screen === 'looks') { if (isNew) mir = null; mirrors(s, isNew); } else if (face) stopFace();
+    if (s.screen === 'looks') { if (isNew) mir = null; mirrors(s, isNew); if (isNew) remember(s); } else if (face) stopFace();
     if (s.screen === 'door2') {
       const got = s.open2 ? CODE : gotOf(s), n = got.length, v = $('.vault6');
       v.style.setProperty('--turn', n * 90 + (s.open2 ? 720 : 0) + 'deg'); $('.door').style.setProperty('--turn', n * 90 + (s.open2 ? 360 : 0) + 'deg'); v.classList.toggle('full', n === 4 && !s.open2); v.classList.toggle('won', s.open2);
@@ -236,7 +237,7 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf, quizOf, go, changed }) => {
       opened(2, `${s.patched === 4 ? 'Patch complete' : 'Correct'}. Welcome to the Appearance Station!`);
     }
     if (s.screen === 'bots') {
-      $$('.team9 span').forEach(e => { const n = +e.dataset.n, id = wornLook(s, n)?.id || 'x'; if (e.dataset.id !== id) { e.dataset.id = id; $('i', e).innerHTML = faceOf(s, n, 260); } });
+      $$('.team9 span').forEach(e => { const n = +e.dataset.n, id = faceId(s, n); if (e.dataset.id !== id) { if (e.dataset.id && !isNew) flashOn(e); e.dataset.id = id; $('i', e).innerHTML = faceOf(s, n, 260); } });
       const had = was.left || s.left;
       $$('.bot').forEach((e, i) => {
         const left = s.left[i], armed = i === 4 && s.armed, lost = had[i] - left;
@@ -315,24 +316,46 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf, quizOf, go, changed }) => {
   const upNext = s => !s.open1 ? 'door1' : !four(s.cls) ? 'classes' : !s.open2 ? 'door2' : Object.keys(s.worn).length < 4 ? 'looks' : !s.open3 ? 'door3' : !s.open4 ? 'bots' : 'window';
   function leaveFor(screen) { if (!key || root.classList.contains('leaving')) return; const k = key; root.classList.add('leaving'); setTimeout(() => { root.classList.remove('leaving'); if (key === k) go(screen); }, 480); }
   stage.addEventListener('pointerdown', () => { if (sound && ac?.state !== 'running') unlock(); }); // the first tap also turns the sound on
-  // Appearance Station: four mirrors. Each asks a few questions and shows the answers as a face.
-  // Finished looks are saved under look:<DIO number>, apart from the puzzles, so a loop resets the bodies but the mirrors remember.
+  // Appearance Station: four mirrors. Stepping in turns each robot into its past self: who they most often were, in what they likely died wearing.
+  // Then each mirror asks a few questions and makes the one second form they can shift into.
+  // Forms are saved under look:<DIO number>, apart from the puzzles, so a loop resets the bodies but the mirrors remember.
+  // Past selves come with the character (self in data.js). One made at a mirror is saved under look:past-<character>, or look:past-<number> while nobody has that number.
   const LK = window.AXIS_LOOKS, ST = window.AXIS_SCULPT, savedLooks = n => get('look:' + n)?.list || [], wornLook = (s, n) => savedLooks(n).find(l => l.id === s.worn[n]);
+  const pastSelf = (c, n) => { const l = (c && get('look:past-' + c.id)?.list?.[0]) || (n && get('look:past-' + n)?.list?.[0]); return l || (c?.self ? LK.fill({ name: /^\[/.test(c.name) ? '' : c.name, ...c.self, id: 'self-' + c.id }) : null); }, pastOf = n => pastSelf(whoIs(n), n);
   let mir = null, mirSig = '', warmed = false;
     // Gets the portrait studio ready, one race at a time, so the first face appears quickly.
   const warmUp = () => { if (warmed || !ST) return; warmed = true; Object.keys(LK.RACES).forEach((r, i) => setTimeout(() => ST.warm(r), 1500 + i * 900)); };
   // A mirror: glass in an arch of light bulbs.
   const mirror = inside => `<span class="refl"><span class="glass3">${inside}</span><svg class="bulbs" viewBox="0 0 400 500" preserveAspectRatio="none" aria-hidden="true"><path d="M11 488V200A189 189 0 0 1 389 200V488Z"/><path d="M11 488V200A189 189 0 0 1 389 200V488Z"/></svg></span>`;
+  const glowOf = l => l && ST ? ST.scene(l.scene)[2] : '#59d0ff', flashOn = e => { if (still || !e) return; e.classList.remove('turn7'); void e.offsetWidth; e.classList.add('turn7'); };
   function mirrors(s, force) {
-    const sig = JSON.stringify([s.worn, [1, 2, 3, 4].map(n => savedLooks(n).map(l => l.id))]); if (!force && (sig === mirSig || mir?.step >= 0)) return; mirSig = sig;
-    const box = $('.looks'), all = [1, 2, 3, 4].every(n => wornLook(s, n));
-    box.className = `looks ${!mir ? 'room' : mir.step >= 0 ? 'asking' : 'saved'}`; if (!(mir?.step >= 0)) { stopFace(); light(); }
+    const sig = JSON.stringify([s.worn, s.shift, s.turned, [1, 2, 3, 4].map(n => [pastOf(n)?.id, savedLooks(n).map(l => l.id)])]); if (!force && (sig === mirSig || mir?.step >= 0 || turning)) return; mirSig = sig;
+    const box = $('.looks'), all = [1, 2, 3, 4].every(n => wornLook(s, n)), blank = window.AXIS_ROBOT('#59d0ff');
+    box.className = `looks ${!mir ? 'room' : mir.step >= 0 ? 'asking' : 'saved'}${force ? '' : ' calm'}`; if (!(mir?.step >= 0)) { stopFace(); light(); }
     if (!mir) {
-      box.innerHTML = `<header><h2>APPEARANCE STATION</h2><p>${all ? 'Looking good!' : 'Take a seat at your mirror'}</p></header><div class="wall">${[1, 2, 3, 4].map(n => { const l = wornLook(s, n); return `<button class="mirror ${l ? 'set' : ''}" style="--i:${n};--glow:${l && ST ? ST.scene(l.scene)[2] : '#59d0ff'}" data-lk="open" data-v="${n}">${mirror(l ? LK.portrait(l) : window.AXIS_ROBOT('#59d0ff'))}<b>DIO-${n}</b><span class="who">${l ? LK.esc(l.name || LK.describe(l)) : ''}</span></button>`; }).join('')}</div>${all ? '<div class="exits"><button class="exit alt" data-lk="photo">Group photo</button><button class="exit" data-lk="leave">To the Battle Station</button></div>' : ''}`;
+      box.innerHTML = `<header><h2>APPEARANCE STATION</h2><p>${all ? 'Looking good!' : s.turned ? 'Take a seat to make your second form' : 'Please look into your mirror'}</p></header><div class="wall">${[1, 2, 3, 4].map(n => {
+        const l = formNow(s, n), f = wornLook(s, n), o = f && (s.shift[n] ? pastOf(n) : f);
+        return `<div class="spot" style="--i:${n};--glow:${glowOf(l)}"><button class="mirror ${f ? 'set' : ''}" data-lk="open" data-v="${n}">${mirror(l ? LK.portrait(l) : blank)}<b>${LK.esc(l?.name || 'DIO-' + n)}</b><span class="who">${!s.turned ? '' : l?.name ? 'DIO-' + n : !l ? 'Who were you?' : ''}</span></button>${o ? `<button class="swap7" data-lk="shift" data-v="${n}" aria-label="DIO-${n}: shift into ${LK.esc(o.name || 'the other form')}"><i>${LK.portrait(o, 260)}</i><b>Shift</b></button>` : ''}</div>`; }).join('')}</div>${all ? '<div class="exits"><button class="exit alt" data-lk="photo">Group photo</button><button class="exit" data-lk="leave">To the Battle Station</button></div>' : ''}`;
     } else if (mir.step < 0) {
-      const list = savedLooks(mir.n);
-      box.innerHTML = `<header><h2>DIO-${mir.n}</h2><p>${s.worn[mir.n] ? 'Keep this look, or change it' : 'The mirror remembers you'}</p></header><div class="wall past">${list.map(l => `<button class="mirror ${s.worn[mir.n] === l.id ? 'set' : ''}" style="--glow:${ST ? ST.scene(l.scene)[2] : '#59d0ff'}" data-lk="wear" data-v="${l.id}">${mirror(LK.portrait(l))}<b>${LK.esc(l.name || 'No name')}</b><span class="who">${LK.esc(LK.describe(l))}</span></button>`).join('')}</div><div class="acts"><button data-lk="close">Back</button>${s.worn[mir.n] ? '<button data-lk="edit">Change this look</button>' : ''}<button class="go" data-lk="new">Start fresh</button></div>`;
+      const n = mir.n, past = pastOf(n), f = wornLook(s, n), list = f ? [f] : savedLooks(n), card = (l, on, act, v, sub) => `<button class="mirror ${on ? 'set' : ''}" style="--glow:${glowOf(l)}" data-lk="${act}" data-v="${v}">${mirror(LK.portrait(l))}<b>${LK.esc(l.name || (l === past ? 'DIO-' + n : 'No name'))}</b><span class="who">${sub}</span></button>`;
+      box.innerHTML = `<header><h2>DIO-${n}</h2><p>${f ? 'Tap a mirror to shift' : list.length ? 'The mirror remembers you' : 'You can shift into one other form'}</p></header><div class="wall past">${card(past, !s.shift[n], f ? 'be' : 'close', '', 'Past self')}${list.map(l => card(l, f && s.shift[n], f ? 'be' : 'wear', f ? 1 : l.id, f ? 'Second form' : LK.esc(LK.describe(l)))).join('')}${list.length ? '' : `<button class="mirror new7" data-lk="new">${mirror(`${blank}<em>+</em>`)}<b>Second form</b><span class="who">Tap to make it</span></button>`}</div><div class="acts"><button data-lk="close">Back</button><button data-lk="repast">Change past self</button>${f ? '<button class="go" data-lk="edit">Change second form</button>' : '<button class="go" data-lk="new">' + (list.length ? 'Start fresh' : 'Make second form') + '</button>'}</div>`;
     } else ask(true);
+  }
+  // The first time they step in, each mirror finds the person its robot used to be.
+  let turning = null;
+  function remember(s) {
+    clearTimeout(turning); turning = null; if (s.turned) return; const had = [1, 2, 3, 4].map(pastOf), k = key, here = () => key === k && root.dataset.screen === 'looks' && built;
+    const done = () => { turning = null; if (!here()) return; if (!playOf(k).turned) setPlay({ turned: 1 }); mirrors(state(k), false); if (!had.every(Boolean)) say('Some of you are hard to place. Please tap your mirror and remind me.', 7000); };
+    if (still || !had.some(Boolean)) { turning = setTimeout(done, still ? 0 : 1800); return; }
+    const pics = []; say('Please hold still. I am looking for a face you will recognize.', 6000);
+    const turn = i => {
+      if (!here() || !turning) return; if (i > 3) { turning = setTimeout(done, 1100); return; } if (!had[i]) return turn(i + 1);
+      const e = $$('.spot')[i], l = had[i]; if (!e) return; flashOn(e); tone(240 + i * 60, .7, .16, 'triangle', 900 + i * 120); navigator.vibrate?.(60);
+      setTimeout(() => { if (!e.isConnected) return; $('.glass3', e).innerHTML = pics[i]; $('b', e).textContent = l.name || 'DIO-' + (i + 1); if (l.name) $('.who', e).textContent = 'DIO-' + (i + 1); e.style.setProperty('--glow', glowOf(l)); burst($('.refl', e), 14); good(); }, 430);
+      turning = setTimeout(() => turn(i + 1), 1050);
+    };
+    const start = () => { if (!here() || !turning) return; had.forEach((l, i) => { if (l) pics[i] = LK.portrait(l); }); turning = setTimeout(() => turn(0), 500); };
+    turning = setTimeout(() => ST ? ST.whenReady('Human', start) : start(), 1500);
   }
 
   // The face in the big mirror is alive: it blinks, turns when dragged, and swings around when something changes.
@@ -436,7 +459,7 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf, quizOf, go, changed }) => {
   const canDraw = () => ST && ST.paint(mir.draft, 40, {}, document.createElement('canvas')) > 0;
 
   function ask(whole, way) {
-    const l = mir.draft, st = LK.steps(l), q = st[mir.step], last = mir.step === st.length - 1, box = $('.looks'), pics = mir.pics ??= canDraw();
+    const l = mir.draft, st = LK.steps(l, mir.past), q = st[mir.step], last = mir.step === st.length - 1, box = $('.looks'), pics = mir.pics ??= canDraw();
     if (whole) box.innerHTML = `<div class="big">${mirror('')}<b class="tag3"></b><span class="hint3 ${mir.step || !pics ? 'gone' : ''}">Drag to turn</span></div><div class="panel3"></div>`;
     if (!whole) $('.hint3').classList.add('gone'); room(); if (whole) newFace(); $('.tag3').textContent = l.name || `DIO-${mir.n}`;
     const on = (k, v) => `class="${l[k] === v ? 'on' : ''}" data-lk="set" data-k="${k}" data-v="${v}" aria-pressed="${l[k] === v}"`;
@@ -444,7 +467,7 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf, quizOf, go, changed }) => {
     const body = q.race ? `<div class="races ${pics ? 'stars' : ''}">${Object.entries(LK.RACES).map(([n, r]) => `<button ${on('race', n)}>${pics ? `<canvas data-th="race" data-tv="${n}" width="220" height="275"></canvas>` : ''}<b>${n}</b>${pics ? '' : `<span>${r.line}</span>`}</button>`).join('')}</div>${pics ? `<p class="line3">${LK.RACES[l.race].line}</p>` : ''}`
       : q.text ? `<label>Name<input type="text" data-in="name" maxlength="28" value="${LK.esc(l.name)}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done"></label>`
       : q.groups.map(group).join('');
-    $('.panel3').innerHTML = `<div class="prog">${st.map((_, i) => `<i class="${i <= mir.step ? 'on' : ''} ${i === mir.step ? 'now' : ''}"></i>`).join('')}</div><h3>${q.title}</h3><div class="qbody ${way < 0 ? 'bwd' : 'fwd'}">${body}</div><div class="acts"><button data-lk="back">${mir.step ? 'Back' : 'Close'}</button>${q.text ? '' : '<button class="dice" data-lk="random">Surprise me</button>'}<button class="go" data-lk="next">${last ? 'This is me' : 'Next'}</button></div>`;
+    $('.panel3').innerHTML = `<div class="prog">${st.map((_, i) => `<i class="${i <= mir.step ? 'on' : ''} ${i === mir.step ? 'now' : ''}"></i>`).join('')}</div><h3>${q.title}</h3><div class="qbody ${way < 0 ? 'bwd' : 'fwd'}">${body}</div><div class="acts"><button data-lk="back">${mir.step ? 'Back' : 'Close'}</button>${q.text ? '' : '<button class="dice" data-lk="random">Surprise me</button>'}<button class="go" data-lk="next">${!last ? 'Next' : mir.past ? 'This was me' : 'This is my form'}</button></div>`;
     $$('.qbody button').forEach((b, i) => b.style.setProperty('--i', Math.min(i, 24))); $('.panel3').scrollTop = 0;
     if (way) nod(way);
     thumbs(); if (q.race && pics) parade(); else clearInterval(paradeT);
@@ -452,16 +475,16 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf, quizOf, go, changed }) => {
   const marks = () => document.querySelectorAll('.panel3 [data-lk=set]').forEach(b => { const y = mir.draft[b.dataset.k] === b.dataset.v; b.classList.toggle('on', y); b.setAttribute('aria-pressed', y); const p = $('.line3'); if (p) p.textContent = LK.RACES[mir.draft.race].line; });
 
   // The spotlight moment when a look is finished.
-  function reveal(l, n) {
+  function reveal(l, n, past) {
     document.querySelector('.reveal')?.remove(); const d = document.createElement('div'), c = ST ? ST.scene(l.scene) : ['#2a55c8', '#0b1030', '#59d0ff', '#ff7ad0']; d.className = 'reveal'; d.style.setProperty('--glow', c[2]);
     const bits = still ? '' : Array.from({ length: 46 }, (_, i) => `<i style="--x:${(Math.random() * 100).toFixed(1)}%;--d:${(Math.random() * .7).toFixed(2)}s;--t:${(1.7 + Math.random() * 1.3).toFixed(2)}s;--r:${Math.round(Math.random() * 900 - 450)}deg;--k:${[c[2], c[3], '#ffd45c', '#fff'][i % 4]}"></i>`).join('');
-    d.innerHTML = `<div class="rays"></div>${bits}<div class="card4">${mirror(LK.portrait(l))}<h2>${LK.esc(l.name || 'DIO-' + n)}</h2><p>DIO-${n}</p></div>`;
+    d.innerHTML = `<div class="rays"></div>${bits}<div class="card4">${mirror(LK.portrait(l))}<h2>${LK.esc(l.name || 'DIO-' + n)}</h2><p>${past ? 'DIO-' + n : `DIO-${n}’s second form`}</p></div>`;
     $('.looks').parentElement.append(d); const done = () => { d.classList.add('bye'); setTimeout(() => d.remove(), 350); }; d.addEventListener('click', done); setTimeout(done, 3600);
     tone(220, .5, .16, 'triangle', 880); setTimeout(good, 350);
   }
   // All four together: 3, 2, 1, flash.
   function photo() {
-    const s = state(key), four = [1, 2, 3, 4].map(n => wornLook(s, n)); if (!four.every(Boolean)) return; document.querySelector('.photo')?.remove();
+    const s = state(key), four = [1, 2, 3, 4].map(n => formNow(s, n) || wornLook(s, n)); if (!four.every(Boolean)) return; document.querySelector('.photo')?.remove();
     const d = document.createElement('div'); d.className = 'photo'; d.innerHTML = '<b class="count">3</b>'; $('.looks').parentElement.append(d); let n = 3; tone(660, .1, .16, 'triangle');
     const t = setInterval(() => {
       if (!d.isConnected) return clearInterval(t); if (--n) { d.firstChild.textContent = n; tone(660, .1, .16, 'triangle'); return; } clearInterval(t);
@@ -471,12 +494,17 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf, quizOf, go, changed }) => {
     }, 800);
   }
 
-  const wear = (n, id) => { setPlay({ worn: { ...playOf(key).worn, [n]: id } }); mir = null; mirrors(state(key), true); navigator.vibrate?.(120); const l = wornLook(state(key), n), all = [1, 2, 3, 4].every(i => wornLook(state(key), i)); if (l) reveal(l, n); else good(); say(all ? 'Everyone looks wonderful! Please proceed to the Battle Station.' : `Looking good, ${l.name || 'DIO\u2011' + n}!`, 5000); };
+  const wear = (n, id) => { setPlay({ worn: { ...playOf(key).worn, [n]: id } }); mir = null; mirrors(state(key), true); navigator.vibrate?.(120); const l = wornLook(state(key), n), all = [1, 2, 3, 4].every(i => wornLook(state(key), i)); if (l) reveal(l, n); else good(); say(all ? 'Everyone looks wonderful! Please proceed to the Battle Station.' : `Form saved. You can shift into ${l?.name || 'it'} whenever you like!`, 5000); };
+  // Shifting between the past self and the second form. It works at the mirrors, and by tapping a face at Door 4.
+  const shift = (n, on = !playOf(key).shift[n]) => { if (!wornLook(state(key), n)) return; setPlay({ shift: { ...playOf(key).shift, [n]: on } }); tone(on ? 300 : 760, .45, .16, 'triangle', on ? 980 : 260); navigator.vibrate?.(60); };
   let busy = false;
   const LOOK = {
-    open: v => { mir = { n: +v, step: savedLooks(+v).length ? -1 : 0, draft: LK.star('Human') }; if (mir.step < 0 && !playOf(key).worn[+v]) say('Welcome back! Have we met?', 4000); mirrors(state(key), true); },
+    open: v => { if (turning) return; if (!pastOf(+v)) { LOOK.repast(null, null, +v); return; } mir = { n: +v, step: -1 }; if (savedLooks(+v).length && !playOf(key).worn[+v]) say('Welcome back! Have we met?', 4000); mirrors(state(key), true); },
     close: () => { mir = null; mirrors(state(key), true); },
     wear: v => wear(mir.n, v),
+    shift: v => { shift(+v); flashOn($$('.spot')[v - 1]); },
+    be: v => { const n = mir.n; mir = null; if (!!v === !!playOf(key).shift[n]) { mirrors(state(key), true); return; } shift(n, !!v); mirrors(state(key), true); flashOn($$('.spot')[n - 1]); },
+    repast: (v, b, n = mir.n) => { const { id, ...l } = pastOf(n) || {}; mir = { n, step: 0, past: true, touched: true, draft: LK.fill({ ...l, race: 'Human' }) }; mirrors(state(key), true); },
     new: () => { mir = { n: mir.n, step: 0, draft: LK.star('Human') }; mirrors(state(key), true); },
     edit: () => { const { id, ...l } = wornLook(state(key), mir.n) || {}; mir = { n: mir.n, step: 0, touched: true, draft: LK.fill(l) }; mirrors(state(key), true); },
     set: (v, b) => {
@@ -485,24 +513,26 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf, quizOf, go, changed }) => {
     },
     // Flips through a few faces like a slot machine, then lands on one.
     random: () => {
-      const { name, gender, race } = mir.draft, roll = () => { let l = LK.fill({ name, gender }, true); if (mir.step) for (let i = 0; i < 60 && l.race !== race; i++) l = LK.fill({ name, gender }, true); return l; };
+      const { name, gender, race } = mir.draft, roll = () => { let l = LK.fill({ name, gender }, true); if (mir.step || mir.past) for (let i = 0; i < 60 && l.race !== race; i++) l = LK.fill({ name, gender }, true); return l; };
       const end = roll(), me = mir; me.draft = end; me.touched = true; marks(); if (!face || still) { react(true); whirr(); return; }
       busy = true; face.reel = null; cancelAnimationFrame(face.loop); cancelAnimationFrame(face.due); clearTimeout(face.rest); clearTimeout(face.blink); let i = 0; const f = face, spin = () => {
         if (face !== f || mir !== me) { busy = false; return; } if (i >= 9) { busy = false; react(true); tone(784, .3, .2, 'triangle', 1568); return; }
         const l = roll(); if (ST.ready(l.race)) ST.paint(l, FULL, { turn: Math.sin(i * 1.7) * .3 }, f.c); tone(420 + i * 40, .05, .09, 'square'); i++; setTimeout(spin, 45 + i * i * 2.6);
       }; spin();
     },
-    back: () => { if (mir.step) { mir.step--; ask(false, -1); } else LOOK.close(); },
+    back: () => { if (mir.step) { mir.step--; ask(false, -1); } else if (pastOf(mir.n)) { mir = { n: mir.n, step: -1 }; mirrors(state(key), true); } else LOOK.close(); },
     next: () => {
-      if (mir.step < LK.steps(mir.draft).length - 1) { mir.step++; ask(false, 1); return; }
+      if (mir.step < LK.steps(mir.draft, mir.past).length - 1) { mir.step++; ask(false, 1); return; }
       const n = mir.n, l = { ...mir.draft, name: mir.draft.name.trim(), id: Date.now().toString(36) };
+      if (mir.past) { const k = 'look:past-' + (whoIs(n)?.id || n); put(k, { list: [l, ...(get(k)?.list || [])].slice(0, 3) }); mir = null; mirrors(state(key), true); reveal(l, n, true); say(`There you are${l.name ? ', ' + l.name : ''}!`, 5000); changed?.(); return; }
       put('look:' + n, { list: [l, ...savedLooks(n)].slice(0, 4) }); wear(n, l.id);
     },
     photo, unphoto: () => document.querySelector('.photo')?.remove(),
     leave: () => leaveFor('door3'),
   };
+  stage.addEventListener('click', e => { const f = e.target.closest('.team9 span'); if (f) shift(+f.dataset.n); });
   const whirr = () => tone(500, .18, .12, 'triangle', 900);
-  stage.addEventListener('click', e => { const b = e.target.closest('[data-lk]'); if (!b || root.dataset.screen !== 'looks') return; if (!/leave|wear|set|photo/.test(b.dataset.lk)) tone(700, .06, .1, 'triangle'); LOOK[b.dataset.lk](b.dataset.v, b); });
+  stage.addEventListener('click', e => { const b = e.target.closest('[data-lk]'); if (!b || root.dataset.screen !== 'looks') return; if (!/leave|wear|set|photo|shift|be$/.test(b.dataset.lk)) tone(700, .06, .1, 'triangle'); LOOK[b.dataset.lk](b.dataset.v, b); });
   stage.addEventListener('input', e => {
     if (e.target.dataset.in !== 'name' || !mir) return; mir.draft.name = e.target.value; $('.tag3').textContent = e.target.value || `DIO-${mir.n}`;
   });
@@ -687,5 +717,5 @@ window.AxisPlay = ({ get, put, esc, timerOf, leftOf, quizOf, go, changed }) => {
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   }
   const full = () => { if (!matchMedia('(pointer: coarse)').matches) root.requestFullscreen?.().catch(() => {}); }; // Mac only: an iPad's keyboard closes full screen, and the Home Screen app already fills it
-  return { G, answer, rightOf, unload, fire, chip, enter, leave, draw, tick, unlock, state, showOf, CODE, full, get on() { return !!key; } };
+  return { G, pastSelf, wornLook, answer, rightOf, unload, fire, chip, enter, leave, draw, tick, unlock, state, playOf, showOf, CODE, full, get on() { return !!key; } };
 };

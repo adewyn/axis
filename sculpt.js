@@ -6,7 +6,7 @@ window.AXIS_SCULPT = (() => {
   const LISTS = {
     jaw: ['Balanced', 'Soft', 'Angular', 'Round'], hair: ['Bald', 'Buzzed', 'Short', 'Swept', 'Wavy', 'Bob', 'Long', 'Curly', 'Afro', 'Bun', 'Braids', 'Mohawk'], beard: ['None', 'Stubble', 'Mustache', 'Goatee', 'Beard'],
     head: ['Tall', 'Wide', 'Heart'], horns: ['None', 'Swept', 'Short', 'Tall', 'Ram'], cap: ['Round', 'Wide', 'Bell', 'Shaggy', 'Tall'], shape: ['Smooth', 'Sculpted', 'Cracked', 'Melting'], fins: ['None', 'Fanned', 'Small', 'Torn'],
-    wear: ['Traveler', 'Formal', 'Work jacket', 'Hoodie', 'Robes', 'Armor'], extra: ['None', 'Glasses', 'Visor', 'Earrings', 'Eye patch', 'Scar'], mood: ['Calm', 'Smile', 'Smirk', 'Stern'],
+    wear: ['Traveler', 'Formal', 'Work jacket', 'Hoodie', 'Robes', 'Armor', 'Hemp tunic', 'Suspenders', 'Evening gown'], extra: ['None', 'Glasses', 'Visor', 'Earrings', 'Eye patch', 'Scar', 'Hat'], mood: ['Calm', 'Smile', 'Smirk', 'Stern'],
   };
 
   const HEAD = `#version 300 es
@@ -90,6 +90,22 @@ vec2 wear(vec3 p) {
     float tr = max(max(b - .135, abs(v - .05) - .055), -p.z - .25); r = U(r, vec2(smax(tr, -hole, .02) , 15.));
     vec3 c = p - vec3(0, -1.52, -.3); c.y += c.z * .5; float col = max(abs(length(c.xz) - NECK - .22 - c.y * .35) - .03, abs(c.y) - .26); col = max(col, -(abs(p.x) - .2 - .3 * max(c.y + .3, 0.)) * step(0., c.z)); r = U(r, vec2(col - .012, 4.));
     r = U(r, vec2(max(col - .022, abs(abs(c.y) - .245) - .022), 15.));
+  } else if (uWear == 6) { // a wrapped hemp tunic, with a string of river shells and boar tusks
+    r = vec2(b + .012, 1.); float v = vee(p, .56, 2.62), jk = b - .085 + f * 1.5; jk = smax(jk, -max(v, -p.z - .3), .03); r = U(r, vec2(smax(jk, -hole, .05), 4.));
+    float tr = max(abs(v - .05) - .062, -2.66 - p.y); tr = min(tr, max(abs(p.x + .47 * (p.y + 2.62) - .02) - .066, p.y + 2.6)); tr = max(max(b - .125 + f, tr), -p.z - .25); r = U(r, vec2(smax(tr, -hole, .02), 5.));
+    float yc = -2.2 + 1.05 * p.x * p.x, y = p.y - yc, u = p.x * (1. + .55 * abs(p.x)), id = floor(u / .115 + .5), x = (u - id * .115) * .8, z = b - .1; if (abs(p.x) < .66 && p.z > -.3) {
+      r = U(r, vec2(length(vec2(y * .8, z)) - .016, 11.)); r = U(r, vec2(ell(vec3(x, y + .025, z - .03), vec3(.05, .062, .04)) * .8, 7.));
+      float k = mod(id, 3.); if (k < .5 && abs(id) < 5.) r = U(r, vec2(cone(vec3(x + .25 * (y + .06) * (y + .06), y, z - .035), vec3(0., -.05, 0.), vec3(0., -.3, 0.), .036, .007) * .7, 7.)); }
+  } else if (uWear == 7) { // a work shirt and leather suspenders
+    float v = vee(p, .3, 2.12); r = vec2(b + .012, 1.); float jk = b - .07 + f * 1.3; jk = smax(jk, -max(v, -p.z - .3), .03); jk -= .014 * smoothstep(.075, .06, abs(p.x)) * step(0., p.z) * step(p.y, -2.05); r = U(r, vec2(smax(jk, -hole, .05), 4.));
+    vec3 c = p - vec3(0, -1.72, -.24); c.y += c.z * .42; float col = max(abs(length(c.xz) - NECK - .14 + c.y * .6) - .02, abs(c.y) - .12 - .06 * smoothstep(-.1, .5, c.z)); col = max(col, -(abs(p.x) - .1 - .34 * max(-c.y, 0.)) * step(0., c.z)); r = U(r, vec2(col - .016, 4.));
+    vec3 q = vec3(abs(p.x), p.yz); float s = abs(q.x - .5 * uW + .1 * (p.y + 2.2)) - .085; r = U(r, vec2(smax(b - .115 + f, s, .02), 5.)); r = U(r, vec2(max(max(b - .15, abs(s + .085) - .1), abs(p.y + 2.62) - .055), 15.));
+    r = U(r, vec2(length(vec3(p.x, abs(p.y + 2.45) - .16, b - .085)) - .032, 7.));
+  } else if (uWear == 8) { // bare shoulders, a satin gown, a white fur stole, and pearls
+    r = vec2(b + .012, 1.); float n1 = -2.5 + .16 * cos(p.x * 7.) * smoothstep(.62, .3, abs(p.x)) + .12 * abs(p.x); r = U(r, vec2(smax(b - .05 + f * .5, p.y - n1, .03), 4.5));
+    vec3 q = vec3(abs(p.x), p.yz); float y = q.y + 2.62 - .3 * smoothstep(.35, uW + .1, q.x) + .5 * smoothstep(-.2, -.9, p.z), fur = .05 * noise(p * vec3(26., 9., 26.)) + .035 * noise(p * vec3(60., 20., 60.)) + .05 * noise(p * 5.);
+    float st = length(vec2(max(b - .06, -.1), y * .62)) - .2 - fur; st = smax(st, -(q.x - .34 + .25 * (p.y + 2.6)) * step(-.3, p.z), .1); r = U(r, vec2(st * .72, 7.8));
+    float yc = -1.98 + .95 * p.x * p.x, u = p.x * (1. + .5 * abs(p.x)), id = floor(u / .105 + .5); if (abs(p.x) < .6 && p.z > -.35) r = U(r, vec2(length(vec3((u - id * .105) * .82, p.y - yc, b - .04)) - .046, 16.));
   } else {
     r = vec2(smax(b - .04 + f * .4, -hole, .03), 5.); vec3 q = vec3(abs(p.x), p.yz);
     float pl = b - .11; pl = smax(pl, q.x - .78 * uW - .1 * (p.y + 2.4), .05); pl = smax(pl, p.y + 1.86 - .35 * q.x * q.x, .04); pl += .02 * smoothstep(.02, 0., abs(q.x - .02)) + .02 * smoothstep(.018, 0., abs(p.y + 2.5 + .25 * q.x)); r = U(r, vec2(pl, 6.));
@@ -107,6 +123,8 @@ vec2 extras(vec3 h, float skin) {
   if (uExtra == 2) { vec3 v = h - vec3(0, BAND.x, 0); float d = (length(v.xz / BAND.zw) - 1.) * min(BAND.z, BAND.w); float s = max(abs(d) - .03, abs(v.y + .06 * smoothstep(.5, 0., abs(h.x)) * .0) - BAND.y * (1. - .18 * smoothstep(.0, -.6, v.z))); s = smax(s, -(v.z + .12), .04); r = vec2(s - .025, 10.); r = U(r, vec2(length(vec3(q.x - BAND.z * .98, v.y, v.z)) - .13, 6.)); }
   if (uExtra == 3) { vec3 e = q - EAR - vec3(0., -.13, .03); e.xz = rot(.5) * e.xz; r = vec2(length(vec2(length(e.xy) - .1, e.z)) - .02, 15.); r = U(r, vec2(length(q - EAR - vec3(0., -.27, .03)) - .045, 8.)); }
   if (uExtra == 4) { vec3 e = h - EYE - vec3(0, 0, .02); float s = smax(ell(e, vec3(EYER * 1.35, EYER * 1.2, EYER * .5)), -ell(e + vec3(0, 0, .08), vec3(EYER * 1.3, EYER * 1.15, EYER * .5)), .02); s = max(s, -e.z - .06); r = vec2(s - .012, 11.); float pl = dot(h - EYE, normalize(vec3(-.42, 1., .0))) - .06; r = U(r, vec2(max(skin - .035, abs(pl) - .035), 11.)); }
+  if (uExtra == 6) { vec3 e = h - vec3(0., .68, -.14); e.yz = rot(-.1) * e.yz; float R = length(e.xz * vec2(1., .93)), up = .2 * smoothstep(.95, 1.6, abs(e.x)) - .1 * smoothstep(1., 1.6, abs(e.z)); float br = (max(abs(e.y - up) - .022, R - 1.56) - .02) * .8;
+    float cr = ell(e - vec3(0, .22, 0), vec3(1.03 - .08 * e.y, .82, 1.1)); cr = smax(cr, e.y - .84 + .1 * e.z * e.z, .12); cr = smax(cr, -ell(e - vec3(0, 1.0, .12), vec3(.2, .32, .95)), .18); cr = max(cr, -e.y); r = vec2(br, 17.); r = U(r, vec2(cr, 17.)); r = U(r, vec2(max(cr - .025, abs(e.y - .13) - .075), 11.)); }
   return r;
 }
 `;
@@ -141,12 +159,12 @@ vec3 shade(vec3 p, vec3 v, float m) {
   vec3 h = toHead(p), n0 = normal(p), n = m == 2. ? n0 : bumped(p, n0, m); Mat t = Mat(vec3(.5), .5, .04, 0., 0., vec3(0)); vec3 cl = lin(uCloth);
   if (m < 3.9 || (m > 8.5 && m < 9.5) || (m > 11.5 && m < 14.5)) { t = paint(h, p, n, m); if (abs(m - 1.) < .05) { float o = old(); t.c *= mix(vec3(1.), vec3(.42, .3, .28), o * creases(h)); t.c = mix(t.c, vec3(dot(t.c, vec3(.33))), .22 * o) * (1. - .13 * o * smoothstep(.55, .85, noise(h * 10.))); } }
   else if (m < 4.3) t = Mat(cl * (.82 + .3 * noise(p * vec3(90., 40., 90.)) + .12 * fbm(p * 3.)), .78, .03, 0., 0., vec3(0)); else if (m < 4.8) t = Mat(cl * .62, .55, .04, 0., 0., vec3(0));
-  else if (m < 5.5) { vec3 k = uWear == 0 ? mix(cl, vec3(.42, .3, .17), .55) : uWear == 1 ? mix(cl * .5, vec3(.32, .03, .05), .65) : uWear == 2 ? mix(cl * .5, vec3(.5, .33, .18), .6) : uWear == 4 ? cl * .3 : vec3(.035, .038, .045); t = Mat(k * (.8 + .35 * noise(p * vec3(90., 44., 90.))), .72, .035, 0., 0., vec3(0)); }
+  else if (m < 5.5) { vec3 k = uWear == 0 ? mix(cl, vec3(.42, .3, .17), .55) : uWear == 1 ? mix(cl * .5, vec3(.32, .03, .05), .65) : uWear == 2 ? mix(cl * .5, vec3(.5, .33, .18), .6) : uWear == 4 ? cl * .3 : uWear == 6 ? mix(cl * .35, vec3(.2, .11, .05), .5) : uWear == 7 ? vec3(.11, .05, .022) : vec3(.035, .038, .045); t = Mat(k * (.8 + .35 * noise(p * vec3(90., 44., 90.))), .72, .035, 0., 0., vec3(0)); }
   else if (m < 6.5) { vec3 k = mix(cl * 1.2, vec3(.62, .66, .7), .5); float s = smoothstep(.5, .75, fbm(p * vec3(5., 3., 5.) + 2.)); t = Mat(k * (1. - .3 * s), .3 + .2 * s, .5, .92, 0., vec3(0)); }
-  else if (m < 7.3) t = Mat(vec3(.78, .76, .72), .7, .03, 0., .1, vec3(0)); else if (m < 7.8) t = Mat(vec3(.55, .53, .49), .8, .03, 0., 0., vec3(0));
+  else if (m < 7.3) t = Mat(vec3(.78, .76, .72), .7, .03, 0., .1, vec3(0)); else if (m > 7.75 && m < 7.9) t = Mat(vec3(.86, .83, .78) * (.6 + .5 * noise(p * vec3(34., 12., 34.))), .85, .03, 0., .35, vec3(0)); else if (m < 7.7) t = Mat(vec3(.55, .53, .49), .8, .03, 0., 0., vec3(0));
   else if (m < 8.5) t = Mat(lin(sC) * .6, .15, .08, 0., 0., lin(sC) * 1.7);
   else if (m < 10.5) { float y = (h.y - BAND.x) / BAND.y; t = Mat(vec3(.01), .08, .6, .0, 0., mix(lin(sA), lin(sC), smoothstep(-1., 1., y + .3 * sin(h.x * 3.))) * (.35 + .5 * smoothstep(.06, 0., abs(abs(y) - .78)) + .25 * smoothstep(.0, 1., sin(h.y * 130.)))); }
-  else if (m < 11.5) t = Mat(vec3(.018, .016, .02), .34, .05, 0., 0., vec3(0)); else t = Mat(vec3(.95, .62, .2), .22, .9, 1., 0., vec3(0));
+  else if (m < 11.5) t = Mat(vec3(.018, .016, .02), .34, .05, 0., 0., vec3(0)); else if (m > 16.5) t = Mat(vec3(.2, .125, .07) * (.75 + .4 * noise(p * 50.) + .2 * fbm(p * 4.)), .85, .03, 0., .1, vec3(0)); else if (m > 15.5) t = Mat(vec3(.85, .8, .74), .16, .09, 0., .3, vec3(.03)); else t = Mat(vec3(.95, .62, .2), .22, .9, 1., 0., vec3(0));
   vec3 K = normalize(KEY), F = normalize(vec3(.75, .1, .6)), B1 = normalize(vec3(-.85, .35, -.62)), B2 = normalize(vec3(.9, .25, -.55));
   float ao = occl(p, n0), sh = shadow(p + n0 * .012, K), nk = dot(n, K); float rf = pow(1. - max(dot(n, v), 0.), 4.5);
   vec3 wrap = vec3(.42, .2, .14) * t.sss, dk = clamp((vec3(nk) + wrap) / (1. + wrap), 0., 1.); dk *= mix(vec3(sh), pow(vec3(sh), vec3(.68, .92, 1.)), t.sss); vec3 key = vec3(1., .92, .82) * 1.5, fil = mix(vec3(.75, .85, 1.), lin(sD), .35) * .26;
@@ -160,6 +178,7 @@ vec3 shade(vec3 p, vec3 v, float m) {
 void main() {
   vec2 u = (gl_FragCoord.xy - .5 * uRes) / uRes.y; vec3 ro = vec3(0, uCam.x + .12, 9.), rd = normalize(vec3(u.x * uCam.y, u.y * uCam.y - .12, -9.)), col = backdrop(u * 2.);
   float t = 6.2; vec2 r = vec2(1.); for (int i = 0; i < 110; i++) { r = map(ro + rd * t); if (r.x < .0008 * t * .25 || t > 11.6) break; t += r.x * STEP * (1. - .22 * uYoung); }
+  if (t < 11.6) for (int i = 0; i < 4; i++) t += map(ro + rd * t).x * .55;  // step back out if it overshot, so thick hair doesn't shade as if it's buried
   if (t < 11.6) col = shade(ro + rd * t, -rd, r.y);
   col += after(ro, rd, min(t, 11.6));
   col *= 1. - .32 * smoothstep(.35, .85, length(u * vec2(1.05, .9)));

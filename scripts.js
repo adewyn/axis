@@ -162,7 +162,7 @@ window.AXIS.scripts = {
   {
    "id": "s1-10",
    "type": "story",
-   "text": "As you enter this room, you hear another voice, “Welcome to the Appearance Station! Here, you’ll be able to change your appearance to whatever you want! Have fun with it! You’re going to live a long time, as long as you take care of yourselves. So make it count.”\n\nEach character can sit on a stool in front of a specialized mirror and customize their appearance.\n\nThere’s a door on the other end of this room labeled “BATTLE STATION”."
+   "text": "As you enter this room, you hear another voice, “Welcome to the Appearance Station! Here, you’ll be able to change your appearance to whatever you want! Have fun with it! You’re going to live a long time, as long as you take care of yourselves. So make it count.”\n\nAs they step in, each of them changes into who they most often were, likely in the clothes they died in.\n\nEach character can then sit on a stool in front of a specialized mirror and make one more form, which they can shift into.\n\nThere’s a door on the other end of this room labeled “BATTLE STATION”."
   },
   {
    "id": "s1-11",
