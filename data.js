@@ -76,7 +76,7 @@ window.AXIS = {
       todo: 'Her name, Alignment, Specializations, Perk, Quirk, and stat dots.',
     },
     {
-      id: 'shuu-tang', alias: ['Shuu', 'Ox-Man', 'Ox Man'], name: 'Shuu-Tang', initials: 'ST', player: 'TBD', robot: 'DIO-?',
+      id: 'shuu-tang', alias: ['Shuu', 'Ox-Man', 'Ox Man', 'Henry'], name: 'Shuu-Tang', initials: 'ST', player: 'Henry', robot: 'DIO-?',
       status: 'Stats pending',
       line: '3308 BC China · Hunter and performer',
       facts: [
@@ -102,7 +102,7 @@ window.AXIS = {
         'Undecided: did Rahol cause the bull to break loose?',
         'His document also calls him Zhen. Undecided: which name is right, or are both?',
       ],
-      todo: "The player's name, Alignment, 2 Specializations, Perk, Quirk, and stat dots.",
+      todo: 'Alignment, 2 Specializations, Perk, Quirk, and stat dots.',
     },
     { id: 'dio5', error: true, name: 'DIO-5' },
   ],
