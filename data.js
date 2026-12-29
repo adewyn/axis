@@ -1,7 +1,7 @@
 // Axis campaign content. Claude updates this file from scifi-dnd/BRAIN.md.
 // Live table state (Health, Willpower, notes) is saved on the phone, not here.
 window.AXIS = {
-  updated: 'Dec 24, 2026',
+  updated: 'Dec 29, 2026',
 
   party: [
     {
@@ -75,7 +75,35 @@ window.AXIS = {
       ],
       todo: 'Her name, Alignment, Specializations, Perk, Quirk, and stat dots.',
     },
-    { id: 'p4', empty: true, player: 'Player 4' },
+    {
+      id: 'shuu-tang', alias: ['Shuu', 'Ox-Man', 'Ox Man'], name: 'Shuu-Tang', initials: 'ST', player: 'TBD', robot: 'DIO-?',
+      status: 'Stats pending',
+      line: '3308 BC China · Hunter and performer',
+      facts: [
+        ['Era', 'About 3350 to 3308 BC, Yellow River Valley, China'],
+        ['Old job', 'Famed hunter, animal handler, and ritual entertainer. Known as the Ox-Man'],
+        ['Died by', 'Gored and trampled by a wild aurochs bull, at 42, protecting the elders at a harvest feast'],
+        ['Alignment', null],
+        ['Class', null],
+      ],
+      looks: 'Well-built, deeply tanned, agile, and strong. Long dark hair tied back with hemp cord and bone pins. Deerskin leggings, a dyed hemp tunic, and necklaces of river shells and boar tusks. In rituals, he often wore a hooded bull mask, both frightening and entrancing.',
+      personality: 'Charismatic, observant, and quick-witted, with a booming laugh. Balances on narrow beams and rolls river stones between his knuckles while he holds court by the fire.',
+      past: [
+        'The top acrobat and animal handler of the Yellow River settlements. He reads animals by instinct: calms cattle, trains wild birds, and knows the moment a bull will charge.',
+        'Led the shows at harvest feasts: leaping over charging aurochs, tumbling through rings of fire, and staging mock hunts.',
+        'A guest of honor for chieftains and nobles. Used his charm to broker truces, trade gossip, and earn jade, painted pottery, and furs.',
+        'At an autumn feast, a captured bull snapped its tether and charged the seated elders. He stepped in to vault it and draw it away, lost his footing in the mud, and took the horns.',
+        'A statue was raised in his honor. Legend says he was reborn as a great Ox spirit that still roams the valley.',
+      ],
+      threads: [],
+      stats: {}, specs: [], perk: null, quirk: null,
+      answers: [null, null, null, null, null],
+      dm: [
+        'Undecided: did Rahol cause the bull to break loose?',
+        'His document also calls him Zhen. Undecided: which name is right, or are both?',
+      ],
+      todo: "The player's name, Alignment, 2 Specializations, Perk, Quirk, and stat dots.",
+    },
     { id: 'dio5', error: true, name: 'DIO-5' },
   ],
 
