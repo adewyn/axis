@@ -161,7 +161,8 @@ window.AXIS.entries = [
       'Real answers: **died first** is DIO-1. **Taken a life** is DIO-1, DIO-2, and DIO-5. **Who belongs** is all five. **Most afraid** and **who stays behind** are personal choices, so any answer works.',
       'The five bots: **Bulwark** (5 Health, DEF 1) blocks for the others. **Skitter** (3) latches on. **Echo** (4) copies the last power used. **Fixer** (3) repairs, and revives one unit. **Popper** (3) explodes for 2 a round after it goes down.'] },
   { id: 'escape-pods', name: 'Escape Pods', alias: ['Escape Pod'], group: 'Places',
-    short: 'The way off the ship. They lead to Nak\'shi.', text: 'The way off the FST-99. They lead to the closest planet, Nak\'shi. Not written yet.' },
+    short: 'The way off the ship. They lead to Nak\'shi.', text: 'The way off the FST-99. They lead to the closest planet, Nak\'shi. Five pods, one for each DIO.',
+    dm: ['Someone holds the release lever while the others climb in, then runs for it (Dexterity + Move).', 'If that roll fails, **every pod jams**, and it all loops back to "Power on."', 'If they leave DIO-5 behind, it\'s gone.'] },
   { id: 'nakshi', name: 'Nak\'shi', alias: ['Nakshi'], group: 'Places',
     short: 'A prehistoric fungal jungle world. Home to Froomie.',
     text: `The closest planet to the FST-99. A prehistoric, wild **fungal jungle**, with SHINE's stations towering out of it.

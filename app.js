@@ -496,7 +496,7 @@
   const play = AxisPlay({ get: store.get, put, esc, timerOf, leftOf, quizOf, go: s => goTo(s), changed: () => drawTimer(), whoIs: n => D.party.find(c => dioOf(c) === n) });
   // Shows a screen. Leaving "Power on." for the alarm is what starts the countdown.
   function goTo(k) {
-    setShow({ screen: k, t: Date.now(), ...(k === 'window' ? { clear: true } : {}) });
+    setShow({ screen: k, t: Date.now() });
     const t = timerOf(sessionNow().key); if (k === 'clock' && !t.end && leftOf(t) === t.total) setTimer(running(t, t.total));
   }
   // What each session can put on the phone. Numbered questions in a session's story become screens too.
@@ -523,7 +523,7 @@
       looks: `<p>${[1, 2, 3, 4].map(n => { const L = window.AXIS_LOOKS, c = D.party.find(x => dioOf(x) === n), p = play.pastSelf(c, n), f = play.wornLook(s, n), say = l => esc([l.name, L.describe(l)].filter(Boolean).join('. ')); return `<b>DIO-${n}:</b> ${p ? esc(p.name || c?.player || 'Past self made') : 'no past self yet'}<br><b>Second form:</b> ${f ? say(f) : 'not done'}`; }).join('<br>')}</p>${menu ? '' : '<p>Walking in turns each of them into their past self. Then each mirror makes one second form they can shift into.</p>'}<div class="togs">${[1, 2, 3, 4].filter(n => play.wornLook(s, n)).map(n => on(s.shift[n], `DIO-${n} ${s.shift[n] ? 'is shifted' : 'shifts'}`, 'shift', `data-n="${n}"`)).join('')}${[1, 2, 3, 4].some(n => store.get('look:' + n)?.list?.length) ? on(false, 'Clear all second forms', 'clearlooks') : ''}</div>`,
       door3: `<p>${s.open3 ? 'Door 3 is open.' : `Question ${s.truths + 1} of ${quizOf(key).length}: ${esc(quizOf(key)[s.truths] || '')}`}</p>${s.open3 ? '' : `<p>${s.ans.length ? `<b>${s.lock ? 'Locked in' : 'Picking'}:</b> ${[...s.ans].sort().map(n => 'DIO-' + n).join(', ')}` : 'No answer yet.'}</p>${menu ? '' : `<p>${play.rightOf(key, s.truths) ? 'Right answer. They need exactly these. Tap to change it.' : play.ownPick(key, s.truths) ? 'Personal choice. Any answer opens it. Tap a DIO to make it a real one.' : 'No answer set. Tap a DIO to set one, or judge it yourself.'} Only you see this.</p><div class="togs">${[1, 2, 3, 4, 5].map(n => on((play.rightOf(key, s.truths) || []).includes(n), 'DIO-' + n, 'right5', `data-n="${n}"`)).join('')}</div>`}<div class="togs">${on(false, 'Truth', 'truth')}${on(false, 'Lie', 'lie')}${on(false, 'Open it', 'dopen', 'data-n="3"')}</div>`}`,
       bots: foes(s, menu),
-      window: `<div class="togs">${on(s.clear, s.clear ? 'Shutters are open' : 'Open the shutters', 'clear')}${s.pods.length ? on(false, s.launch ? 'Reset the pods' : 'Empty the pods', 'unload') : ''}${s.launch ? '' : on(s.pod5, s.pod5 ? 'DIO-5 is here' : 'Bring DIO-5 over', 'pod5')}${!s.launch && s.pods.length > 3 ? on(false, 'Launch', 'fire') : ''}</div><p>${s.launch ? 'Launched. The countdown is stopped.' : `${s.pods.length} of 5 pods loaded. Four can launch without DIO-5. All five launch on their own.`}</p>`,
+      window: s.jam ? `<p>Every pod is jammed. Loop back when you’re ready, and it all starts over at “Power on.”</p><div class="togs">${on(false, 'Loop back', 'loop')}${on(false, 'Unjam the pods', 'jam')}</div>` : `<div class="togs">${s.sky || s.launch ? '' : on(s.clear, s.clear ? 'Shutters are open' : 'Open the shutters', 'clear')}${s.launch ? '' : on(false, 'Jam the pods', 'jam')}${s.pods.length ? on(false, s.launch ? 'Reset the pods' : 'Empty the pods', 'unload') : ''}${s.launch ? '' : on(s.pod5, s.pod5 ? 'DIO-5 is here' : 'Bring DIO-5 over', 'pod5')}${!s.launch && s.pods.length > 3 ? on(false, 'Launch', 'fire') : ''}</div><p>${s.launch ? 'Launched. The countdown is stopped.' : `${s.pods.length} of 5 pods loaded. The shutters open at four. Four can launch without DIO-5. All five launch on their own.`}</p>`,
     }[s.screen] || '');
     const list = screensFor(key), isOn = (k, i) => s.screen === k && (k !== 'ask' || s.ask === i), used = s.round || s.screen !== 'dark';
     const box = x => x ? `<div class="sx">${x}</div>` : '', reset = used && key === 's1' ? '<button class="linkish" data-act="pzreset">Reset puzzles</button>' : '';
@@ -741,7 +741,7 @@
     game: () => enterGame(true), gexit: leaveGame, pmenu: () => { drawTimer(); menu($('#pm').hidden); },
     screen: b => {
       const k = b.dataset.s, i = +b.dataset.i;
-      setShow({ screen: k, t: Date.now(), ...(k === 'window' ? { clear: true } : {}), ...(k === 'ask' ? { ask: i, q: asksIn(sessionNow().key)[i].replace(/^["“]?\d+[.)]\s*|["”]$/g, '') } : {}) });
+      setShow({ screen: k, t: Date.now(), ...(k === 'ask' ? { ask: i, q: asksIn(sessionNow().key)[i].replace(/^["“]?\d+[.)]\s*|["”]$/g, '') } : {}) });
       if (PHONE.matches && k !== 'dark') enterGame(); else menu(false);
     },
     five: () => { setShow({ five: !play.showOf(sessionNow().key).five }); menu(false); },
@@ -763,6 +763,7 @@
     },
     shift: b => { const y = window.scrollY, p = play.playOf('s1'), n = b.dataset.n; put('play:s1', { ...p, shift: { ...p.shift, [n]: b.dataset.v === undefined ? !p.shift[n] : !!b.dataset.v } }); drawTimer(); play.draw(); if (!play.on) { render(); window.scrollTo(0, y); } },
     clearlooks: () => { const ks = [1, 2, 3, 4].map(n => 'look:' + n), was = ks.map(k => store.get(k)); ks.forEach(k => put(k, { list: [] })); drawTimer(); play.draw(); toast('All second forms cleared', () => { ks.forEach((k, i) => was[i] && put(k, was[i])); drawTimer(); play.draw(); }); },
+    jam: () => { const k = sessionNow().key; play.jam(k, !play.state(k).jam); drawTimer(); play.draw(); menu(false); },
     unload: () => { play.unload(sessionNow().key); drawTimer(); play.draw(); menu(false); },
     clear: () => { setShow({ clear: !play.showOf(sessionNow().key).clear }); menu(false); },
     pzreset: () => { const k = 'show:' + sessionNow().key, old = store.get(k), s = play.showOf(sessionNow().key); put(k, { screen: s.screen, round: s.round + 1 }); drawTimer(); play.draw(); toast('Puzzles reset', () => { put(k, old); drawTimer(); play.draw(); }); },

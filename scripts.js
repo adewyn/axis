@@ -137,7 +137,7 @@ window.AXIS.scripts = {
   {
    "id": "s1-05",
    "type": "story",
-   "text": "You go through the door and enter into a new room with 9 glass jars on pedestals.\n\nA pre-recorded voice on the speaker cheerfully announces “Welcome to the Class room! You’ve been chosen to receive a special upgrade that will help you on your journey. As you use this upgrade and experience new things, your powers will increase. Choose carefully, and have fun with it!”\n\nEach one contains a microchip and a label underneath of the glass:\n• The Feisty\n• The Hidden\n• The Charged\n• The Creative\n• The Calm\n• The Shooter\n• The Helper\n• The Hacker\n• The Inventor\n\nAs you approach any of them, a hologram appears in your field of vision with an example of what each chip gives you and a voice rings out “Do you choose The ____?”\n\nOnce chosen, you hear a little jingle and a “Congratulations!” As the glass jar open, the chip vibrates and shoots directly into a slot that appears in your forehead."
+   "text": "You go through the door and enter into a new room with 9 glass jars on pedestals.\n\nA pre-recorded voice on the speaker cheerfully announces “Welcome to the Class Station! You’ve been chosen to receive a special upgrade that will help you on your journey. As you use this upgrade and experience new things, your powers will increase. Choose carefully, and have fun with it!”\n\nEach one contains a microchip and a label underneath of the glass:\n• The Feisty\n• The Hidden\n• The Charged\n• The Creative\n• The Calm\n• The Shooter\n• The Helper\n• The Hacker\n• The Inventor\n\nAs you approach any of them, a hologram appears in your field of vision with an example of what each chip gives you and a voice rings out “Do you choose The ____?”\n\nOnce chosen, you hear a little jingle and a “Congratulations!” As the glass jar open, the chip vibrates and shoots directly into a slot that appears in your forehead."
   },
   {
    "id": "s1-06",
@@ -269,7 +269,7 @@ window.AXIS.suggest = [
   "s": "s1",
   "after": "s1-12",
   "as": "dm",
-  "text": "Five bots, because there were meant to be five of them. Pick Door 4, then tap −1, −2, or −3 beside a bot when it's hit. The players see the damage right away. Tap a bot's name for its dice, ability, and weak spot, which only show on this screen. Bulwark blocks for the others, Skitter jumps on people, Echo copies their powers, Fixer repairs, and Popper explodes after it goes down. Tap “It explodes” or “Disarmed” to finish Popper, and the door opens once all five are done."
+  "text": "Five bots, because there were meant to be five of them. Pick Door 4, then tap −1, −2, or −3 beside a bot when it's hit. The players see the damage right away. Tap a bot's name for its dice, ability, and weak spot, which only show on this screen. Bulwark blocks for the others, Skitter jumps on people, Echo copies their powers, Fixer repairs, and Popper explodes after it goes down. Tap “It explodes” or “Disarmed” to finish Popper, and the door opens once all five are done. Nobody has weapons yet. A punch or kick does 1 damage, plus 1 per extra success."
  },
  {
   "id": "s1-battle3",
@@ -297,7 +297,7 @@ window.AXIS.suggest = [
   "s": "s1",
   "after": "s1-15",
   "as": "dm",
-  "text": "The pods are locked down. Someone has to hold a release lever across the bay while the others climb in, then run for it (Dexterity + Move). Pod five is for DIO-5, if they carried it this far."
+  "text": "The pods are locked down. Someone has to hold a release lever across the bay while the others climb in, then run for it (Dexterity + Move). If that roll fails, every pod jams: tap Jam the pods, then Loop back, and it all starts over at \"Power on.\" Pod five is for DIO-5, if they carried it this far. If they leave it behind, it's gone. The shutters open by themselves once four pods are loaded."
  },
  {
   "id": "s1-pods3",

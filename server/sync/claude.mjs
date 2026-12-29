@@ -2,6 +2,8 @@
 //   node claude.mjs read [s1]                               print the script, with section ids
 //   node claude.mjs suggest s1 <after-id> <kind> "text"     kind: story, players, dm, scene, or comment
 //   node claude.mjs dismiss <id>                           hide one of my own suggestions that is out of date
+//   node claude.mjs edit <id> "find" "replace"            change one phrase in a section, only when the DM asked
+//   node claude.mjs move <id> <after-id>                    move a section, only when the DM asked
 //   node claude.mjs pages                                   pages and notes the DM added
 // Add --local to use the test server. The link code comes from the database and is never printed.
 import { execFileSync } from 'child_process';
@@ -41,4 +43,11 @@ if (cmd === 'read') {
   const item = (await post([])).find(i => i.k === 'sug:' + key); if (!item) throw new Error('no suggestion ' + key);
   await post([{ k: item.k, v: JSON.stringify({ ...JSON.parse(item.v), state: 'dismissed' }), base: item.rev }]);
   console.log('dismissed', key);
-} else console.log('read, suggest, dismiss, or pages');
+} else if (cmd === 'edit' || cmd === 'move') {
+  const id = key, b = blocks[id]; if (!b) throw new Error('no section ' + id);
+  const item = (await post([])).find(i => i.k === 'block:' + id), v = { ...b };
+  if (cmd === 'edit') { if (b.text.split(after).length !== 2) throw new Error('that phrase must appear exactly once'); v.text = b.text.replace(after, () => kind); }
+  else { const l = of(b.s).filter(([x]) => x !== id), i = l.findIndex(([x]) => x === after); if (i < 0) throw new Error('no section ' + after); v.at = (l[i][1].at + (l[i + 1]?.[1].at ?? l[i][1].at + 1000)) / 2; }
+  await post([{ k: 'block:' + id, v: JSON.stringify(v), base: item?.rev || 0 }]);
+  const now = JSON.parse((await post([])).find(i => i.k === 'block:' + id).v); console.log(JSON.stringify(now) === JSON.stringify(v) ? 'saved ' + id : 'NOT saved: it changed on another device, try again');
+} else console.log('read, suggest, dismiss, edit, move, or pages');
