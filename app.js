@@ -176,6 +176,11 @@
     if (faces[k]) show(); else ST.whenReady(l.race, () => { clearTimeout(faceT); faceT = setTimeout(show, 30); });
   }
 
+  // Which version this page is running, read from the name of the saved copy (axis-v37).
+  let runVer = 0;
+  const verText = () => runVer ? ' · Version ' + runVer : '', verOf = t => +(/axis-v(\d+)/.exec(t)?.[1] || 0);
+  const savedVer = async () => window.caches ? Math.max(0, ...(await caches.keys()).map(verOf)) : 0;
+
   // ---------- Party ----------
   function party() {
     return `
@@ -195,7 +200,7 @@
           </span></a>`;
       }).join('')}
       <a class="linkrow" href="#link"><span>Link devices</span><span class="pill" data-sync>${syncText()}</span></a>
-      <p class="sub foot">Updated ${esc(D.updated)}</p>`;
+      <p class="sub foot">Updated ${esc(D.updated)}<span data-ver>${verText()}</span></p>`;
   }
 
   // ---------- Character ----------
@@ -659,7 +664,31 @@
 
   // ---------- clicks ----------
   const removeWithUndo = (k, msg) => { const old = eff(k); put(k, null); toast(msg, () => { put(k, old); refresh(true); }); };
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const reopen = () => { sessionStorage.setItem('axis-at', JSON.stringify({ h: location.hash, y: window.scrollY })); location.reload(); };
+  let updating = false;
+  // The Refresh button: send anything unsaved, then get the newest version if there is one.
+  async function update(b) {
+    if (updating) return; updating = true; b.classList.add('busy');
+    const end = msg => { updating = false; b.classList.remove('busy'); if (msg) toast(msg); };
+    await Promise.race([Sync.now(), sleep(4000)]).catch(() => {});
+    let live = 0;
+    try { const r = await Promise.race([fetch('sw.js?now=' + Date.now(), { cache: 'no-store' }), sleep(8000)]); if (r?.ok) live = verOf(await r.text()); } catch {}
+    if (!live) return end('No connection. Try again.');
+    const reg = await navigator.serviceWorker?.getRegistration().catch(() => null);
+    if (!reg) return reopen();
+    if (runVer >= live) return end('You have the newest version: ' + runVer);
+    if (await savedVer() < live) {
+      const swapped = new Promise(r => navigator.serviceWorker.addEventListener('controllerchange', r, { once: true }));
+      reg.update().catch(() => {});
+      await Promise.race([swapped, sleep(12000)]);
+      // Still the old copy? Drop it, so the page loads straight from the internet.
+      if (await savedVer() < live) for (const k of await caches.keys()) if (verOf(k)) await caches.delete(k);
+    }
+    sessionStorage.setItem('axis-new', '1'); reopen();
+  }
   const act = {
+    update,
     undo: () => { $('#toast').classList.remove('show', 'act'); undoFn?.(); undoFn = null; },
     hp: b => step('hp', b), wp: b => step('wp', b),
     newsession: () => { const id = newId(); put('session:' + id, { title: '', status: 'Planned', date: null, at: Date.now() }); location.hash = '#session/x' + id; },
@@ -823,6 +852,8 @@
   render();
   if (sessionStorage.getItem('axis-game') && sessionStorage.getItem('axis-game') === sessionNow()?.key) { play.enter(sessionNow().key); drawTimer(); }
   try { const y = JSON.parse(sessionStorage.getItem('axis-at')); if (y?.h === location.hash) window.scrollTo(0, y.y); sessionStorage.removeItem('axis-at'); } catch {}
+  const showVer = async () => { runVer ||= await savedVer(); $$('[data-ver]').forEach(el => { el.textContent = verText(); }); };
+  showVer().then(() => { if (runVer && sessionStorage.getItem('axis-new')) toast('Updated to version ' + runVer); sessionStorage.removeItem('axis-new'); });
   let had = sugCount();
   Sync.start(store, changed => { follow(changed); refresh(); const n = sugCount(); if (n > had) toast('New suggestion from Claude'); had = n; },
     () => $$('[data-sync]').forEach(el => { el.textContent = syncText(); }));
@@ -832,7 +863,8 @@
   // ---------- app updates: an app left open picks up new versions by itself ----------
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     const had = !!navigator.serviceWorker.controller; let ready = false;
-    const swap = () => { if (ready && !typing() && !play.on && !document.body.classList.contains('sheet')) { sessionStorage.setItem('axis-at', JSON.stringify({ h: location.hash, y: window.scrollY })); location.reload(); } };
+    const swap = () => { if (ready && !typing() && !play.on && !document.body.classList.contains('sheet')) { reopen(); } };
+    navigator.serviceWorker.ready.then(() => sleep(1500)).then(showVer);
     navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) { ready = true; swap(); } });
     document.addEventListener('focusout', () => setTimeout(swap, 200));
     navigator.serviceWorker.register('sw.js').then(reg => {

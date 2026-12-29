@@ -1,6 +1,6 @@
 // Offline support: serve the saved copy right away, refresh it in the background when online.
 // Bump CACHE when you change the app so old files are cleared.
-const CACHE = 'axis-v36';
+const CACHE = 'axis-v37';
 const ASSETS = [
   './',
   './index.html',
@@ -39,7 +39,7 @@ self.addEventListener('activate', e => {
 
 self.addEventListener('fetch', e => {
   const req = e.request;
-  if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
+  if (req.method !== 'GET' || new URL(req.url).origin !== location.origin || /\/sw\.js$/.test(new URL(req.url).pathname)) return; // sw.js is how the Refresh button checks for a new version
   const fresh = fetch(req, { cache: 'no-cache' }).then(async res => {
     if (res.ok) { const c = await caches.open(CACHE); await c.put(req, res.clone()); }
     return res;
