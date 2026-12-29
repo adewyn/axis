@@ -136,7 +136,7 @@ window.AXIS.entries = [
     text: `A spacecraft Dio designed for the robots' initiation.
 - **Route:** wake-up room, Class Station, Appearance Station, Battle Station, Escape Pods.
 - A cheerful **pre-recorded voice** welcomes them to each station.
-- Self-destructs at the end of session 1.`,
+- Self-destructs at the end of Session 0.`,
     dm: ['Dio isn\'t on board. The players don\'t know that.',
       'The countdown shows 10 minutes but takes 30. At zero it sticks and glitches. If they\'re still aboard, it loops to "Power on." That\'s the God of Time.',
       'The loop resets everything. They wake up blank and can choose new classes.'] },
@@ -167,7 +167,7 @@ window.AXIS.entries = [
     text: `The closest planet to the FST-99. A prehistoric, wild **fungal jungle**, with SHINE's stations towering out of it.
 - Froomie live here.
 - **Portal stations:** massive government buildings, run by SHINE. Froomie leave for their Contracts from here.
-- The escape pods land here after session 1.`,
+- The escape pods land here after Session 0.`,
     dm: ['The Great Library is deep underground.',
       'The way out is through a portal station. Getting in is a challenge.'] },
   { id: 'portal-stations', name: 'Portal stations', alias: ['Portal station'], group: 'Places',

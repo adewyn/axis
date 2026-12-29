@@ -136,7 +136,7 @@ window.AXIS = {
   ],
 
   sessions: [
-    { n: 0, title: 'Solo one-shots', status: 'Planned', date: null },
-    { n: 1, title: 'Escaping the FST-99', status: 'Planned', date: null },
+    { n: 0, label: 'Before Session 0', title: 'Solo one-shots', status: 'Planned', date: null },
+    { n: 1, label: 'Session 0', title: 'The Ship', status: 'Planned', date: null },
   ],
 };

@@ -69,7 +69,7 @@
     const base = D.sessions.map(s => ({ ...s, ...S.session['s' + s.n], n: s.n, key: 's' + s.n, sid: 's' + s.n }));
     const taken = new Set(base.map(s => s.key)), last = Math.max(...base.map(s => s.n));
     const added = Object.entries(S.session).filter(([id, s]) => s && !taken.has(id)).map(([id, s]) => ({ ...s, id })).sort(byAt);
-    return [...base, ...added.map((s, i) => ({ ...s, n: last + 1 + i, key: 'x' + s.id, sid: s.id }))].map(s => ({ ...s, title: s.title || '' }));
+    return [...base, ...added.map((s, i) => ({ ...s, n: last + 1 + i, key: 'x' + s.id, sid: s.id }))].map(s => ({ ...s, label: s.label || 'Session ' + (s.n - 1), title: s.title || '' })); // the ship is Session 0, so the numbers people see sit one below the ones in the keys
   }
   const putSession = (s, change) => put('session:' + s.sid, { title: s.title, status: s.status, date: s.date || null, at: s.at ?? s.n, ...change });
 
@@ -263,7 +263,7 @@
     const ms = mentions(id), me = entry(id);
     const linked = idx().list.filter(e => e.id !== id && [e.text, ...(Array.isArray(e.dm) ? e.dm : [e.dm]), ...(e.pc ? [...e.pc.past, ...e.pc.dm] : [])].some(t => finds(t).some(f => f.id === id)));
     return `${me?.own ? '' : `<section class="card"><p class="lbl flat">My notes</p>${ed('note:' + id, '', 'Add your own notes', 'boxed')}</section>`}
-      ${ms.length ? box('In the script', ms.map(m => `<a class="mention" href="#session/${esc(m.s.key)}" data-goto="${esc(m.b.id)}"><b>Session ${m.s.n}</b>${m.scene ? ' · ' + esc(m.scene) : ''}</a>`).join('')) : ''}
+      ${ms.length ? box('In the script', ms.map(m => `<a class="mention" href="#session/${esc(m.s.key)}" data-goto="${esc(m.b.id)}"><b>${m.s.label}</b>${m.scene ? ' · ' + esc(m.scene) : ''}</a>`).join('')) : ''}
       ${linked.length ? box('Linked pages', chips(linked.slice(0, 14))) : ''}`;
   }
   function pageBody(id) {
@@ -325,7 +325,7 @@
       ${ss.map(s => {
         const bs = blocksOf(s.key), scenes = bs.filter(b => b.type === 'scene' && b.text.trim()), sugs = openSugs(s.key).length;
         return `<a class="card session ${s.status === 'Planned' ? 'planned' : ''}" href="#session/${esc(s.key)}"><span class="art9">${ART.spark(s.n * 37 + 3)}${s.key === 's1' ? ART.ship() : s.key === 's0' ? AXIS_ROBOT('#59d0ff') : ''}</span>
-          <div class="top"><span class="lbl flat">Session ${s.n}</span><span class="pills">${sugs ? `<span class="pill violet">${sugs} from Claude</span>` : ''}<span class="pill ${s.status === 'Planned' ? 'amber' : ''}">${esc(s.status)}</span></span></div>
+          <div class="top"><span class="lbl flat">${s.label}</span><span class="pills">${sugs ? `<span class="pill violet">${sugs} from Claude</span>` : ''}<span class="pill ${s.status === 'Planned' ? 'amber' : ''}">${esc(s.status)}</span></span></div>
           <h2>${esc(s.title || 'Untitled')}</h2>
           <p class="sub">${esc([nice(s.date) || 'Date not set', ...scenes.map(b => b.text)].join(' · '))}</p></a>`;
       }).join('')}
@@ -342,7 +342,7 @@
     return `
       <a class="back" href="#campaign">${LEFT}Campaign</a>
       <header class="shead">
-        <div class="smeta"><span class="lbl flat">Session ${s.n}</span>
+        <div class="smeta"><span class="lbl flat">${s.label}</span>
           <button class="pill ${s.status === 'Planned' ? 'amber' : ''}" data-act="status" aria-label="Change status">${esc(s.status)}</button>
           <input type="date" class="date" data-sess="date" aria-label="Date" ${s.date ? 'data-set' : ''} value="${iso(s.date)}"></div>
         <input class="title" data-sess="title" aria-label="Session title" placeholder="Session title" value="${esc(s.title)}">
@@ -411,7 +411,7 @@
   const asText = () => sessions().map(s => {
     const body = blocksOf(s.key).filter(b => b.text.trim() || b.type === 'players').map(b => b.type === 'scene' ? '## ' + b.text : b.type === 'story' ? b.text : `[${TYPES[b.type]}]\n${b.text}`);
     if (S.notes[s.key]?.trim()) body.push('[After the session]\n' + S.notes[s.key]);
-    return `# Session ${s.n}: ${s.title}${s.date ? ' (' + nice(s.date) + ')' : ''}\n\n${body.join('\n\n')}`;
+    return `# ${s.label}: ${s.title}${s.date ? ' (' + nice(s.date) + ')' : ''}\n\n${body.join('\n\n')}`;
   }).join('\n\n\n');
 
   // ---------- Side panel ----------
@@ -530,7 +530,7 @@
     $('#pstagectl').innerHTML = `<p class="lbl flat">On the phone${reset}</p><div class="togs scr">${list.map(([k, l, , i]) => on(isOn(k, i), ART.icon(k) + l, 'screen', `data-s="${k}" data-i="${i ?? ''}"`)).join('')}</div>${box(extra(false))}`;
     // The same controls inside Game Mode, so the phone can run everything alone.
     const t = timerOf(key), left = leftOf(t), fresh = !t.end && left === t.total, step = fresh && t.rate === 1 ? 10 : 1;
-    $('#pmbody').innerHTML = `<header><p class="lbl flat">Session ${sessionNow().n}<span class="resets">${fresh || key === 's0' ? '' : '<button class="linkish" data-act="treset">Reset time</button>'}${reset}</span></p><h2>${esc(sessionNow().title || 'Untitled')}</h2></header>
+    $('#pmbody').innerHTML = `<header><p class="lbl flat">${sessionNow().label}<span class="resets">${fresh || key === 's0' ? '' : '<button class="linkish" data-act="treset">Reset time</button>'}${reset}</span></p><h2>${esc(sessionNow().title || 'Untitled')}</h2></header>
       ${key === 's0' ? '' : `<div class="trow"><b class="tclock" data-clock></b><button class="mini" data-act="tadd" data-d="${-step}">−${step} min</button><button class="mini" data-act="tadd" data-d="${step}">+${step} min</button>${goBtn(key, t, left, fresh)}</div>`}
       <div class="tiles">${list.map(([k, l, sub, i]) => `<button class="tile ${isOn(k, i) ? 'on' : ''}" data-act="screen" data-s="${k}" data-i="${i ?? ''}">${ART.icon(k)}<b>${l}</b><span>${esc(sub)}</span></button>`).join('')}</div>${box(extra(true))}`;
     Sync.pace(play.on ? 1000 : timerOf(key).end || s.screen !== 'dark' || PHONE.matches ? 2000 : 0);

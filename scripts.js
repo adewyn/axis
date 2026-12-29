@@ -110,7 +110,7 @@ window.AXIS.scripts = {
   {
    "id": "s0-22",
    "type": "dm",
-   "text": "They're deactivated at the end. Next they wake with the others in session 1."
+   "text": "They're deactivated at the end. Next they wake with the others in Session 0."
   }
  ],
  "s1": [
