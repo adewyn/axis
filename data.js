@@ -66,22 +66,25 @@ window.AXIS = {
       todo: 'Alignment, 2 Specializations, Perk, Quirk, and stat dots.',
     },
     {
-      id: 'kota', alias: ['Kota'], name: '[Name TBD]', initials: '?', player: 'Kota', robot: 'DIO-?',
+      id: 'kota', alias: ['Kota'], name: '[Name TBD]', initials: '?', player: 'Kota', robot: 'DIO-3', dio: 3,
       status: 'Backstory pending',
-      line: 'Miss Peregrine vibe',
+      line: 'Around 1900 · Miss Peregrine vibe',
       facts: [
-        ['Era', null], ['Old job', null], ['Died by', null], ['Alignment', null], ['Class', null],
+        ['Era', 'Late 1800s to early 1900s'], ['Old job', null], ['Died by', null], ['Alignment', null], ['Class', null],
       ],
       vibe: 'Miss Peregrine vibe. Vibe only: no time or bird powers for now.',
       past: [],
       threads: [],
       stats: {}, specs: [], perk: null, quirk: null,
       answers: [null, null, null, null, null],
-      dm: ["Claude's pitch, not picked yet: a 1940 Blitz headmistress of a children's home, killed in an air raid. Strict, proper, protective, always checking her pocket watch. Aims for the Calm."],
+      dm: [
+        'DIO-3 only holds if she died after 1885. Any earlier, and she swaps with Robert.',
+        "Claude's pitch, not picked yet: headmistress of a children's home around 1905, who died in a fire getting the children out. Strict, proper, protective, always checking her pocket watch. Aims for the Calm.",
+      ],
       todo: 'Her name and full backstory.',
     },
     {
-      id: 'kaela', alias: ['Kaela'], name: '[Name TBD]', initials: '?', player: 'Kaela', robot: 'DIO-?',
+      id: 'kaela', alias: ['Kaela'], name: '[Name TBD]', initials: '?', player: 'Kaela', robot: 'DIO-4', dio: 4,
       status: 'Stats pending',
       line: '1950s Hollywood · Movie star',
       facts: [
