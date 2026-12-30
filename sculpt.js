@@ -4,9 +4,9 @@
 window.AXIS_SCULPT = (() => {
   const SCENES = { Nebula: ['#5a3fd0', '#0e0a2c', '#ff6fc4', '#8fa4ff'], Ember: ['#c4501f', '#1d090c', '#ffb443', '#ff8a5c'], Ocean: ['#15809c', '#04161f', '#4ff0d8', '#6fd8ff'], Jungle: ['#3f8a3c', '#07170f', '#d8f06a', '#8fe88a'], Steel: ['#8093a8', '#141b24', '#dcecff', '#bcd4f0'], Rose: ['#b53a6c', '#1f0817', '#ffc79a', '#ff93bd'] };
   const LISTS = {
-    jaw: ['Balanced', 'Soft', 'Angular', 'Round'], hair: ['Bald', 'Buzzed', 'Short', 'Swept', 'Wavy', 'Bob', 'Long', 'Curly', 'Afro', 'Bun', 'Braids', 'Mohawk'], beard: ['None', 'Stubble', 'Mustache', 'Goatee', 'Beard'],
+    jaw: ['Balanced', 'Soft', 'Angular', 'Round'], hair: ['Bald', 'Buzzed', 'Short', 'Swept', 'Wavy', 'Bob', 'Long', 'Curly', 'Afro', 'Bun', 'Braids', 'Mohawk', 'Finger waves'], beard: ['None', 'Stubble', 'Mustache', 'Goatee', 'Beard'],
     head: ['Tall', 'Wide', 'Heart'], horns: ['None', 'Swept', 'Short', 'Tall', 'Ram'], cap: ['Round', 'Wide', 'Bell', 'Shaggy', 'Tall'], shape: ['Smooth', 'Sculpted', 'Cracked', 'Melting'], fins: ['None', 'Fanned', 'Small', 'Torn'],
-    wear: ['Traveler', 'Formal', 'Work jacket', 'Hoodie', 'Robes', 'Armor', 'Hemp tunic', 'Suspenders', 'Evening gown'], extra: ['None', 'Glasses', 'Visor', 'Earrings', 'Eye patch', 'Scar', 'Hat'], mood: ['Calm', 'Smile', 'Smirk', 'Stern'],
+    wear: ['Traveler', 'Formal', 'Work jacket', 'Hoodie', 'Robes', 'Armor', 'Hemp tunic', 'Suspenders', 'Evening gown', 'Fur coat'], extra: ['None', 'Glasses', 'Visor', 'Earrings', 'Eye patch', 'Scar', 'Hat'], mood: ['Calm', 'Smile', 'Smirk', 'Stern'],
   };
 
   const HEAD = `#version 300 es
@@ -48,7 +48,7 @@ vec3 lin(vec3 c) { return pow(c, vec3(2.2)); }
 struct Mat { vec3 c; float rough, spec, metal, sss; vec3 glow; };
 `;
 
-  // Shoulders, neck, and six outfits, shared by every race.
+  // Shoulders, neck, and the outfits, shared by every race.
   const BODY = `
 float neckD(vec3 p) { return cone(p, vec3(0, -.62, -.16), vec3(0, -1.95, -.36), NECK, NECK * 1.18); }
 float bust(vec3 p) {
@@ -106,6 +106,13 @@ vec2 wear(vec3 p) {
     vec3 q = vec3(abs(p.x), p.yz); float y = q.y + 2.62 - .3 * smoothstep(.35, uW + .1, q.x) + .5 * smoothstep(-.2, -.9, p.z), fur = .05 * noise(p * vec3(26., 9., 26.)) + .035 * noise(p * vec3(60., 20., 60.)) + .05 * noise(p * 5.);
     float st = length(vec2(max(b - .06, -.1), y * .62)) - .2 - fur; st = smax(st, -(q.x - .34 + .25 * (p.y + 2.6)) * step(-.3, p.z), .1); r = U(r, vec2(st * .72, 7.8));
     float yc = -1.98 + .95 * p.x * p.x, u = p.x * (1. + .5 * abs(p.x)), id = floor(u / .105 + .5); if (abs(p.x) < .6 && p.z > -.35) r = U(r, vec2(length(vec3((u - id * .105) * .82, p.y - yc, b - .04)) - .046, 16.));
+  } else if (uWear == 9) { // a velvet evening coat with a big fur collar, open over a beaded dress
+    r = vec2(b + .012, 1.); vec3 q = vec3(abs(p.x), p.yz); float n1 = min(-2.3 + .9 * q.x, -1.95); r = U(r, vec2(smax(b - .05 + f * .4, p.y - n1, .03), 4.5));
+    float w = .56 * clamp((p.y + 3.5) / 1.9, 0., 1.5), v = q.x - w, jk = b - .11 + f; jk = smax(jk, -max(v, -p.z - .3), .03); r = U(r, vec2(smax(jk, -hole, .05), 4.));
+    vec3 fq = p; fq.x += .25 * p.y * sign(p.x); float fur = .035 * noise(fq * vec3(34., 7., 34.)) + .035 * noise(fq * vec3(80., 15., 80.)) + .07 * noise(p * 4.);
+    float lap = length(vec2(max(b - .12, -.12), (v - .24) * .78)) - .23 - fur; lap = max(lap, -p.z - .35);
+    vec3 s = p - vec3(0, -1.6, -.3); s.y += s.z * .5; float a = atan(s.x, s.z), nk = length(vec2(length(s.xz) - NECK - .42, (s.y - .02) * .85)) - .2 - fur; nk = smax(nk, .34 - abs(a), .15);
+    r = U(r, vec2(smin(lap, nk, .22) * .7, 7.8));
   } else {
     r = vec2(smax(b - .04 + f * .4, -hole, .03), 5.); vec3 q = vec3(abs(p.x), p.yz);
     float pl = b - .11; pl = smax(pl, q.x - .78 * uW - .1 * (p.y + 2.4), .05); pl = smax(pl, p.y + 1.86 - .35 * q.x * q.x, .04); pl += .02 * smoothstep(.02, 0., abs(q.x - .02)) + .02 * smoothstep(.018, 0., abs(p.y + 2.5 + .25 * q.x)); r = U(r, vec2(pl, 6.));
@@ -158,10 +165,10 @@ vec3 backdrop(vec2 u) {
 vec3 shade(vec3 p, vec3 v, float m) {
   vec3 h = toHead(p), n0 = normal(p), n = m == 2. ? n0 : bumped(p, n0, m); Mat t = Mat(vec3(.5), .5, .04, 0., 0., vec3(0)); vec3 cl = lin(uCloth);
   if (m < 3.9 || (m > 8.5 && m < 9.5) || (m > 11.5 && m < 14.5)) { t = paint(h, p, n, m); if (abs(m - 1.) < .05) { float o = old(); t.c *= mix(vec3(1.), vec3(.42, .3, .28), o * creases(h)); t.c = mix(t.c, vec3(dot(t.c, vec3(.33))), .22 * o) * (1. - .13 * o * smoothstep(.55, .85, noise(h * 10.))); } }
-  else if (m < 4.3) t = Mat(cl * (.82 + .3 * noise(p * vec3(90., 40., 90.)) + .12 * fbm(p * 3.)), .78, .03, 0., 0., vec3(0)); else if (m < 4.8) t = Mat(cl * .62, .55, .04, 0., 0., vec3(0));
+  else if (m < 4.3) t = Mat(cl * (.82 + .3 * noise(p * vec3(90., 40., 90.)) + .12 * fbm(p * 3.)), .78, .03, 0., 0., vec3(0)); else if (m < 4.8 && uWear == 9) { vec3 b = cells(p.xy * 30.); t = Mat(vec3(.34, .24, .12) * (.35 + .9 * b.z) * smoothstep(.5, .3, b.x), .2 + .3 * b.z, .4, .7, 0., vec3(1., .8, .5) * .9 * step(.93, b.z) * smoothstep(.25, .05, b.x)); } else if (m < 4.8) t = Mat(cl * .62, .55, .04, 0., 0., vec3(0));
   else if (m < 5.5) { vec3 k = uWear == 0 ? mix(cl, vec3(.42, .3, .17), .55) : uWear == 1 ? mix(cl * .5, vec3(.32, .03, .05), .65) : uWear == 2 ? mix(cl * .5, vec3(.5, .33, .18), .6) : uWear == 4 ? cl * .3 : uWear == 6 ? mix(cl * .35, vec3(.2, .11, .05), .5) : uWear == 7 ? vec3(.11, .05, .022) : vec3(.035, .038, .045); t = Mat(k * (.8 + .35 * noise(p * vec3(90., 44., 90.))), .72, .035, 0., 0., vec3(0)); }
   else if (m < 6.5) { vec3 k = mix(cl * 1.2, vec3(.62, .66, .7), .5); float s = smoothstep(.5, .75, fbm(p * vec3(5., 3., 5.) + 2.)); t = Mat(k * (1. - .3 * s), .3 + .2 * s, .5, .92, 0., vec3(0)); }
-  else if (m < 7.3) t = Mat(vec3(.78, .76, .72), .7, .03, 0., .1, vec3(0)); else if (m > 7.75 && m < 7.9) t = Mat(vec3(.86, .83, .78) * (.6 + .5 * noise(p * vec3(34., 12., 34.))), .85, .03, 0., .35, vec3(0)); else if (m < 7.7) t = Mat(vec3(.55, .53, .49), .8, .03, 0., 0., vec3(0));
+  else if (m < 7.3) t = Mat(vec3(.78, .76, .72), .7, .03, 0., .1, vec3(0)); else if (m > 7.75 && m < 7.9) t = Mat((uWear == 9 ? mix(cl, vec3(.3, .17, .08), .5) * (.75 + .6 * noise((p + vec3(.25 * p.y * sign(p.x), 0., 0.)) * vec3(110., 13., 110.))) : vec3(.86, .83, .78)) * (.6 + .5 * noise(p * vec3(34., 12., 34.))), .85, .03, 0., .35, vec3(0)); else if (m < 7.7) t = Mat(vec3(.55, .53, .49), .8, .03, 0., 0., vec3(0));
   else if (m < 8.5) t = Mat(lin(sC) * .6, .15, .08, 0., 0., lin(sC) * 1.7);
   else if (m < 10.5) { float y = (h.y - BAND.x) / BAND.y; t = Mat(vec3(.01), .08, .6, .0, 0., mix(lin(sA), lin(sC), smoothstep(-1., 1., y + .3 * sin(h.x * 3.))) * (.35 + .5 * smoothstep(.06, 0., abs(abs(y) - .78)) + .25 * smoothstep(.0, 1., sin(h.y * 130.)))); }
   else if (m < 11.5) t = Mat(vec3(.018, .016, .02), .34, .05, 0., 0., vec3(0)); else if (m > 16.5) t = Mat(vec3(.2, .125, .07) * (.75 + .4 * noise(p * 50.) + .2 * fbm(p * 4.)), .85, .03, 0., .1, vec3(0)); else if (m > 15.5) t = Mat(vec3(.85, .8, .74), .16, .09, 0., .3, vec3(.03)); else t = Mat(vec3(.95, .62, .2), .22, .9, 1., 0., vec3(0));

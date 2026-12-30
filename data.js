@@ -68,19 +68,18 @@ window.AXIS = {
     {
       id: 'kota', alias: ['Kota'], name: '[Name TBD]', initials: '?', player: 'Kota', robot: 'DIO-3', dio: 3,
       status: 'Backstory pending',
-      line: 'Around 1900 · Miss Peregrine vibe',
+      line: '1920s · Miss Peregrine vibe',
       facts: [
-        ['Era', 'Late 1800s to early 1900s'], ['Old job', null], ['Died by', null], ['Alignment', null], ['Class', null],
+        ['Era', '1920s'], ['Old job', null], ['Died by', null], ['Alignment', null], ['Class', null],
       ],
+      self: { gender: 'Woman', skin: '#f0c9a8', jaw: 'Soft', eyes: '#4a2c17', hair: 'Finger waves', hairc: '#17130f', mark: 'Full glam', mood: 'Stern', build: 'Slim', wear: 'Fur coat', wearc: '#7a6248', scene: 'Ocean' },
+      looks: "From Kota's two pictures: short dark finger waves, dark lips, and a cool, sharp look. A long velvet coat with a huge fur collar and cuffs, over a beaded, fringed dress, with T-strap heels. By day, a cloche hat, a high-collared fitted dress with a banded skirt, and fur at the hem.",
       vibe: 'Miss Peregrine vibe. Vibe only: no time or bird powers for now.',
       past: [],
       threads: [],
       stats: {}, specs: [], perk: null, quirk: null,
       answers: [null, null, null, null, null],
-      dm: [
-        'DIO-3 only holds if she died after 1885. Any earlier, and she swaps with Robert.',
-        "Claude's pitch, not picked yet: headmistress of a children's home around 1905, who died in a fire getting the children out. Strict, proper, protective, always checking her pocket watch. Aims for the Calm.",
-      ],
+      dm: [],
       todo: 'Her name and full backstory.',
     },
     {
