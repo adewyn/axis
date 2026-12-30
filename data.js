@@ -93,7 +93,7 @@ window.AXIS = {
         ['Alignment', null],
         ['Class', null],
       ],
-      self: { gender: 'Woman', skin: '#f0c9a8', jaw: 'Soft', eyes: '#3f7fc4', hair: 'Wavy', hairc: '#efe0b4', mark: 'Full glam', mood: 'Smile', extra: 'Earrings', build: 'Slim', wear: 'Evening gown', wearc: '#8f3b34', scene: 'Rose' },
+      self: { gender: 'Woman', skin: '#f0c9a8', jaw: 'Soft', eyes: '#3f7fc4', hair: 'Set curls', hairc: '#efe0b4', mark: 'Full glam', mood: 'Calm', extra: 'Earrings', build: 'Slim', wear: 'Evening gown', wearc: '#8f3b34', scene: 'Rose' },
       personality: 'Deeply narcissistic. Charming and sweet at first, with a dark side that takes over her body: demon mode.',
       past: [
         "She won't think about her death long enough to know if it was suicide. When the memories surface, she chases them away.",

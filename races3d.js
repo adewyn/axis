@@ -7,7 +7,7 @@ window.AXIS_RACES3D = {
 #define SNUB 0.
 #define AGEF vec4(.335, .02, .285, -.54)
 #define RISE .2
-#define NECK (uJaw == 2 ? .42 : uJaw == 1 ? .3 : .35)
+#define NECK ((uJaw == 2 ? .42 : uJaw == 1 ? .3 : .35) + .05 * uMan)
 #define BLEND .2
 #define KEY vec3(-.45, .55, .85)
 #define STEP .8
@@ -17,29 +17,35 @@ window.AXIS_RACES3D = {
 #define BAND vec4(.04, .22, .97, 1.08)
 `,
     code: `
-const vec3 EB = vec3(.335, .02, .535); const float ER = .285;
-float lift(float x) { float s = abs(x) / .2; s = min(s * s, 1.7); return uMood == 1 ? s * .075 : uMood == 2 ? smoothstep(-.12, .2, x) * .075 : uMood == 3 ? -s * .028 : s * .02; }
+// Men get a squarer jaw, a stronger brow and nose, and calmer eyes.
+#define EB vec3(.335, .02, .535 + .036 * uMan)
+#define ER (.285 - .042 * uMan)
+float lift(float x) { float s = abs(x) / .2; s = min(s * s, 1.7); return uMood == 1 ? s * (.075 - .022 * uMan) : uMood == 2 ? smoothstep(-.12, .2, x) * .075 : uMood == 3 ? -s * .028 : s * .02; }
 float scalp(vec3 p) { return smin(ell(p - vec3(0, .32, -.13), vec3(.86, .9, .98)), ell(p - vec3(0, -.24, .08), vec3(.7, .7, .7)), .35); }
 // How far the upper and lower lids open, in radians.
-vec2 lids() { float o = uMood == 3 ? .36 : uMood == 1 ? .56 : uMood == 2 ? .48 : .54, l = uMood == 1 ? .22 : uMood == 3 ? .3 : .36; if (uJaw == 1) o += .05; return vec2(mix(o, -.26, uShut), l); }
+vec2 lids() { float o = uMood == 3 ? .36 : uMood == 1 ? .56 : uMood == 2 ? .48 : .54, l = uMood == 1 ? .22 : uMood == 3 ? .3 : .36; if (uJaw == 1) o += .05; if (uMark == 2) o -= .1; o -= .1 * uMan; l -= .07 * uMan; return vec2(mix(o, -.26, uShut), l); }
 vec3 eyeAt(vec3 p) { vec3 e = vec3(abs(p.x), p.yz) - EB; e.xy = rot(uJaw == 1 ? -.14 : -.08) * e.xy; return e; }
 float skinD(vec3 p) {
   vec3 q = vec3(sqrt(p.x * p.x + .0006), p.yz); float jw = uJaw == 1 ? .9 : uJaw == 2 ? 1.1 : uJaw == 3 ? 1.1 : 1., ch = uJaw == 1 ? .2 : uJaw == 2 ? .31 : .26;
-  float d = ell(p - vec3(0, .32, -.13), vec3(.86, .9, .98));
+  float d = ell(p - vec3(0, .32, -.13), vec3(.86, .9, .98)), M = uMan;
   d = smin(d, ell(p - vec3(0, -.24, .13), vec3(.71 * jw, .74, .67)), .36);
   d = smin(d, ell(p - vec3(0, uJaw == 3 ? -.78 : uJaw == 2 ? -.86 : -.83, .44), vec3(ch, .14, .2)), .34);
   d = smin(d, length(q - vec3(.41 * mix(1., jw, .5), -.24 + (uMood == 1 ? .03 : 0.), .5)) - (uJaw == 3 ? .26 : uMood == 1 ? .22 : .19), .4);
   if (uJaw == 2) d = smin(d, length(q - vec3(.5, -.56, .1)) - .13, .3);
+  if (M > 0.) { // one clean jaw: straight sides, a corner under the ear, and a square chin
+    float y = p.y, w = mix(.72, .645, smoothstep(.1, -.5, y)) * mix(1., jw, .5); w = mix(w, ch + .1, smoothstep(-.42, -1.02, y)); float zf = .8 - .07 * smoothstep(-.4, -.66, y) + .03 * smoothstep(-.7, -.84, y), zb = -.5 + .75 * smoothstep(-.3, -1., y), dz = (zf - zb) * .5; vec2 u = vec2(q.x / w, abs(p.z - (zf + zb) * .5) / dz);
+    float j = (pow(pow(u.x, 2.5) + pow(u.y, 2.5), .4) - 1.) * w * .8; j = smax(j, -.99 - y, .2); j = smax(j, y - .25, .3); float m = smin(ell(p - vec3(0, .32, -.13), vec3(.86, .9, .98)), j, .3);
+    m = smin(m, ell(q - vec3(.5, -.15, .5), vec3(.16, .08, .13)), .3); m = smin(m, ell(p - vec3(0, -.86, .58), vec3(.17, .1, .14)), .16); d = mix(d, m, M); d = smin(d, cone(q, vec3(.12, .27, .8), vec3(.5, .24, .6), .06 * M, .05 * M), .16); }
   d = smin(d, cone(q, vec3(.1, .33, .74), vec3(.48, .35, .58), .07, .06), .24);
   d = smax(d, -ell(q - vec3(.335, .03, .98), vec3(.31, .25, .2)), .2);
   // eyelids: two thin shells that follow the eyeball
   vec3 e = eyeAt(p); vec2 o = lids(); float le = length(e), lid = abs(le - ER - .014) - .016, up = dot(e, vec3(0., cos(o.x), -sin(o.x))), lo = dot(e, vec3(0., -cos(o.y), -sin(o.y)));
   d = smin(d, max(lid, -max(up, lo)), .06);
   // a small, soft nose
-  float ns = uJaw == 1 ? .85 : uJaw == 2 ? 1.12 : 1., n = cone(p, vec3(0, .1, .78), vec3(0, -.18, .955), .05, .07 * ns); n = smin(n, ell(p - vec3(0, -.2, .975), vec3(.088, .078, .085) * ns), .09); n = smin(n, ell(q - vec3(.078 * ns, -.225, .9), vec3(.056, .048, .075)), .07);
+  float ns = (uJaw == 1 ? .85 : uJaw == 2 ? 1.12 : 1.) + .12 * M, n = cone(p, vec3(0, .1, .78), vec3(0, -.18, .955), .05 + .025 * M, .07 * ns); n = mix(n, cone(p, vec3(0, .16, .8), vec3(0, -.17, .97), .066, .075), .6 * M); n = smin(n, ell(p - vec3(0, -.2, .975), vec3(.088, .078, .085) * ns), .09); n = smin(n, ell(q - vec3(.078 * ns, -.225, .9), vec3(.056, .048, .075)), .07);
   n = smax(n, -ell(q - vec3(.042 * ns, -.283, .945), vec3(.026, .022, .04)), .03); d = smin(d, n, .13);
   // mouth
-  vec3 m = p; m.y -= lift(p.x); float w = uMood == 1 ? 1.22 : uMood == 2 ? 1.08 : 1., full = uJaw == 1 ? 1.25 : 1., z = .8 - .85 * p.x * p.x; float ul = ell(m - vec3(0, -.505, z - .02), vec3(.155 * w, .034 * full, .06)), ll = ell(m - vec3(0, -.572, z - .025), vec3(.12 * w, .042 * full, .062)); ul = smax(ul, -(length(m.xy - vec2(0, -.445)) - .028), .04);
+  vec3 m = p; m.y -= lift(p.x); float w = (uMood == 1 ? 1.22 : uMood == 2 ? 1.08 : 1.) + .1 * M, full = (uJaw == 1 ? 1.25 : 1.) - .06 * M, z = .8 - .85 * p.x * p.x; float ul = ell(m - vec3(0, -.505, z - .02), vec3(.155 * w, .034 * full, .06)), ll = ell(m - vec3(0, -.572, z - .025), vec3(.12 * w, .042 * full, .062)); ul = smax(ul, -(length(m.xy - vec2(0, -.445)) - .028), .04);
   d = smin(d, smin(ul, ll, .02), .06); d = smax(d, -box(m - vec3(0, -.535, z + .03), vec3(.165 * w, .002, .05), .006), .022);
   // ears
   vec3 a = q - vec3(.85, -.04, -.1); a.xz = rot(-.42) * a.xz; float ear = ell(a, vec3(.06, .2, .13)); ear = smax(ear, -ell(a - vec3(.055, .02, .015), vec3(.045, .13, .075)), .035); return smin(d, ear, .06);
@@ -72,6 +78,12 @@ float hairD(vec3 p) {
     float hw = .6 * sqrt(clamp((.8 - p.y) / .75, 0., 1.)) + .035 * sin(p.y * 13. + 1.), xo2 = p.x - .1 * smoothstep(.2, .8, p.y), c2 = max((abs(xo2) - hw) * .75, .02 - p.z); c2 = max(c2, (p.y - .66 + .3 * smoothstep(.25, -.62, p.x) + .025 * sin(p.x * 14.)) * .7); d = smax(d, -c2, .07);
     d = smax(d, -.5 - p.y, .1); float cb = 9.; for (int i = 0; i < 9; i++) { float t = float(i) / 8., an = mix(.98, 3.14, t), lo = mod(float(i), 2.); vec3 c3 = vec3((.85 + .05 * lo) * sin(an), -.24 - .24 * lo, .88 * cos(an) - .1), g = q - c3; g.xz = rot(an) * g.xz; float rr = length(g.xy), sp = atan(g.y, g.x) + 26. * rr; cb = smin(cb, ell(g, vec3(.2, .18, .16)) - .022 * sin(sp) * smoothstep(.02, .07, rr), .05); }
     return smin(d, cb, .07) * .68; }
+  if (uHairS == 13) { // 1950s set curls: swept up off the forehead from a side part, with big soft curls all around
+    float x0 = .36, side = p.x < x0 ? -1. : 1., up = smoothstep(.3, .85, p.y); vec3 e = vec3(p.x - x0 * smoothstep(-.1, .6, p.y), p.yz);
+    k = lock(atan(p.z + .35, abs(e.x) + .1) * 2.6 + .55 * sin(p.y * 4.2 + side), p.y * .6 + side); float T3 = .17 + .055 * k.x + .012 * k.z + .15 * smoothstep(.0, .75, p.z) * up * smoothstep(.0, .3, abs(e.x)) - .09 * smoothstep(.09, 0., abs(e.x)) * step(.3, p.y) * smoothstep(-.5, .1, p.z); d = grown(s, T3, L * .72 + .02);
+    d = smin(d, ell(p - vec3(-.42, .72, .66), vec3(.34, .15, .2)) - .03 * k.x, .16); float hw = .66 * sqrt(clamp((1. - p.y) / .9, 0., 1.)) + .03 * sin(p.y * 8. + side), c3 = max((abs(p.x - .04) - hw) * .75, .02 - p.z); c3 = max(c3, (p.y - .6 + .14 * smoothstep(-.2, -.66, p.x) + .14 * smoothstep(.4, .7, p.x)) * .8); d = smax(d, -c3, .12); d = smax(d, -.3 - p.y, .15);
+    float cb = 9.; for (int i = 0; i < 15; i++) { float row = float(i / 5), t = (float(i % 5) + .5 * mod(row, 2.)) / 4.5, an = mix(.98, 3.14, t); vec3 c = vec3((.93 + .05 * row - .03 * row * row) * sin(an), .22 - .33 * row, .95 * cos(an) - .13), g = q - c; g.xz = rot(an) * g.xz; g.xy = rot(.5 * side + .4 * row) * g.xy; float rr = length(g.xy * vec2(1., 1.15)), sp = atan(g.y, g.x) + 15. * rr; cb = smin(cb, ell(g, vec3(.27, .235, .2)) - .034 * sin(sp) * smoothstep(.02, .12, rr) - .008 * sin(sp * 5.), .07); }
+    return smin(d, cb, .1) * .62; }
   // Long styles: it falls from a part, opens around the face, and hangs behind the shoulders or down to a clean end.
   float px = uHairS == 4 ? .3 : uHairS == 6 ? .05 : 0., len = uHairS == 5 ? -.74 : uHairS == 4 ? -1.02 : -2.5, az = atan(p.x, p.z + .2), wv = uHairS == 4 ? sin(p.y * 6.2 + az * 1.5 + 1.) : 0.;
   k = lock(atan(p.z + .2, abs(p.x - px * smoothstep(-.2, .8, p.y)) + .12) * 3.4 + wv * .12, p.y * .5); float T = .13 + .05 * k.x + .012 * k.z - .05 * smoothstep(.06, 0., abs(p.x - px)) * step(0., p.y) * smoothstep(-.3, .1, p.z); if (uHairS == 4) T += .03 + .03 * wv * smoothstep(.7, .1, p.y); d = s - T;
@@ -80,10 +92,10 @@ float hairD(vec3 p) {
   float tb = length(vec2(p.x, (p.z + .18) * .97)) - R, cu = abs(tb) - .1 - .045 * k.x - .012 * k.z; cu = smax(cu, p.y - .3, .1); cu = smax(cu, len + .12 * (k.y - .5) - p.y, .14); cu = smax(cu, -cut, .08); if (uHairS == 6) cu = smax(cu, -ell(p - vec3(0, -2.2, 1.2), vec3(.66, 1.6, 1.3)), .15);
   return smin(d, cu, .1) * .72;
 }
-float beardMask(vec3 p) { vec3 q = vec3(abs(p.x), p.yz); float m = 0.; float must = smoothstep(.045, -.02, ell(q - vec3(.1, -.385 - .16 * q.x, .82), vec3(.17, .05, .18))), chin = smoothstep(.06, -.05, ell(p - vec3(0, -.8, .6), vec3(.25, .22, .4))), full = smoothstep(-.14, -.42, p.y + .3 * smoothstep(.74, .28, q.x)) * smoothstep(-.3, .1, p.z), lips = smoothstep(.17, .22, length((p.xy - vec2(0, -.54 + lift(p.x))) * vec2(1., 2.6))); if (uBeard == 1 || uBeard == 4) m = max(full, must); if (uBeard == 2) m = must; if (uBeard == 3) m = max(max(must, chin), smoothstep(.05, .01, abs(q.x - .22 + .08 * smoothstep(-.6, -.9, p.y)) - .04) * smoothstep(-.4, -.48, p.y) * smoothstep(-.98, -.85, p.y) * step(.4, p.z)); return m * lips; }
-float beardD(vec3 p, float skin) { if (uBeard < 2) return 9.; float b = beardMask(p); vec3 s = uBeard == 2 || (p.y > -.47 && abs(p.x) < .3) ? lock(p.x * 7., p.y) : lock(p.x * 4.5 + p.z * 1.5, p.y * 1.5); float th = uBeard == 4 ? .05 + .06 * smoothstep(-.2, -.5, p.y) + .15 * smoothstep(-.5, -1., p.y) * smoothstep(-.2, .5, p.z) : .06 + .06 * smoothstep(-.6, -1., p.y); return skin - (b - .1) * th * (.94 + .1 * s.x + .04 * s.z); }
-vec2 parts(vec3 p, vec3 w) { vec3 q = vec3(abs(p.x), p.yz); vec2 r = vec2(length(q - EB) - ER, 2.); if (length(p - vec3(0, .3, -.1)) < 2.4 || uHairS == 6 || uHairS == 10) { float hd = hairD(p); if (uExtra == 6) hd = max(hd, p.y - .55 - .08 * p.z); r = U(r, vec2(hd, 3.)); } if (uBeard > 1 && p.y < -.2 && p.z > -.4 && length(p) < 1.6) r = U(r, vec2(beardD(p, skinD(p)) * .6, 3.2)); return r; }
-float brow(vec3 p) { vec3 q = vec3(abs(p.x), p.yz); float t = (q.x - .13) / .43, u = clamp(t, 0., 1.), y = .4 + .07 * sin(u * 2.3) - .03 * u + (uMood == 3 ? -.1 * (1. - u) + .01 : uMood == 1 ? .025 : uMood == 2 && p.x > 0. ? .06 : 0.), th = (uJaw == 1 ? .034 : uJaw == 2 ? .06 : .048) * mix(1.1, .4, u * u); return smoothstep(th, th * .7, abs(q.y - y)) * smoothstep(-.05, .03, t) * smoothstep(1.03, .93, t) * step(.3, p.z); }
+float beardMask(vec3 p) { vec3 q = vec3(abs(p.x), p.yz); float m = 0.; float must = smoothstep(.045, -.02, ell(q - vec3(.1, -.385 - .16 * q.x, .82), vec3(.17, .05, .18))), chin = smoothstep(.06, -.05, ell(p - vec3(0, -.8, .6), vec3(.25, .22, .4))), full = smoothstep(-.14, -.42, p.y + .3 * smoothstep(.74, .28, q.x)) * smoothstep(-.3, .1, p.z), lips = uBeard == 4 ? smoothstep(.12, .165, length((p.xy - vec2(0, -.575 + lift(p.x))) * vec2(.78, 3.1))) : smoothstep(.17, .22, length((p.xy - vec2(0, -.54 + lift(p.x))) * vec2(1., 2.6))); if (uBeard == 1 || uBeard == 4) m = max(full, must); if (uBeard == 2) m = must; if (uBeard == 3) m = max(max(must, chin), smoothstep(.05, .01, abs(q.x - .22 + .08 * smoothstep(-.6, -.9, p.y)) - .04) * smoothstep(-.4, -.48, p.y) * smoothstep(-.98, -.85, p.y) * step(.4, p.z)); return m * lips; }
+float beardD(vec3 p, float skin) { if (uBeard < 2) return 9.; float b = beardMask(p); vec3 s = uBeard == 2 || (p.y > -.47 && abs(p.x) < .3) ? lock(p.x * 7., p.y) : lock(p.x * 4.5 + p.z * 1.5, p.y * 1.5); float th = uBeard == 4 ? .045 + .05 * smoothstep(.34, .1, abs(p.x)) * smoothstep(-.52, -.42, p.y) + .05 * smoothstep(-.2, -.6, p.y) + .13 * smoothstep(-.6, -1., p.y) * smoothstep(-.1, .5, p.z) : .06 + .06 * smoothstep(-.6, -1., p.y); float fz = noise(vec3((p.x * 5. + p.z * 2.) * 9., p.y * 5., 2.)); float bd = skin - (b - .1) * th * (.9 + .1 * s.x + .05 * s.z + .13 * fz); return uBeard == 4 ? smax(bd, ell(p - vec3(0, -.36, .2), vec3(.86, .84, .92)), .12) : bd; }
+vec2 parts(vec3 p, vec3 w) { vec3 q = vec3(abs(p.x), p.yz); vec2 r = vec2(length(q - EB) - ER, 2.); if (length(p - vec3(0, .3, -.1)) < 2.4 || uHairS == 6 || uHairS == 10) { float hd = hairD(p); if (uExtra == 6) hd = max(hd, p.y - .55 - .08 * p.z); r = U(r, vec2(hd, 3.)); } if (uBeard > 1 && p.y < -.2 && p.z > -.4 && length(p) < 1.6) r = U(r, vec2(beardD(p, skinD(p)) * .48, 3.2)); return r; }
+float brow(vec3 p) { vec3 q = vec3(abs(p.x), p.yz); float t = (q.x - .13) / .43, u = clamp(t, 0., 1.), y = .4 - .075 * uMan + (.07 - .03 * uMan) * sin(u * 2.3) - .03 * u + (uMood == 3 ? -.1 * (1. - u) + .01 : uMood == 1 ? .025 : uMood == 2 && p.x > 0. ? .06 : 0.), th = (uJaw == 1 ? .034 : uJaw == 2 ? .06 : .048) * (1. + .12 * uMan) * mix(1.1, .4, u * u); return smoothstep(th, th * .7, abs(q.y - y)) * smoothstep(-.05, .03, t) * smoothstep(1.03, .93, t) * step(.3, p.z); }
 float relief(vec3 h, vec3 p, float m) {
   if (m > 2.9 && m < 3.9) return uHairS == 8 && m < 3.1 ? .02 * noise(h * 34.) : m > 3.1 ? .008 * noise(vec3((h.x * 5. + h.z * 2.) * 14., h.y * 4., 1.)) : 0.;
   if (m > 1.5) return 0.; vec3 q = vec3(abs(h.x), h.yz); float b = .0012 * noise(h * 60.), a = uAge, f = smoothstep(.3, .6, h.z);
@@ -102,8 +114,8 @@ Mat paint(vec3 h, vec3 p, vec3 n, float m) {
     return Mat(k, .07, .05, 0., .1, i1 * .1 * step(a, ir) * step(.07, a) + vec3(1.) * smoothstep(.085, .06, hi) + vec3(.35) * smoothstep(.05, .03, lo)); }
   if (m > 2.9 && m < 3.9) { vec3 c = lin(uHair); float s = noise(vec3((atan(h.x, h.z + .2) + h.y * .3) * 16., h.y * 2., h.z * 2.)), y = smoothstep(-1.2, 1.2, h.y); c = c * (.72 + .3 * s + .25 * y) + .006; return Mat(c, .5, .05, 0., .35, vec3(0)); }
   float r1 = smoothstep(.4, .0, length(q - vec3(.45, -.22, .62))), r2 = smoothstep(.2, 0., length(h - vec3(0, -.22, 1.0))), r3 = smoothstep(.25, 0., length(q - vec3(.88, .0, -.1))); vec3 red = sk * vec3(1.2, .68, .62), c = mix(sk, red, clamp(.45 * r1 + .4 * r2 + .55 * r3, 0., .8)); c *= .96 + .08 * fbm(h * 5.);
-  float w = uMood == 1 ? 1.22 : uMood == 2 ? 1.08 : 1., full = uJaw == 1 ? 1.25 : 1.; vec2 l = vec2(h.x / w, h.y - lift(h.x)); float ly = l.y + .538, lp = smoothstep(.008, -.008, max(abs(ly) - (ly > 0. ? .052 - .018 * smoothstep(.035, 0., abs(l.x)) : .056) * full * sqrt(max(0., 1. - l.x * l.x / .029)) + .2 * step(.028, l.x * l.x), h.z < .4 ? 1. : -1.)); vec3 lc = mix(sk, sk * vec3(1., .5, .48), uJaw == 1 ? .8 : .5); if (uMark > 0) lc = vec3(.45, .012, .03); c = mix(c, lc, lp * .95); if (uMark == 2) c = mix(c, red, r1 * .5); c *= 1. - .7 * smoothstep(.014, .003, abs(ly - .002)) * smoothstep(.2, .17, abs(l.x)) * step(.4, h.z);
-  vec3 hc = lin(uHair) * .5; c = mix(c, hc, brow(h) * .96);
+  float w = (uMood == 1 ? 1.22 : uMood == 2 ? 1.08 : 1.) + .1 * uMan, full = (uJaw == 1 ? 1.25 : 1.) - .06 * uMan; vec2 l = vec2(h.x / w, h.y - lift(h.x)); float ly = l.y + .538, lp = smoothstep(.008, -.008, max(abs(ly) - (ly > 0. ? .052 - .018 * smoothstep(.035, 0., abs(l.x)) : .056) * full * sqrt(max(0., 1. - l.x * l.x / .029)) + .2 * step(.028, l.x * l.x), h.z < .4 ? 1. : -1.)); vec3 lc = mix(sk, sk * vec3(1., .5, .48), uJaw == 1 ? .8 : .5 + .15 * uMan); if (uMark > 0) lc = vec3(.45, .012, .03); c = mix(c, lc, lp * .95); if (uMark == 2) c = mix(c, red, r1 * .5); c *= 1. - .7 * smoothstep(.014, .003, abs(ly - .002)) * smoothstep(.2, .17, abs(l.x)) * step(.4, h.z);
+  vec3 hc = lin(uHair) * .5; if (uMark == 2) hc = min(hc, vec3(.13, .06, .03)); c = mix(c, hc, brow(h) * .96);
   // lash line, eyeshadow, and a little warmth on the lids
   vec3 e = eyeAt(h); vec2 o = lids(); float le = length(e), up = dot(e, vec3(0., cos(o.x), -sin(o.x))), near = smoothstep(ER + .06, ER + .035, le) * step(0., e.z + .04), fem = uJaw == 1 || uMark == 2 ? 1. : 0.; c = mix(c, c * vec3(.86, .68, .64), near * .4); if (uMark == 2) c = mix(c, vec3(.16, .05, .06), near * step(.0, up) * .5); c = mix(c, vec3(.014, .01, .01), near * smoothstep(mix(.03, .05, fem), .008, abs(up - .004)));
   if (fem > .5) { float x = e.x - .2, f = abs(e.y - .1 - .62 * x) - .022 * smoothstep(.13, .0, x); c = mix(c, vec3(.014, .01, .01), smoothstep(.006, -.004, f) * smoothstep(-.02, .02, x) * smoothstep(.13, .11, x) * step(.3, h.z) * (uMark == 2 ? 1. : .85)); }

@@ -4,7 +4,7 @@
 window.AXIS_SCULPT = (() => {
   const SCENES = { Nebula: ['#5a3fd0', '#0e0a2c', '#ff6fc4', '#8fa4ff'], Ember: ['#c4501f', '#1d090c', '#ffb443', '#ff8a5c'], Ocean: ['#15809c', '#04161f', '#4ff0d8', '#6fd8ff'], Jungle: ['#3f8a3c', '#07170f', '#d8f06a', '#8fe88a'], Steel: ['#8093a8', '#141b24', '#dcecff', '#bcd4f0'], Rose: ['#b53a6c', '#1f0817', '#ffc79a', '#ff93bd'] };
   const LISTS = {
-    jaw: ['Balanced', 'Soft', 'Angular', 'Round'], hair: ['Bald', 'Buzzed', 'Short', 'Swept', 'Wavy', 'Bob', 'Long', 'Curly', 'Afro', 'Bun', 'Braids', 'Mohawk', 'Finger waves'], beard: ['None', 'Stubble', 'Mustache', 'Goatee', 'Beard'],
+    jaw: ['Balanced', 'Soft', 'Angular', 'Round'], hair: ['Bald', 'Buzzed', 'Short', 'Swept', 'Wavy', 'Bob', 'Long', 'Curly', 'Afro', 'Bun', 'Braids', 'Mohawk', 'Finger waves', 'Set curls'], beard: ['None', 'Stubble', 'Mustache', 'Goatee', 'Beard'],
     head: ['Tall', 'Wide', 'Heart'], horns: ['None', 'Swept', 'Short', 'Tall', 'Ram'], cap: ['Round', 'Wide', 'Bell', 'Shaggy', 'Tall'], shape: ['Smooth', 'Sculpted', 'Cracked', 'Melting'], fins: ['None', 'Fanned', 'Small', 'Torn'],
     wear: ['Traveler', 'Formal', 'Work jacket', 'Hoodie', 'Robes', 'Armor', 'Hemp tunic', 'Suspenders', 'Evening gown', 'Fur coat'], extra: ['None', 'Glasses', 'Visor', 'Earrings', 'Eye patch', 'Scar', 'Hat'], mood: ['Calm', 'Smile', 'Smirk', 'Stern'],
   };
@@ -13,7 +13,7 @@ window.AXIS_SCULPT = (() => {
 precision highp float; precision highp int;
 out vec4 O;
 uniform vec2 uRes; uniform vec4 uCam;                 // camera: centre y, height shown, head turn, head tilt
-uniform float uYoung, uAge, uShut, uW;                        // age 0-1, eyes shut 0-1, shoulder width
+uniform float uMan, uYoung, uAge, uShut, uW;                        // age 0-1, eyes shut 0-1, shoulder width
 uniform int uJaw, uHairS, uBeard, uMark, uForm, uMood, uWear, uExtra;
 uniform vec3 uSkin, uHair, uEye, uCloth, uCap, sA, sB, sC, sD;
 const float PI = 3.14159265;
@@ -40,7 +40,7 @@ vec3 cells(vec2 x) { vec2 n = floor(x), f = fract(x), mr; float md = 8., id = 0.
   float bd = 8.; for (int j = -2; j <= 2; j++) for (int i = -2; i <= 2; i++) { vec2 g = vec2(i, j); vec3 k = vec3(n + g, 3.1); vec2 r = g + .5 + .36 * vec2(hash(k) - .5, hash(k + 9.7) - .5) * 2. - f; if (dot(mr - r, mr - r) > 1e-4) bd = min(bd, dot(.5 * (mr + r), normalize(r - mr))); } return vec3(sqrt(md), bd, id); }
 vec3 turned(vec3 p) { vec3 v = p - vec3(0, -1., -.2); v.xz = rot(uCam.z) * v.xz; v.yz = rot(uCam.w) * v.yz; return v + vec3(0, -1., -.2); }
 // The young have bigger eyes, a shorter face, and a small body. The old have uYoung = 0 and get creases instead.
-vec3 toHead(vec3 p) { vec3 h = turned(p); if (uYoung > 0.) { h.y = h.y < 0. ? h.y * (1. + .16 * uYoung) : h.y; h.z = h.z > .2 ? .2 + (h.z - .2) * (1. + SNUB * uYoung) : h.z; vec3 e = vec3(h.x < 0. ? -EYE.x : EYE.x, EYE.yz), d = h - e; h = e + d * (1. - .32 * uYoung * exp(-dot(d, d) / (EYER * EYER * 3.4))); } return h; }
+vec3 toHead(vec3 p) { vec3 h = turned(p); h.x *= 1. + .075 * uMan; if (uYoung > 0.) { h.y = h.y < 0. ? h.y * (1. + .16 * uYoung) : h.y; h.z = h.z > .2 ? .2 + (h.z - .2) * (1. + SNUB * uYoung) : h.z; vec3 e = vec3(h.x < 0. ? -EYE.x : EYE.x, EYE.yz), d = h - e; h = e + d * (1. - .32 * uYoung * exp(-dot(d, d) / (EYER * EYER * 3.4))); } return h; }
 float small() { return mix(1., .72, uYoung); }
 vec3 toBody(vec3 p) { vec3 c = vec3(0, -1.3, -.2); return (p - c) / small() + c; }
 vec3 lookDir(vec3 e) { vec3 c = turned(vec3(0, uCam.x + .3, 9.)), d = normalize(c - e); float a = clamp(atan(d.x, d.z), -.8, .8); return vec3(sin(a) * length(d.xz), d.y, cos(a) * length(d.xz)); }
@@ -219,7 +219,7 @@ void main() {
     if (dead || !window.AXIS_RACES3D || !window.AXIS_RACES3D[l.race]) return false; if (!gl) start(); if (dead) return false; const g = program(l.race); if (!g) return false;
     const W = Math.round(size * 1.5), H = Math.round(W * 1.25), idx = (k, v) => Math.max(0, LISTS[k].indexOf(v)), r = window.AXIS_RACES3D[l.race], sc = SCENES[l.scene] || SCENES.Nebula; if (cv.width < W || cv.height < H) { cv.width = Math.max(W, cv.width); cv.height = Math.max(H, cv.height); }
     gl.viewport(0, 0, W, H); gl.useProgram(g.p); const f = (n, ...v) => gl['uniform' + v.length + 'f'](g.u(n), ...v), i = (n, v) => gl.uniform1i(g.u(n), v), col = (n, h) => f(n, ...rgb(h));
-    const cam = r.cam(l), fr = FRAME[pose.frame] || FRAME.all, young = { Child: 1, Teen: .42 }[l.stage] || 0; f('uRes', W, H); f('uCam', cam[0] + fr[0] + young * (pose.frame ? .06 : .16), cam[1] * fr[1], cam[2] + (pose.turn || 0), cam[3] + (pose.tilt || 0)); f('uAge', Math.max(0, (l.age - 25) / 75)); f('uShut', pose.shut || 0); f('uYoung', young); f('uW', { Slim: .98, Average: 1.12, Broad: 1.38, Heavy: 1.42 }[l.build] || 1.12);
+    const cam = r.cam(l), fr = FRAME[pose.frame] || FRAME.all, young = { Child: 1, Teen: .42 }[l.stage] || 0; f('uRes', W, H); f('uCam', cam[0] + fr[0] + young * (pose.frame ? .06 : .16), cam[1] * fr[1], cam[2] + (pose.turn || 0), cam[3] + (pose.tilt || 0)); f('uAge', Math.max(0, (l.age - 25) / 75)); f('uShut', pose.shut || 0); f('uMan', l.race === 'Human' && l.gender === 'Man' ? 1 - young : 0); f('uYoung', young); f('uW', { Slim: .98, Average: 1.12, Broad: 1.38, Heavy: 1.42 }[l.build] || 1.12);
     i('uJaw', idx('jaw', l.jaw)); i('uHairS', idx('hair', l.hair)); i('uBeard', idx('beard', l.beard)); i('uMark', Math.max(0, (r.marks || []).indexOf(l.mark))); i('uForm', r.form ? idx(r.form, l[r.form]) : 0); i('uMood', idx('mood', l.mood)); i('uWear', idx('wear', l.wear)); i('uExtra', idx('extra', l.extra));
     col('uSkin', l.skin); col('uHair', l.hairc); col('uEye', l.eyes); col('uCloth', l.wearc); col('uCap', l.capc); ['sA', 'sB', 'sC', 'sD'].forEach((n, k) => col(n, sc[k]));
     gl.enable(gl.SCISSOR_TEST); const rows = size > 400 ? 8 : 1; for (let y = 0; y < rows; y++) { const a = Math.floor(H * y / rows), b = Math.floor(H * (y + 1) / rows); gl.scissor(0, a, W, b - a); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.flush(); } gl.disable(gl.SCISSOR_TEST);
@@ -230,7 +230,7 @@ void main() {
   }
   // Returns the portrait as an image address, or '' if this device can't make it.
   function render(l, size) {
-    const key = JSON.stringify([l.race, l.skin, l.jaw, l.eyes, l.hair, l.hairc, l.beard, l.head, l.mark, l.horns, l.cap, l.capc, l.shape, l.fins, l.stage, l.age, l.mood, l.extra, l.build, l.wear, l.wearc, l.scene, size]); if (seen.has(key)) return seen.get(key);
+    const key = JSON.stringify([l.race, l.gender, l.skin, l.jaw, l.eyes, l.hair, l.hairc, l.beard, l.head, l.mark, l.horns, l.cap, l.capc, l.shape, l.fins, l.stage, l.age, l.mood, l.extra, l.build, l.wear, l.wearc, l.scene, size]); if (seen.has(key)) return seen.get(key);
     if (!sculpt(l, size)) return ''; const url = out.toDataURL('image/jpeg', .9); seen.set(key, url); if (seen.size > 40) seen.delete(seen.keys().next().value); return url;
   }
   // Draws straight onto a canvas on the page. Returns how long it took in ms, or 0 if this device can't.
